@@ -1,0 +1,15 @@
+﻿<!doctype html><html lang="es"><meta charset="utf-8"><title>Tileset Studio · Laboratorio</title>
+<style>
+body{background:#101721;color:#e6eff6;font:15px system-ui;margin:20px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+button,select,a{background:#213042;color:white;border:1px solid #415069;padding:8px;border-radius:5px;font:inherit}
+strong{color:#68e3bd}canvas{image-rendering:pixelated;display:block;background:#192638}
+main{overflow:auto;max-height:80vh}p{color:#b4c6d8}
+</style>
+<header><strong>TILESET STUDIO / 4242</strong>
+<select id="version" aria-label="Motor"><option value="old">Anterior</option><option value="new">Artístico</option></select>
+<select id="view" aria-label="Vista"><option value="scene">Plataformas</option><option value="atlas">Atlas</option><option value="tiles">Piezas</option></select>
+<select id="zoom" aria-label="Escala"><option>1</option><option>4</option><option>8</option></select>
+<button id="reset">Restablecer</button><a download="tiles.png" id="save">PNG</a></header>
+<main><canvas></canvas></main><p>Clic para añadir o quitar terreno · Cambia de motor para comparar la misma geometría.</p>
+<script type="module" src="/src/engine/lab.js"></script></html>
