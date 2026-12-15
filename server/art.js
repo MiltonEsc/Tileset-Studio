@@ -1,4 +1,4 @@
-import {paletteFormat} from '../src/core/artSpec.js'
+import {paletteFormat,revisionFormat,revisionInstructions} from '../src/core/artSpec.js'
 const headers={'Cache-Control':'no-store'}
 const reply=(status,data={})=>Response.json(data,{status,headers})
 const png=s=>typeof s==='string' && s.startsWith('iVBORw0KGgo') && s.length<=12000000 && /^[A-Za-z0-9+/]+=*$/.test(s)
@@ -28,6 +28,8 @@ export async function handle(req,{auth,charge,key,send=fetch}){
     if(!['text','image','edit'].includes(kind)||typeof prompt!=='string'||!prompt.trim()||prompt.length>8000||
       typeof system!=='string'||system.length>20000||!['low','medium','high'].includes(quality))return reply(400)
     const text=kind==='text'
+    const revision=text&&input.revision===true
+    const format=revision?revisionFormat:input.palette===true?paletteFormat:null
     const model=text?'gpt-4.1-mini':'gpt-image-2'
     const options={model,prompt,quality,size:'1024x1024',n:1}
     const requestHeaders={Authorization:'Bearer '+key}
@@ -43,7 +45,7 @@ export async function handle(req,{auth,charge,key,send=fetch}){
       path='images/edits'
     }else{
       requestHeaders['Content-Type']='application/json'
-      body=JSON.stringify(text?{model,instructions:system,input:prompt,...(input.palette===true?{text:{format:paletteFormat}}:{}),max_output_tokens:4096,store:false}:options)
+      body=JSON.stringify(text?{model,instructions:revision?revisionInstructions:system,input:prompt,...(format?{text:{format}}:{}),max_output_tokens:4096,store:false}:options)
       path=text?'responses':'images/generations'
     }
     if(!await charge(user.id,text?1:({low:5,medium:10,high:20})[quality]))return reply(429)

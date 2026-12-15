@@ -75,3 +75,28 @@ test('palette request uses the strict server schema',async()=>{
   })
   assert.equal(result.status,200)
 })
+
+test('revision schema is chosen by server, bounded, stateless and charged once',async()=>{
+  let units=0
+  const result=await call({kind:'text',prompt:'night',revision:true,system:'ignored'},{
+    charge:(_,n)=>{units+=n;return true},
+    send:async(_,init)=>{
+      const body=JSON.parse(init.body)
+      assert.notEqual(body.instructions,'ignored')
+      assert.equal(body.store,false)
+      assert.equal(body.text.format.name,'tileset_revision')
+      assert.equal(body.text.format.strict,true)
+      const schema=body.text.format.schema
+      assert.deepEqual(schema.required,['colors','art'])
+      assert.equal(schema.additionalProperties,false)
+      for(const group of Object.values(schema.properties)){
+        assert.equal(group.additionalProperties,false)
+        assert.deepEqual(group.required,Object.keys(group.properties))
+        for(const field of Object.values(group.properties))assert.equal(field.anyOf[1].type,'null')
+      }
+      return Response.json({status:'completed',output:[{content:[{type:'output_text',text:'{}'}]}]})
+    },
+  })
+  assert.equal(result.status,200)
+  assert.equal(units,1)
+})

@@ -21,12 +21,17 @@ export const paletteFormat={
   }
 }
 
-export function parseSpec(raw){
+export function parseArtJSON(raw){
   const text=typeof raw==='string'?raw.trim():''
   const block=text.match(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i)
   let spec
   try{spec=JSON.parse(block?.[1]??text)}
   catch{throw Error('Invalid GPT palette')}
+  return spec
+}
+
+export function parseSpec(raw){
+  const spec=parseArtJSON(raw)
   const id=spec?.biomeId
   const art=readDirection(spec?.art)
   if(spec?.art!==undefined&&!art)throw Error('Invalid GPT palette')
@@ -35,3 +40,28 @@ export function parseSpec(raw){
   return {biomeId:id,colors:Object.fromEntries(keys.map(k=>[k,spec.colors[k]])),
     proceduralParams:{...BIOME_MAP[id].proceduralParams,seed:spec.seed,...(art?{art}:{})}}
 }
+
+// The revision response never carries a seed, project identity or bitmap.
+// Null means that the client must keep that field exactly as it was.
+function nullableFields(group){
+  const properties=Object.fromEntries(Object.entries(group.properties).map(
+    ([key,field])=>[key,{anyOf:[field,{type:'null'}]}]))
+  return {...group,properties}
+}
+export const revisionFormat={
+  type:'json_schema',name:'tileset_revision',strict:true,
+  schema:{type:'object',additionalProperties:false,required:['colors','art'],properties:{
+    colors:nullableFields(paletteFormat.schema.properties.colors),
+    art:nullableFields(directionSchema),
+  }},
+}
+
+export const revisionInstructions=[
+  'Edit the supplied procedural pixel-art settings. Return only the structured changes.',
+  'The current settings include the latest draft. Earlier requests provide context. Follow the latest request.',
+  'Use null for EVERY unchanged or unsupported property. If impossible, return all null.',
+  'Keep geometry for recoloring or night scenes. Use coherent hue-shifted hex colors and retain readable value contrast.',
+  'For grass use vegetation and height. For soil use roots, stones and rockSize. Intensity sets contrast.',
+  'Density controls decorative accents. For new decorations set a nonzero density. Variation changes the spatial distribution.',
+  'Only change fields listed in editable. Never infer a different biome or seed.',
+].join(' ')
