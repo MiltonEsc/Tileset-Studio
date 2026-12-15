@@ -1,5 +1,5 @@
 import { BITS, validMasks, BITMASK_TO_INDEX } from '../constants/bitmaskTable.js'
-import { darkenRegion, tintRegion, hexToRGBA, getPixelIdx } from './canvasUtils.js'
+import { darkenRegion, getPixelIdx } from './canvasUtils.js'
 
 const EDGE_WIDTH = 2
 
@@ -102,23 +102,4 @@ export function generateAllTiles(baseBitmap, tileSize) {
   }
 
   return tiles
-}
-
-// Fallback: generates a solid-color tile with border (no user drawing needed)
-export function generateSolidTile(tileSize, primaryHex, borderHex) {
-  const [pr, pg, pb] = hexToRGBA(primaryHex)
-  const [br, bg, bb] = hexToRGBA(borderHex)
-  const data = new Uint8ClampedArray(tileSize * tileSize * 4)
-
-  for (let y = 0; y < tileSize; y++) {
-    for (let x = 0; x < tileSize; x++) {
-      const i = (y * tileSize + x) * 4
-      data[i]     = pr
-      data[i + 1] = pg
-      data[i + 2] = pb
-      data[i + 3] = 255
-    }
-  }
-
-  return new ImageData(data, tileSize, tileSize)
 }

@@ -842,8 +842,6 @@ export function generateAllBiomeTiles(biome, tileSize, frameSeed = 0) {
 
   // Tile 0: transparent empty slot
   const emptyData = new Uint8ClampedArray(tileSize * tileSize * 4)
-  const [pr, pg, pb] = hexToRGBA(biome.colors.primary)
-  const [br2, bg2, bb2] = hexToRGBA(biome.colors.border)
   // Checkerboard for empty slot using biome dark tones
   for (let y = 0; y < tileSize; y++) {
     for (let x = 0; x < tileSize; x++) {

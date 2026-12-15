@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@pixi/react": "^8.0.5",
     "@supabase/supabase-js": "^2.107.0",
     "@use-gesture/react": "^10.3.1",
     "fflate": "0.8.4",

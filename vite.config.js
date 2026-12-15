@@ -18,7 +18,7 @@ export default defineConfig({
         // Isolate pixi.js (the bulk of the bundle) into its own chunk so it can
         // be loaded lazily with the Levels view instead of at app startup.
         manualChunks: {
-          pixi: ['pixi.js', '@pixi/react'],
+          pixi: ['pixi.js'],
         },
       },
     },
