@@ -3,7 +3,7 @@ import { useGesture } from '@use-gesture/react'
 import { Application, Container, Rectangle, Sprite, Texture } from 'pixi.js'
 import { autotileModeForDefinition, computeIndexMap, patchIndexMap, patchIndexMapFromCells } from '../../core/autotile.js'
 import { composeNativeSheet } from '../../core/composeSheet.js'
-import { FILL_INDEX, makeFillVariants, pickVariant } from '../../core/tileVariants.js'
+import { visualIndex } from '../../core/tileVariants.js'
 import { ANIM_FRAME_MS } from '../../core/tilesetDefinition.js'
 import { MIN_CELL_PX, MAX_CELL_PX, ZOOM_STEP, ZOOM_FACTOR } from './zoomConfig.js'
 
@@ -37,7 +37,7 @@ export function LevelCanvas({
   onStartPaint, onContinuePaint, onEndPaint,
   terrainTool = 'brush', terrainBrushSize = 1, onFillTerrain, onRectTerrain, onPickTerrain,
   levelTool = 'terrain', placedProps = [], assetsById = {}, selectedAssetId = null,
-  propTransform = NO_TRANSFORM, tileVariation = false,
+  propTransform = NO_TRANSFORM,
   onPlaceProp, onRemovePropAt,
   selectedProp = null, onSelectPropAt, onMoveProp,
   selectMode = 'object', areaSelection = null, areaLayerCount = 0, areaPropCount = 0,
@@ -167,7 +167,7 @@ export function LevelCanvas({
     source.scaleMode = textureSmooth ? 'linear' : 'nearest'
     const sourceTileSize = layerTile.tileSize || tileSize
 
-    const textures = Array.from({ length: 48 }, (_, idx) => new Texture({
+    const textures = Array.from({ length: layerTile.tiles.length }, (_, idx) => new Texture({
       source,
       frame: new Rectangle((idx % 8) * sourceTileSize, Math.floor(idx / 8) * sourceTileSize, sourceTileSize, sourceTileSize),
     }))
@@ -177,25 +177,13 @@ export function LevelCanvas({
       const frameNative = composeNativeSheet(frameTiles, sourceTileSize)
       const frameSource = Texture.from(frameNative, true).source
       frameSource.scaleMode = textureSmooth ? 'linear' : 'nearest'
-      return Array.from({ length: 48 }, (_, idx) => new Texture({
+      return Array.from({ length: frameTiles.length }, (_, idx) => new Texture({
         source: frameSource,
         frame: new Rectangle((idx % 8) * sourceTileSize, Math.floor(idx / 8) * sourceTileSize, sourceTileSize, sourceTileSize),
       }))
     })
 
-    // Standalone textures for the fill-tile variants (anti-repetition). Always
-    // built (cheap, cached); whether they're used is the `tileVariation` toggle.
-    const fillVariantTextures = makeFillVariants(layerTile.tiles[FILL_INDEX], sourceTileSize).map(v => {
-      const c = document.createElement('canvas')
-      c.width = sourceTileSize
-      c.height = sourceTileSize
-      c.getContext('2d').putImageData(v, 0, 0)
-      const texture = Texture.from(c, true)
-      texture.source.scaleMode = textureSmooth ? 'linear' : 'nearest'
-      return texture
-    })
-
-    const entry = { tileSize: sourceTileSize, smooth: textureSmooth, textures, sheetTexture, fillVariantTextures, frameTextures }
+    const entry = { tileSize: sourceTileSize, smooth: textureSmooth, textures, sheetTexture, frameTextures }
     terrainTextureCache.current.set(layerTile, entry)
     return entry
   }, [tileSize])
@@ -361,15 +349,13 @@ export function LevelCanvas({
       if (!textureEntry) return
       const state = ensureLayerState(layer, layerIdx)
       const textures = textureEntry.textures
-      const variants = textureEntry.fillVariantTextures || []
-      const useVariants = tileVariation && variants.length > 0
       const autotileMode = autotileModeForDefinition(layer.tileset?.definition)
       const usesNegativeEmpty = autotileMode === 'dual-grid-15' || autotileMode === 'cardinal-17'
       const fullRebuild = !state.indexMap
         || state.tileRef !== layerTile
         || state.border !== border
         || state.autotileMode !== autotileMode
-        || state.variation !== useVariants
+
         || state.collision !== !!layer.collision
 
       let indexMap = state.indexMap
@@ -415,18 +401,14 @@ export function LevelCanvas({
           sprite.texture = Texture.EMPTY
           continue
         }
-        // Anti-repetition: for fill cells, deterministically pick a variant.
-        let tex = textures[idx]
-        if (useVariants && idx === FILL_INDEX) {
-          const pick = pickVariant(cell % width, (cell / width) | 0, 1 + variants.length)
-          if (pick > 0) tex = variants[pick - 1]
-        }
-        sprite.texture = tex || Texture.EMPTY
+        const visual = visualIndex(layerTile, idx, manualIdx, cell % width, Math.floor(cell / width))
+        state.cellIdx[cell] = visual
+        sprite.texture = textures[visual] || Texture.EMPTY
         sprite.tint = layer.collision ? 0xff5c68 : 0xffffff
         sprite.visible = true
       }
 
-      state.variation = useVariants
+
       state.collision = !!layer.collision
       state.indexMap = indexMap
       state.grid = layer.grid
@@ -436,7 +418,7 @@ export function LevelCanvas({
       state.autotileMode = autotileMode
       state.texEntry = textureEntry
     })
-  }, [pixiReady, layers, layerTiles, width, height, tileSize, viewCellPx, seamlessEdges, getTerrainTextures, tileVariation])
+  }, [pixiReady, layers, layerTiles, width, height, tileSize, viewCellPx, seamlessEdges, getTerrainTextures])
 
   // Animation ticker: when any layer's tileset has frames, cycle every sprite's
   // texture through [base, ...frames] using the per-cell sheet index recorded
@@ -453,16 +435,12 @@ export function LevelCanvas({
         if (!frames?.length || !state.cellIdx) continue
         const slot = tick % (frames.length + 1)
         const set = slot === 0 ? entry.textures : frames[slot - 1]
-        const variants = entry.fillVariantTextures || []
+
         for (let cell = 0; cell < state.cellIdx.length; cell++) {
           const idx = state.cellIdx[cell]
           if (idx < 0) continue
           const sprite = state.sprites[cell]
           if (!sprite) continue
-          if (slot === 0 && state.variation && idx === FILL_INDEX && variants.length) {
-            const pick = pickVariant(cell % state.width, (cell / state.width) | 0, 1 + variants.length)
-            if (pick > 0) { sprite.texture = variants[pick - 1]; continue }
-          }
           sprite.texture = set[idx] || Texture.EMPTY
         }
       }

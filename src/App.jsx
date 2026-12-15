@@ -319,8 +319,8 @@ export default function App({ auth = null }) {
       applyTileOverrides(generateBiomeTiles(biome, tileSize, f + 1), tileOverrides, tileSize))
   }, [animFrameCount, mode, aiTextures, editorTileset.biomeId, editorTileset.colors, tileSize, tileOverrides])
   const editorLayerTile = useMemo(
-    () => ({ tiles: displayTiles, tileSize, frames: editorAnimFrames, smooth: editorTileset.smooth || false }),
-    [displayTiles, tileSize, editorAnimFrames, editorTileset.smooth]
+    () => ({ tiles: displayTiles, overrides: tileOverrides, tileSize, frames: editorAnimFrames, smooth: editorTileset.smooth || false }),
+    [displayTiles, tileOverrides, tileSize, editorAnimFrames, editorTileset.smooth]
   )
   const layerTiles = useMemo(() => (
     level.layers.map(layer => {
@@ -328,6 +328,10 @@ export default function App({ auth = null }) {
       const cache = layerTilesCache.current
       if (!cache.has(layer.tileset)) {
         cache.set(layer.tileset, {
+          variation: layer.tileset.variation,
+          colors: layer.tileset.definition?.colors,
+          salt: layer.tileset.variation?.salt || 0,
+          overrides: layer.tileset.definition?.overrides,
           tiles: tilesFromDefinition(layer.tileset.definition, layer.tileset.tileSize),
           tileSize: layer.tileset.tileSize,
           frames: framesFromDefinition(layer.tileset.definition, layer.tileset.tileSize),

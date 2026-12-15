@@ -1,12 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
+import { MotifPanel } from './MotifPanel.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Btn } from '../ui/Btn.jsx'
 import { LevelCanvas } from './LevelCanvas.jsx'
 import { autotileModeForDefinition, computeIndexMap } from '../../core/autotile.js'
 import { composeNativeSheet } from '../../core/composeSheet.js'
 import { exportLevelTiled, exportLevelGodot, exportLevelUnity } from '../../core/exportLevel.js'
-import { FILL_INDEX, makeFillVariants, pickVariant } from '../../core/tileVariants.js'
+import { variantAtlas, visualIndex } from '../../core/tileVariants.js'
 import { GeneratePanel } from './GeneratePanel.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { useI18n } from '../../i18n.jsx'
@@ -336,6 +337,10 @@ export function LevelsWorkspace({
   const draggedLayerIdx = useRef(null)
   const bookmarkKey = `ts.levelBookmarks.v1.${currentLevelIdentity}`
 
+  const renderTiles = useMemo(() => layerTiles.map((source, i) =>
+    level.layers[i].kind === 'manual' || autotileModeForDefinition(level.layers[i].tileset?.definition) !== 'blob47'
+      ? source : variantAtlas(source, tileVariation)
+  ), [layerTiles, level.layers, tileVariation])
   const activeLayer = level.layers[level.activeLayerIdx] || null
   const activeLayerTile = layerTiles[level.activeLayerIdx] || null
   const validAssetIds = useMemo(() => new Set(assets.map(a => a.id)), [assets])
@@ -675,7 +680,7 @@ export function LevelsWorkspace({
 
     for (let li = 0; li < level.layers.length; li++) {
       const layer = level.layers[li]
-      const layerTile = layerTiles[li]
+      const layerTile = renderTiles[li]
       if (!layer?.visible || !layerTile?.tiles) continue
       const ltSize = layerTile.tileSize || tileSize
       const sheet = getCachedNativeSheet(layerTile)
@@ -684,13 +689,6 @@ export function LevelsWorkspace({
       const exportIndexMap = getCachedIndexMap(layer.grid, level.width, level.height, level.seamlessEdges, autotileMode)
       if (!sheet) continue
       ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity ?? 1))
-      // Fill-tile variants for this layer (anti-repetition), baked into the PNG.
-      const variantCanvases = (tileVariation ? makeFillVariants(layerTile.tiles[FILL_INDEX], ltSize) : []).map(v => {
-        const c = document.createElement('canvas')
-        c.width = ltSize; c.height = ltSize
-        c.getContext('2d').putImageData(v, 0, 0)
-        return c
-      })
       for (let y = 0; y < level.height; y++) {
         for (let x = 0; x < level.width; x++) {
           const cell = y * level.width + x
@@ -700,15 +698,9 @@ export function LevelsWorkspace({
             : (manualIdx >= 0 ? manualIdx : (exportIndexMap?.[cell] ?? 0))
           const isEmpty = layer.kind === 'manual' || usesNegativeEmpty ? idx < 0 : !idx
           if (isEmpty) continue
-          if (variantCanvases.length && idx === FILL_INDEX) {
-            const pick = pickVariant(x, y, 1 + variantCanvases.length)
-            if (pick > 0) {
-              ctx.drawImage(variantCanvases[pick - 1], 0, 0, ltSize, ltSize, x * tileSize, y * tileSize, tileSize, tileSize)
-              continue
-            }
-          }
-          const sx = (idx % 8) * ltSize
-          const sy = Math.floor(idx / 8) * ltSize
+          const visual = visualIndex(layerTile, idx, manualIdx, x, y)
+          const sx = (visual % 8) * ltSize
+          const sy = Math.floor(visual / 8) * ltSize
           ctx.drawImage(sheet, sx, sy, ltSize, ltSize, x * tileSize, y * tileSize, tileSize, tileSize)
         }
       }
@@ -735,12 +727,12 @@ export function LevelsWorkspace({
     link.href = out.toDataURL('image/png')
     link.download = `level_${level.width}x${level.height}.png`
     link.click()
-  }, [assetsById, getCachedIndexMap, getCachedNativeSheet, level, layerTiles, tileSize, tileVariation])
+  }, [assetsById, getCachedIndexMap, getCachedNativeSheet, level, renderTiles, tileSize])
 
   // Context passed to the engine-format exporters (Tiled / Godot / Unity).
   const exportCtx = useMemo(
-    () => ({ level, layerTiles, tileSize, assetsById, tileVariation }),
-    [level, layerTiles, tileSize, assetsById, tileVariation]
+    () => ({ level, layerTiles: renderTiles, tileSize, assetsById }),
+    [level, renderTiles, tileSize, assetsById]
   )
 
   useEffect(() => {
@@ -946,6 +938,13 @@ export function LevelsWorkspace({
             <p className="hint">Click a layer to paint on it. Manual layers use tile painting; autotile layers use terrain masks.</p>
           </Section>
 
+          {activeLayer && activeLayer.kind !== 'manual' && activeLayerTile && !activeLayerTile.smooth &&
+            autotileModeForDefinition(activeLayer.tileset?.definition) === 'blob47' &&
+            <Section title={language === 'es' ? 'Motivos' : 'Motifs'} icon="spark" defaultOpen={false}>
+              <MotifPanel key={activeLayer.id + JSON.stringify(activeLayer.tileset?.variation)}
+                layer={activeLayer} tileset={activeLayer.tileset || fallbackTileset}
+                onApply={tileset => level.setLayerProp(level.activeLayerIdx, { tileset })} />
+            </Section>}
           <Section title={t('activeTool')} icon="brush">
             <p className="hint">
               {levelTool === 'terrain'
@@ -1261,7 +1260,7 @@ export function LevelsWorkspace({
         {tiles ? (
           <LevelCanvas
             layers={level.layers}
-            layerTiles={layerTiles}
+            layerTiles={renderTiles}
             width={level.width}
             height={level.height}
             tileSize={tileSize}
@@ -1282,7 +1281,7 @@ export function LevelsWorkspace({
             assetsById={assetsById}
             selectedAssetId={selectedAssetId}
             propTransform={propTransform}
-            tileVariation={tileVariation}
+
             onPlaceProp={onPlaceProp}
             onRemovePropAt={onRemovePropAt}
             selectedProp={selectedProp}

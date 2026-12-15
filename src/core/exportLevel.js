@@ -8,20 +8,18 @@
 // images live in a separate atlas and are not exported here.
 import { autotileModeForDefinition, computeIndexMap } from './autotile.js'
 import { composeNativeSheet, SHEET_COLS, SHEET_ROWS } from './composeSheet.js'
-import { FILL_INDEX, makeFillVariants, pickVariant } from './tileVariants.js'
+import { variantAtlas, visualIndex } from './tileVariants.js'
 import { ANIM_FRAME_MS } from './tilesetDefinition.js'
 
 const TILE_COUNT = SHEET_COLS * SHEET_ROWS // 48
 
-// Builds the tileset sheet canvas. Layout: 48 base tiles, then fill-tile
-// variants (anti-repetition, indices 48..48+V-1), then one full 48-tile block
-// per animation frame starting at frameStart = 48+V.
+// Frame stride includes the optional extension after the original 48 slots.
 function buildSheetCanvas(tiles, variants, tileSize, frames = []) {
   if (!variants.length && !frames.length) {
     return { canvas: composeNativeSheet(tiles, tileSize), rows: SHEET_ROWS, tileCount: TILE_COUNT, frameStart: 0 }
   }
   const frameStart = TILE_COUNT + variants.length
-  const total = frameStart + frames.length * TILE_COUNT
+  const total = frameStart + frames.length * frameStart
   const rows = Math.ceil(total / SHEET_COLS)
   const canvas = document.createElement('canvas')
   canvas.width = SHEET_COLS * tileSize
@@ -34,7 +32,7 @@ function buildSheetCanvas(tiles, variants, tileSize, frames = []) {
   for (let i = 0; i < TILE_COUNT; i++) blit(tiles[i], i)
   variants.forEach((v, k) => blit(v, TILE_COUNT + k))
   frames.forEach((frameTiles, f) => {
-    for (let i = 0; i < TILE_COUNT; i++) blit(frameTiles?.[i], frameStart + f * TILE_COUNT + i)
+    for (let i = 0; i < frameStart; i++) blit(frameTiles?.[i], frameStart + f * frameStart + i)
   })
   return { canvas, rows, tileCount: total, frameStart }
 }
@@ -52,7 +50,7 @@ function buildLevelModel({ level, layerTiles, tileSize, assetsById = {}, tileVar
     if (tilesetIdByRef.has(layerTile)) return tilesetIdByRef.get(layerTile)
     const id = tilesets.length
     const ts = layerTile.tileSize || tileSize
-    const variants = tileVariation ? makeFillVariants(layerTile.tiles[FILL_INDEX], ts) : []
+    const variants = layerTile.tiles.slice(TILE_COUNT)
     const frames = layerTile.frames || []
     const { canvas, rows, tileCount, frameStart } = buildSheetCanvas(layerTile.tiles, variants, ts, frames)
     tilesets.push({
@@ -65,10 +63,10 @@ function buildLevelModel({ level, layerTiles, tileSize, assetsById = {}, tileVar
 
   const outLayers = []
   layers.forEach((layer, li) => {
-    const layerTile = layerTiles[li]
+    const layerTile = variantAtlas(layerTiles[li], tileVariation)
     if (!layerTile?.tiles) return
     const tilesetId = getTilesetId(layerTile)
-    const variantCount = tilesets[tilesetId].variantCount
+
     const autotileMode = autotileModeForDefinition(layer.tileset?.definition)
     const usesNegativeEmpty = autotileMode === 'dual-grid-15' || autotileMode === 'cardinal-17'
     const indexMap = layer.kind === 'manual' ? null : computeIndexMap(layer.grid, width, height, border, autotileMode)
@@ -79,11 +77,7 @@ function buildLevelModel({ level, layerTiles, tileSize, assetsById = {}, tileVar
         ? manualIdx
         : (manualIdx >= 0 ? manualIdx : (indexMap?.[cell] ?? 0))
       const isEmpty = layer.kind === 'manual' || usesNegativeEmpty ? idx < 0 : !idx
-      // Bake the per-cell fill variant into the tile index (variant tiles live at 48..).
-      if (!isEmpty && variantCount > 0 && idx === FILL_INDEX) {
-        const pick = pickVariant(cell % width, (cell / width) | 0, 1 + variantCount)
-        if (pick > 0) idx = TILE_COUNT + (pick - 1)
-      }
+      if (!isEmpty) idx = visualIndex(layerTile, idx, manualIdx, cell % width, Math.floor(cell / width))
       data[cell] = isEmpty ? -1 : idx
     }
     outLayers.push({ name: layer.name, visible: layer.visible !== false, opacity: layer.opacity ?? 1,
@@ -154,16 +148,16 @@ function tiledMap(model, base) {
       margin: 0,
       spacing: 0,
       // Animated tilesets: every autotile id (1..47) cycles through its frame
-      // copies, which live in full 48-tile blocks starting at frameStart.
+      // copies, which live in extended blocks starting at frameStart.
       ...(ts.frameCount > 0 ? {
-        tiles: Array.from({ length: 47 }, (_, k) => {
+        tiles: Array.from({ length: ts.frameStart - 1 }, (_, k) => {
           const id = k + 1
           return {
             id,
             animation: [
               { tileid: id, duration: ts.frameDuration },
               ...Array.from({ length: ts.frameCount }, (_, f) => ({
-                tileid: ts.frameStart + f * 48 + id,
+                tileid: ts.frameStart + f * ts.frameStart + id,
                 duration: ts.frameDuration,
               })),
             ],
@@ -258,7 +252,7 @@ function genericJson(model, base) {
       rows: ts.rows,
       tileCount: ts.tileCount,
       tileSize: ts.tileSize,
-      // Frame copies of tiles 0..47 start at frameStart in blocks of 48; the
+      // Frame copies of tiles 0..47 start at frameStart in blocks of frameStart; the
       // bundled Godot/Unity importers place the static frame and ignore this.
       ...(ts.frameCount > 0 ? {
         animation: { frameCount: ts.frameCount, frameStart: ts.frameStart, frameDuration: ts.frameDuration },

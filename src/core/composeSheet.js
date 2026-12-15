@@ -8,11 +8,11 @@ const SHEET_ROWS = 6
 export function composeNativeSheet(tiles, tileSize) {
   const canvas = document.createElement('canvas')
   canvas.width = SHEET_COLS * tileSize
-  canvas.height = SHEET_ROWS * tileSize
+  canvas.height = Math.max(SHEET_ROWS, Math.ceil((tiles?.length || 0) / SHEET_COLS)) * tileSize
   const ctx = canvas.getContext('2d')
   ctx.imageSmoothingEnabled = false
   if (!tiles) return canvas
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < tiles.length; i++) {
     const td = tiles[i]
     if (!td) continue
     const col = i % SHEET_COLS

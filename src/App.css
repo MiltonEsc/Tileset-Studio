@@ -1140,3 +1140,10 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
   .spritecook-native-stage { min-height: 560px; order: -1; }
   .spritecook-native-integration { border-top: var(--bw) solid var(--line); }
 }
+
+.motifs { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; color: var(--ink); font-size: 12px; }
+.motifs label { display: grid; grid-template-columns: 74px 1fr 24px; gap: 6px; align-items: center; }
+.motifs input { min-width: 0; width: 100%; accent-color: var(--accent); }
+.motifs input[type=number] { grid-column: 2 / 4; }
+.motifs small { color: var(--ink-dim); }
+

@@ -95,3 +95,38 @@ test('pickVariant is deterministic and in range', () => {
   }
   assert.equal(pickVariant(2, 2, 1), 0) // total 1 → always base
 })
+
+import { variantAtlas, visualIndex, motifDefaults, protectedWidth } from './tileVariants.js'
+
+for (const size of [8,16,32,64]) test('protected animated motifs at '+size, () => {
+  const base = gradientTile(size)
+  base.data[(size * (size/2) + size/2)*4 + 3] = 0
+  const frame = gradientTile(size)
+  frame.data[0] = 73
+  const source = { tiles:Array(48).fill(base), frames:[Array(48).fill(frame)], tileSize:size,
+    overrides:{ 12:true }, variation:{ ...motifDefaults, enabled:true, density:100 } }
+  const atlas = variantAtlas(source)
+  assert.equal(atlas,variantAtlas(source))
+  assert.equal(atlas.resolve(12,2,2),12)
+  assert.equal(visualIndex(atlas,47,47,2,2),47)
+  assert.ok(atlas.resolve(47,2,2) >= 48)
+  assert.ok(atlas.resolve(1,2,2) >= 48)
+  const inset = protectedWidth(size)
+  for (const tiles of [atlas.tiles,...atlas.frames]) {
+    assert.equal(tiles.length,atlas.tiles.length)
+    atlas.origins.forEach((idx,k) => {
+      const a=tiles[idx].data, b=tiles[48+k].data
+      for (let p=0;p<size*size;p++) {
+        const x=p%size, y=Math.floor(p/size)
+        assert.equal(a[4*p+3],b[4*p+3])
+        if (!a[4*p+3] || Math.min(x,y,size-1-x,size-1-y)<inset)
+          for (let c=0;c<4;c++) assert.equal(a[4*p+c],b[4*p+c])
+      }
+    })
+  }
+  const disabled={ ...source, variation:{...source.variation,density:0} }
+  assert.equal(variantAtlas(disabled),disabled)
+  const other = variantAtlas({...source,variation:{...source.variation,seed:4243}})
+  assert.ok(Array.from({length:32},(_,i)=>i).some(x=>atlas.resolve(47,x,0)!==other.resolve(47,x,0)))
+})
+

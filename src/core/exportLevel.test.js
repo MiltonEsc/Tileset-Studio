@@ -129,3 +129,18 @@ test('genericJson carries flat per-layer data and tileset refs', () => {
   assert.equal(json.layers[0].data.length, 6)
   assert.equal(json.layers[0].tileset, 0)
 })
+
+test('Tiled cycles extension slots with the same stride as the editor', () => {
+  const level = fakeLevel()
+  const tiles = Array.from({length:48},()=>new ImageData(new Uint8ClampedArray(256).fill(255),8,8))
+  const layerTiles = [{tiles,frames:[tiles,tiles],tileSize:8,
+    variation:{version:1,enabled:true,density:100,stone:100,intensity:100,seed:4242}}]
+  const model = buildLevelModel({level,layerTiles,tileSize:8})
+  const id = model.layers[0].data[0]
+  assert.ok(id>=48)
+  const stride = model.tilesets[0].frameStart
+  const anim = tiledMap(model,'test').tilesets[0].tiles.find(t=>t.id===id).animation
+  assert.deepEqual(anim.map(a=>a.tileid),[id,id+stride,id+stride*2])
+  assert.ok(anim.every(a=>a.tileid<model.tilesets[0].tileCount))
+})
+
