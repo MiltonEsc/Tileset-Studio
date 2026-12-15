@@ -65,7 +65,7 @@ export function inspectAtlas(atlas, reference, map = inspectionMap(), allowed = 
     visuals[cell] = slot
     if (!first.has(slot)) first.set(slot,cell)
   })
-  const rim = atlas.variation ? protectedWidth(size) : 1
+  const rim = atlas.variation?.enabled ? protectedWidth(size) : 1
   for (let f=0; f<Math.max(refs.length,frames.length); f++) {
     for (let slot=1; slot<count; slot++) {
       const idx = slot < 48 ? slot : atlas.origins[slot-48]

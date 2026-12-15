@@ -939,12 +939,14 @@ export function LevelsWorkspace({
             <p className="hint">Click a layer to paint on it. Manual layers use tile painting; autotile layers use terrain masks.</p>
           </Section>
 
-          {activeLayer && activeLayer.kind !== 'manual' && activeLayerTile && !activeLayerTile.smooth &&
+          {activeLayer && activeLayer.kind !== 'manual' && activeLayerTile?.tiles && !activeLayerTile.smooth &&
             autotileModeForDefinition(activeLayer.tileset?.definition) === 'blob47' &&
             <Section title={language === 'es' ? 'Motivos e inspector' : 'Motifs & inspector'} icon="spark" defaultOpen={false}>
-              <MotifPanel key={activeLayer.id + JSON.stringify(activeLayer.tileset?.variation)}
+              {['draw', 'manual-sheet'].includes((activeLayer.tileset || fallbackTileset)?.definition?.mode)
+                ? <small>{language === 'es' ? 'Arte manual protegido.' : 'Manual art protected.'}</small>
+                : <MotifPanel key={activeLayer.id + JSON.stringify(activeLayer.tileset?.variation)}
                 layer={activeLayer} tileset={activeLayer.tileset || fallbackTileset}
-                onApply={tileset => level.setLayerProp(level.activeLayerIdx, { tileset })} />
+                onApply={tileset => level.setLayerProp(level.activeLayerIdx, { tileset })} />}
               <TileInspector atlas={renderTiles[level.activeLayerIdx]} source={activeLayerTile} />
             </Section>}
           <Section title={t('activeTool')} icon="brush">

@@ -52,6 +52,7 @@ function transformInterior(src, size, mode) {
       const [six, siy] = srcInterior(mode, ix, iy, n)
       const di = ((iy + 1) * size + (ix + 1)) * 4
       const si = ((siy + 1) * size + (six + 1)) * 4
+      if (src.data[di+3] !== 255 || src.data[si+3] !== 255) continue
       out[di] = src.data[si]
       out[di + 1] = src.data[si + 1]
       out[di + 2] = src.data[si + 2]
@@ -139,7 +140,7 @@ const cache = new WeakMap()
 // their original meaning. Every animation frame has exactly the same layout.
 export function variantAtlas(source, legacy = false) {
   if (!source?.tiles || source.resolve || source.smooth) return source
-  const opts = source.variation
+  const opts = source.variation?.enabled === false ? null : source.variation
   if (!opts && !legacy) return source
   if (cache.has(source)) return cache.get(source)
   const frames = [source.tiles, ...(source.frames || [])]
@@ -156,6 +157,7 @@ export function variantAtlas(source, legacy = false) {
       return n ? 47 + n : idx
     }
   } else {
+    if (source.handDrawn) return source
     const weights = Object.keys(motifs).map(key => Math.min(100, Math.max(0, opts[key] | 0)))
     const total = weights.reduce((sum,n) => sum + n, 0)
     if (opts.version !== 1 || !opts.enabled || !total || !opts.density || !opts.intensity) return source

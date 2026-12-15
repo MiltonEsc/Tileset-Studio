@@ -328,6 +328,7 @@ export default function App({ auth = null }) {
       const cache = layerTilesCache.current
       if (!cache.has(layer.tileset)) {
         cache.set(layer.tileset, {
+          handDrawn: ['draw', 'manual-sheet'].includes(layer.tileset.definition?.mode),
           variation: layer.tileset.variation,
           colors: layer.tileset.definition?.colors,
           salt: layer.tileset.variation?.salt || 0,

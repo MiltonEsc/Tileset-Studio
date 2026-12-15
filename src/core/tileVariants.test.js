@@ -130,3 +130,29 @@ for (const size of [8,16,32,64]) test('protected animated motifs at '+size, () =
   assert.ok(Array.from({length:32},(_,i)=>i).some(x=>atlas.resolve(47,x,0)!==other.resolve(47,x,0)))
 })
 
+
+test('Manual sheets, zero intensity and zero weights keep the original atlas', () => {
+  const source = { tiles:Array(48).fill(gradientTile(16)),tileSize:16,
+    variation:{...motifDefaults,enabled:true,density:100} }
+  const handDrawn = {...source,handDrawn:true}
+  assert.equal(variantAtlas(handDrawn),handDrawn)
+  for (const options of [{intensity:0},{stone:0,tuft:0,crack:0}]) {
+    const disabled = {...source,variation:{...source.variation,...options}}
+    assert.equal(variantAtlas(disabled),disabled)
+  }
+  const single = variantAtlas({...source,variation:{...source.variation,stone:0,tuft:0}})
+  for(let x=0;x<100;x++) assert.equal((single.resolve(47,x,1)-48)%3,2)
+})
+
+test('The legacy fill switch keeps alpha and can be turned off again', () => {
+  const tile = gradientTile(16)
+  tile.data[4*35+3]=0
+  const source = {tiles:Array(48).fill(tile),tileSize:16,variation:{enabled:false}}
+  const legacy = variantAtlas(source,true)
+  assert.equal(legacy.tiles.length,48+VARIANT_COUNT)
+  for (const variant of legacy.tiles.slice(48)) {
+    for (let p=3;p<tile.data.length;p+=4) assert.equal(variant.data[p],tile.data[p])
+  }
+  assert.equal(variantAtlas(source,false),source)
+})
+
