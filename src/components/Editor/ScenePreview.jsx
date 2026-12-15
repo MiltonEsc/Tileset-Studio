@@ -17,24 +17,34 @@ const sample=id=>Uint8Array.from(layouts[id].join(''),v=>Number(v==='#'))
 
 export function useScene(){
   const [layout,setLayout]=useState(0)
-  const [maps,setMaps]=useState(()=>layouts.map((_,i)=>sample(i)))
+  const [maps,setMaps]=useState(()=>layouts.map((_,i)=>({grid:sample(i),past:[],future:[]})))
   const [erase,setErase]=useState(false)
   const [lines,setLines]=useState(false)
   const replace=next=>setMaps(prev=>prev.map((map,i)=>i===layout?next(map):map))
-  const reset=()=>replace(()=>sample(layout))
-  function paint(from,to,value){
-    replace(map=>{
-      const result=map.slice()
+  const current=maps[layout]
+  function record(state,grid,stroke){
+    if(state.grid.every((v,i)=>v===grid[i]))return state
+    const past=stroke&&state.stroke===stroke?state.past:[...state.past.slice(-49),state.grid]
+    return {grid,past,future:[],stroke}
+  }
+  const reset=()=>replace(state=>record(state,sample(layout)))
+  const undo=()=>replace(({past,grid,future,...rest})=>past.length?
+    {past:past.slice(0,-1),grid:past.at(-1),future:[...future,grid]}:{past,grid,future,...rest})
+  const redo=()=>replace(({past,grid,future,...rest})=>future.length?
+    {past:[...past,grid],grid:future.at(-1),future:future.slice(0,-1)}:{past,grid,future,...rest})
+  function paint(from,to,value,stroke){
+    replace(state=>{
+      const result=state.grid.slice()
       const steps=Math.max(1,Math.abs(to.x-from.x),Math.abs(to.y-from.y))
       for(let i=0;i<=steps;i++){
         const x=Math.round(from.x+(to.x-from.x)*i/steps)
         const y=Math.round(from.y+(to.y-from.y)*i/steps)
         result[y*width+x]=value
       }
-      return result
+      return record(state,result,stroke)
     })
   }
-  return {grid:maps[layout],layout,setLayout,erase,setErase,lines,setLines,reset,paint}
+  return {grid:current.grid,undo,redo,canUndo:!!current.past.length,canRedo:!!current.future.length,layout,setLayout,erase,setErase,lines,setLines,reset,paint}
 }
 
 export function SceneOptions({scene,es}){
@@ -47,7 +57,11 @@ export function SceneOptions({scene,es}){
       <button aria-pressed={scene.erase} onClick={()=>scene.setErase(true)}>{es?'Borrar':'Erase'}</button>
     </div>
     <label><input type="checkbox" checked={scene.lines} onChange={e=>scene.setLines(e.target.checked)}/> {es?'Mostrar cuadrícula':'Show grid'}</label>
-    <Btn icon="reset" variant="outline" onClick={scene.reset}>{es?'Restablecer escena':'Reset scene'}</Btn>
+    <div className="row-btns scene-history">
+      <Btn size="sm" icon="undo" variant="outline" disabled={!scene.canUndo} onClick={scene.undo}>{es?'Deshacer':'Undo'}</Btn>
+      <Btn size="sm" icon="redo" variant="outline" disabled={!scene.canRedo} onClick={scene.redo}>{es?'Rehacer':'Redo'}</Btn>
+    </div>
+    <Btn size="sm" icon="reset" variant="outline" onClick={scene.reset}>{es?'Restablecer escena':'Reset scene'}</Btn>
     <small>{es?'Arrastra sobre la escena. Los cambios son temporales y se incluyen en el ZIP.':'Drag on the scene. Changes are temporary and included in the ZIP.'}</small>
   </div>
 }
@@ -95,13 +109,13 @@ export function ScenePreview({source,scene,interactive,active,es}){
       e.currentTarget.setPointerCapture(e.pointerId)
       const p=point(e),value=Number(!(scene.erase||e.button===2))
       stroke.current={p,value}
-      scene.paint(p,p,value)
+      scene.paint(p,p,value,stroke.current)
     }}
     onPointerMove={e=>{
       if(!interactive||!stroke.current||!e.currentTarget.hasPointerCapture(e.pointerId))return
       const p=point(e),prev=stroke.current.p
       if(p.x===prev.x&&p.y===prev.y)return
-      scene.paint(prev,p,stroke.current.value)
+      scene.paint(prev,p,stroke.current.value,stroke.current)
       stroke.current.p=p
     }}
     onLostPointerCapture={()=>{stroke.current=null}}/>

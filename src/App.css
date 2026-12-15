@@ -1261,3 +1261,9 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 @media(max-width:1050px){
   .tileset-flow .flow-tip{display:none}
 }
+
+.tileset-flow .zoom-ctrl button:last-child { width:auto; min-width:44px; }
+@media(max-height:800px){
+  .tileset-flow .flow-options:has(.scene-history){gap:5px}
+  .tileset-flow .flow-options:has(.scene-history) button{padding-block:6px}
+}

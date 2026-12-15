@@ -188,6 +188,24 @@ export function EditorWorkspace({
   const changeOverrideZoom = (delta) =>
     overrideDraw?.setZoom((z) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z + delta)))
 
+  // Shortcuts belong to the visible canvas. A hidden drawing must never
+  // consume a scene undo, or a native text field's undo.
+  const history=testing?scene:exporting?null:isEditingTile?overrideDraw:mode==='draw'?drawing:null
+  useEffect(()=>{
+    if(!active||!history)return
+    const keydown=e=>{
+      if(e.defaultPrevented||(!e.ctrlKey&&!e.metaKey)||e.altKey)return
+      if(e.target?.matches?.('input,textarea,select')||e.target?.isContentEditable)return
+      const key=e.key.toLowerCase()
+      if(key!=='z'&&key!=='y')return
+      e.preventDefault()
+      if(key==='y'||e.shiftKey)history.redo()
+      else history.undo()
+    }
+    window.addEventListener('keydown',keydown)
+    return ()=>window.removeEventListener('keydown',keydown)
+  },[active,history])
+
   const [exportFormat, setExportFormat] = useState('48')
 
   const handleExport = () => {

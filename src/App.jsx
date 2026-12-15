@@ -528,24 +528,6 @@ export default function App({ auth = null }) {
     setProjectModalOpen(false)
   }
 
-  // Keyboard shortcuts: tile-override editor (any mode) or the base drawing
-  // canvas (draw mode).
-  useEffect(() => {
-    const handleKey = (e) => {
-      if (activeView !== 'editor' || editorKind !== 'tileset') return
-      const tag = e.target?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return
-      const target = editingTile != null
-        ? overrideDrawRef.current
-        : (mode === 'draw' ? drawingRef.current : null)
-      if (!target) return
-      if (e.ctrlKey && e.key === 'z') { e.preventDefault(); target.undo() }
-      if (e.ctrlKey && e.key === 'y') { e.preventDefault(); target.redo() }
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [activeView, editorKind, mode, editingTile])
-
   const handleGenerate = () => {
     if (mode === 'draw') {
       const imageData = drawing.getImageData()
