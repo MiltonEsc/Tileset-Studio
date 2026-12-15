@@ -66,3 +66,43 @@ Pradera dio 0 errores y 0 avisos. La simulación modificó la primera fila de la
 - Pruebas unitarias de transparencia y franjas en cuadros de 8/16/32/64 px, índices, piezas ausentes, paleta, pesos, arte manual y estructura de animación Tiled. No se ejecutaron motores externos, servicios remotos ni mediciones de rendimiento. El inspector trabaja sobre un mapa de prueba Blob47. La paleta de referencia admite los tonos del original, incluidos los retoques existentes.
 
 Último ticket verificado T03. Sigue T04, modelo multiterreno y migración con copia de seguridad, validación de versiones y adaptador para cuadrículas binarias.
+
+# Entrega 3 · T04, T05 y T06 verificados
+
+Inicio limpio en feature/tileset-studio-v2, 6983aae. Sin cambios en main, SQL ni datos de producción.
+
+## T04 · Modelo y recuperación (013e5c7)
+
+La conversión es opcional por capa de autotiling. Guarda primero una instantánea local «Before materials» en el historial de recuperación del usuario (12 entradas). Si la escritura falla, no convierte la capa. La conversión también se puede deshacer. La capa conserva su atlas y los retoques. La pradera original exportada antes y después de migrar dio el mismo PNG.
+
+Las capas antiguas conservan Uint8Array. En capas convertidas, grid es Uint16Array y materialGrid guarda versión 1, codificación u16le y datos base64. El campo gridB64 sigue siendo ocupación binaria. IDs estables de esta versión, 0 vacío, 1 césped, 2 tierra, 3 arena, 4 agua y 5 atlas original. Un lector antiguo solo verá la ocupación. No usarlo para volver a guardar proyectos multiterreno. Se validan tamaños, longitud, versión y referencias antes de sustituir el nivel. Playwright rechazó la versión 999 y recuperó el archivo original byte por byte sin cambios en el proyecto abierto.
+
+## T05 · Uniones y arte (21d6836, e8f2e12)
+
+Cada par del catálogo tiene un responsable de la transición. Para distancias iguales decide la prioridad y después el ID. El inspector de materiales informa de límites simples con el atlas original. Pixi y exportación usan la misma composición de vecindarios. La hoja original conserva sus índices y la exportación añade las combinaciones usadas. Los nuevos materiales son estáticos. El control de motivos de T02 sigue actuando sobre las piezas originales compatibles.
+
+| Primera prueba con texturas de bioma | Ajuste final con reflejos y grano disperso |
+|---|---|
+| ![Primer render](visual/materials-first.png) | ![Playa final](visual/materials-beach.png) |
+
+Misma geometría de 48 × 24 y 32 px por celda. La primera imagen documenta una iteración interna de T05. El ejemplo de playa tiene geometría fija en función del tamaño del nivel. La semilla visible de Pradera corresponde al proyecto de origen.
+
+## T06 · Pintura incremental (0deabc5)
+
+1. Abrir http://127.0.0.1:3000/ con npm run dev -- --host 127.0.0.1. Crear Pradera a 32 px y semilla 4242.
+2. En Materiales, pulsar **Activar materiales y crear copia**. Usar **Playa de prueba** y confirmar **Crear playa** para reemplazar el terreno de la capa activa.
+3. Elegir Tierra y prolongar el camino. Borrar con clic derecho, deshacer y rehacer. Con Seleccionar y Área, marcar un rectángulo, usar Ctrl+C y Ctrl+V y hacer clic en el destino.
+4. Guardar con Exportar y Project JSON. Reabrir con Import JSON. La copia previa está en Proyectos y recuperación.
+
+| Editor y minimapa | Camino prolongado con el pincel |
+|---|---|
+| ![Editor](visual/materials-level.png) | ![Edición](visual/materials-path.png) |
+
+### Verificación
+
+- npm test pasó 110/110. npm run build y git diff --check correctos.
+- Para Blob47, cardinal17 y dual grid se compararon ambos métodos de actualización parcial con el cálculo completo durante 100 operaciones por modo, borde y tamaño (1 × 1, 1 × 5, 6 × 1, 17 × 13). Total de 2400 pasos. Se comprobaron coordenadas sucias, migración e índices de exportación. Selección, rotación, expansión y bloqueo tienen pruebas unitarias.
+- node scripts/review.mjs materials en Chromium 151.0.7922.34 verificó copia previa, migración, aviso de par sin regla, playa, borrador, deshacer, rehacer, trazo largo como una acción, relleno, bloqueo, copiar y pegar 4 × 4, recarga, igualdad de PNG y recuperación de versión desconocida. Capturas a 1600 × 960, DPR 1 y exportaciones de 1536 × 768.
+- node scripts/review.mjs regression y node scripts/review.mjs variants pasaron. Se mantuvieron las referencias visuales históricas de T02. Sin pruebas en Supabase, motores externos ni medición formal de latencia. Las interacciones visuales se probaron con Blob47. Los modos alternativos se comprobaron en el núcleo.
+
+Último ticket verificado T06. Sigue T07, reglas laterales de techo, fondo y pared, aparición, colisiones y salto alcanzable en Pradera.
