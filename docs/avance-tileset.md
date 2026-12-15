@@ -201,3 +201,7 @@ Se compiló f52351d en node_modules/pre-v2 con git archive de index.html, src, p
 npm test 120/120 y build correctos. Playwright pasó package, regression, materials y raster. Se probaron guardado y recarga JSON, proyectos manuales, animados, objetos y autotiling, deshacer, copia de seguridad, recuperación de versión desconocida, cancelación del Worker y seis vistas previas. Sin pruebas de nube.
 
 Último ticket verificado T13 con los límites anteriores. Sigue T14, generación determinista de mundos.
+
+## Revisión artística · 2026-12-15
+
+T14 en pausa. La rama feature/art-engine-v2 parte de 9661c9a. Se realizó limpieza acotada, auditoría y una prueba de concepto separada de césped, tierra y piedra. [Avance y pruebas](art-engine/PROGRESS.md) · [Comparativa](art-engine/VISUAL-REPORT.md). El editor estable sigue cargando el motor anterior.
