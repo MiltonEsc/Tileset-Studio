@@ -100,10 +100,16 @@ Comparación reproducible con platformFixture y node scripts/check-scenes.mjs --
 
 ## Props de bosque
 
-Comparación en la biblioteca real con patrones defectuosos reconstruidos a partir de la captura. La referencia se tomó con 03c4caa. El farol conserva el diseño existente. Ejecutar node scripts/check-props.mjs con Docker local para verificar la corrección y la sustitución por copia sin usar OpenAI.
+Comparación en la biblioteca real con patrones defectuosos reconstruidos a partir de la captura. La referencia se tomó con 03c4caa. El farol conserva el diseño existente. Ejecutar node scripts/check-props.mjs con Docker local para verificar la generación directa sin usar OpenAI.
 
 ![Antes](props-before.png)
 
 ![Después](props-after.png)
 
-[Revisión de copias propuestas para una escena anterior](props-repair.png)
+## Sendero de las luciérnagas
+
+[Escena lateral anterior](platform-map.png) · [Nuevo ejemplo](forest-map.png) · [Editor](forest-editor.png) · [Prueba de juego](forest-play.png)
+
+La composición también cambia. Se usa un ejemplo local reproducible en lugar de una respuesta en vivo. Ejecutar node scripts/check-scenes.mjs --forest con Docker local. La prueba verifica que se persisten todas las referencias sin llamadas a OpenAI, que reintentar conserva el nivel y que el ZIP contiene las cinco capas de terreno, el fondo y el atlas de objetos.
+
+![Bosque de plataformas](forest-map.png)

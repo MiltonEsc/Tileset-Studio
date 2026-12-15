@@ -274,6 +274,10 @@ Pasaron 174 pruebas, compilación Docker y Playwright con respuestas simuladas d
 
 Se añadieron diseños de pixel art para hongos, cristales, flores, arbustos y troncos. El modelo puede elegir su diseño y acento. Se comprueban la cobertura y los tonos de los sprites personalizados. Si el patrón es defectuoso y se reconoce el nombre, se usa el diseño local. Un patrón desconocido sin contraste o casi opaco puede invalidar la propuesta.
 
-Para escenas anteriores, Niveles → Escena → Mejorar props aparece cuando se reconoce un recurso de una celda con cobertura superior al 85 % o menos de tres tonos. Usar copia conserva el original en Assets y sustituye sus instancias en el nivel abierto. Deshacer revierte las referencias. La copia sigue disponible en la biblioteca. Guarda el nivel para persistir las referencias.
+## Bosque de plataformas y generación directa
 
-177 pruebas superadas. Docker local y Playwright verificaron la galería, la copia, deshacer y rehacer, guardado, recarga y exportación lateral con datos de prueba. [Antes](art-engine/props-before.png) · [Después](art-engine/props-after.png) · [Revisión](art-engine/props-repair.png).
+Retiramos el diálogo de reparación. Los diseños de bosque reconocidos se resuelven antes de guardar, también cuando GPT intenta dibujarlos mediante una matriz. Se conservaron los niveles anteriores. La nueva dirección artística se aplica a niveles laterales de bosque nuevos. Las capas usan variantes Blob-47 con césped, tierra, agua y arcilla.
+
+Niveles → Crear con IA → Crear bosque de plataformas (gratis) guarda un ejemplo editable de 48 × 24 con 5 tilesets, 6 assets y 20 props sin usar créditos. La generación por texto utiliza el mismo motor con la composición de GPT.
+
+Pasaron 178 pruebas, compilación de Docker y Playwright con PostgreSQL local. Se verificaron los props, el ejemplo sin solicitudes al proveedor, las dos perspectivas con respuestas simuladas, guardado, recarga y ZIP. La física confirma la ruta superior del ejemplo a 8, 16, 32 y 64 px. [Vista completa](art-engine/forest-map.png) · [Editor](art-engine/forest-editor.png) · [Probar](art-engine/forest-play.png).
