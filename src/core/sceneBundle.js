@@ -28,7 +28,7 @@ function makeAsset(group,size){
   const colors=group.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))
   const custom=Array.isArray(group.design)
   const key=woodlandKeys.includes(group.design)?group.design:
-    custom&&!usableSprite(group.design,3)?woodlandType(group.name):null
+    custom?woodlandType(group.name):null
   if(key)return {name:group.name,cols:1,rows:1,base:0,tile_size:size,
     pixels:bytesToBase64(woodlandPixels(key,size,colors[2]))}
   if(custom&&!usableSprite(group.design))throw Error('Invalid scene')

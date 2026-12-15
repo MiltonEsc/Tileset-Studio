@@ -538,16 +538,6 @@ export function useLevelMap(initialW = 32, initialH = 20) {
       ...(t.rotation ? { rotation: t.rotation } : {}),
     }])
   }, [pushHistory, snapshot])
-  const replaceSceneProp = useCallback((source,id)=>{
-    const layer=lRef.current.find(l=>l.tileset?.profile?.assetIds?.includes(source))
-    if(!layer||layer.locked)return false
-    const profile=layer.tileset.profile
-    const assetIds=profile.assetIds.map(key=>key===source?id:key)
-    pushHistory(snapshot())
-    setLayers(prev=>prev.map(l=>l===layer?{...l,tileset:{...l.tileset,profile:{...profile,assetIds}}}:l))
-    setPlacedProps(prev=>prev.map(p=>p.assetId===source?{...p,assetId:id}:p))
-    return true
-  },[pushHistory,snapshot])
   const removeProp = useCallback((id) => {
     if (!ppRef.current.some(p => p.id === id)) return
     pushHistory(snapshot())
@@ -685,7 +675,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
     getCell, paintArea, fillAt, fillRect,
     getManualTile, paintManualArea, fillManualAt, fillManualRect,
     clearManualTiles, clearManualArea, clearManualFill, clearManualRect, fillManualAll,
-    placedProps, addProp, replaceSceneProp, removeProp, updateProp, movePropZ, clearProps,
+    placedProps, addProp, removeProp, updateProp, movePropZ, clearProps,
     captureRegion, applyRegion, deleteRegion, cutRegion, transformRegion,
     loadState,
     revision, isDirty: revision !== cleanRevision, markClean, markDirty,

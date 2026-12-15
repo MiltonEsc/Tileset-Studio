@@ -129,25 +129,3 @@ export function usableSprite(rows,minColors=2){
   const flat=rows.join('').replaceAll('.','')
   return flat.length>=6&&flat.length<=220&&new Set(flat).size>=minColors
 }
-
-// Only propose corrections for single-cell scene assets with flat or filled masks.
-export function propRepair(asset){
-  const {name,cols,rows,tileSize}=asset
-  const key=woodlandType(name)
-  if(!key||cols!==1||rows!==1||![8,16,32,64].includes(tileSize))return null
-  const pixels=asset.pixels,counts=new Map()
-  let opaque=0,accent,max=0
-  for(let i=0;i<pixels.length;i+=4){
-    if(!pixels[i+3])continue
-    opaque++
-    const code=pixels[i]*65536+pixels[i+1]*256+pixels[i+2]
-    const count=(counts.get(code)||0)+1
-    counts.set(code,count)
-    if(count>max){
-      max=count
-      accent=Array.from(pixels.subarray(i,i+3))
-    }
-  }
-  if(opaque<=tileSize*tileSize*.85&&counts.size>=3)return null
-  return {name:name+' · Pixel',cols,rows,tileSize,pixels:woodlandPixels(key,tileSize,accent)}
-}

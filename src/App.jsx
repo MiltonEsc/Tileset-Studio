@@ -1511,7 +1511,7 @@ export default function App({ auth = null }) {
               terrainBrushSize={terrainBrushSize} setTerrainBrushSize={setTerrainBrushSize}
               manualSelectedTile={manualSelectedTile} setManualSelectedTile={setManualSelectedTile}
               layerTiles={layerTiles}
-              assets={levelAssets} assetsById={assetsById} onCopyProp={assets.add}
+              assets={levelAssets} assetsById={assetsById}
               selectedAssetId={assets.selectedId} onSelectAsset={assets.select}
               propTransform={propTransform} setPropTransform={setPropTransform}
               onPlaceProp={handlePlaceProp} onRemovePropAt={handleRemovePropAt}

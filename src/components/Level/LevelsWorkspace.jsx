@@ -1,4 +1,3 @@
-import {propRepair} from '../../core/sceneProps.js'
 import {SceneGenerator} from './SceneGenerator.jsx'
 import { LightControls } from './SceneLight.jsx'
 import { colorAtlas, recolor } from '../../core/palette.js'
@@ -316,7 +315,7 @@ function LevelMinimap({ layers, placedProps, width, height, cellPx, containerRef
 export function LevelsWorkspace({
   levelMode, level, tiles, tileSize,
   cellPx, setCellPx:setZoom, showGrid, setShowGrid, onFit, levelCanvasAreaRef,
-  levelTool, setLevelTool, assets, onCopyProp, assetsById: originalAssets, selectedAssetId, onSelectAsset,
+  levelTool, setLevelTool, assets, assetsById: originalAssets, selectedAssetId, onSelectAsset,
   terrainTool, setTerrainTool, terrainBrushSize, setTerrainBrushSize,
   manualSelectedTile, setManualSelectedTile,
   propTransform, setPropTransform,
@@ -920,9 +919,6 @@ export function LevelsWorkspace({
             profile={profile} draft={draft} preview={palette=>setPreview({profile,palette})}
             apply={applyProfile} disabled={carrier.locked}/></div>}
           {(profile?.profileId==='ai'||level.layers.some(l=>l.tileset?.profile?.perspective==='topdown')) && <Section title={language==='es'?'Escena':'Scene'} icon="image">
-            {profile?.profileId==='ai'&&!carrier.locked&&!playtestMode&&
-              <RepairProps ids={profile.assetIds} assets={originalAssets} add={onCopyProp}
-                replace={level.replaceSceneProp} es={language==='es'}/>}
             <div className="scene-picks">
               {assets.filter(a=>profile?.profileId==='ai'?profile.assetIds?.includes(a.id):String(a.id).startsWith('studio.v1.')).map(a=>
                 <button key={a.id} title={a.name} className={'project-size-btn'+(levelTool==='props' && selectedAssetId===a.id?' on':'')}
@@ -1398,41 +1394,4 @@ export function LevelsWorkspace({
       onCancel={() => setSafetyRequest(null)} onAccept={acceptSafety} />
     </>
   )
-}
-
-function RepairProps({ids,assets,add,replace,es}){
-  const dialog=useRef(null)
-  const [busy,setBusy]=useState(false)
-  const [error,setError]=useState(false)
-  const repairs=useMemo(()=>(ids||[]).flatMap(id=>{
-    const old=assets[id],next=old&&propRepair(old)
-    return next?[{old,next}]:[]
-  }),[ids,assets])
-  if(!repairs.length)return null
-  const title=es?'Mejorar props':'Improve props'
-  const apply=async(old,next)=>{
-    setBusy(true)
-    setError(false)
-    try{
-      const id=await add(next)
-      if(!id||!replace(old.id,id))setError(true)
-    }finally{setBusy(false)}
-  }
-  return <>
-    <Btn size="sm" variant="accentSoft" full onClick={()=>dialog.current.showModal()}>{title}</Btn>
-    <dialog ref={dialog} className="scene-generator" aria-label={title} onCancel={e=>{if(busy)e.preventDefault()}}>
-      <div className="scene-input">
-        <strong>{title}</strong>
-        <p>{es?'Se guarda una copia en Assets y se sustituyen sus instancias en este nivel. Conservas el original. Puedes deshacer el cambio y guardar el nivel cuando termines.':
-          'Save a copy in Assets and replace its instances in this level. The original stays available. You can undo the change and save the level when ready.'}</p>
-        {repairs.map(({old,next})=><div className="prop-repair" key={old.id}>
-          <PropMini asset={old}/> → <PropMini asset={next}/>
-          <span>{old.name}</span>
-          <Btn size="sm" variant="solid" disabled={busy} onClick={()=>apply(old,next)}>{es?'Usar copia':'Use copy'}</Btn>
-        </div>)}
-        {error&&<span role="alert">{es?'No se pudo aplicar la copia.':'Unable to apply the copy.'}</span>}
-        <Btn disabled={busy} onClick={()=>dialog.current.close()}>{es?'Cerrar':'Close'}</Btn>
-      </div>
-    </dialog>
-  </>
 }
