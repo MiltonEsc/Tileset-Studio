@@ -57,6 +57,7 @@ export function LevelCanvas({
   const zoomAnchor = useRef(null)
   const rectDrag = useRef(null)
   const lastPaintCell = useRef(null)
+  const grassStroke=useRef(null)
   const propDrag = useRef(null) // { id, dx, dy, lastX, lastY, histPushed } for the Select tool
   const areaDrag = useRef(null)
   const placementHover = useRef(null)
@@ -82,7 +83,7 @@ export function LevelCanvas({
   // Match the interactive render resolution to the on-screen zoom, not to the
   // project's export grid. This keeps 8–64 px projects equally responsive,
   // while avoiding a visibly low-resolution intermediate canvas.
-  const viewCellPx = Math.max(8, Math.min(32, Math.ceil(cellPx)))
+  const viewCellPx = layerTiles.some(a=>a?.palette) ? tileSize : Math.max(8, Math.min(32, Math.ceil(cellPx)))
   const cursor = panning ? 'grabbing' : spacePan ? 'grab' : readOnly ? 'default' : levelTool === 'props'
     ? (selectedAssetId != null ? 'copy' : 'not-allowed')
     : levelTool === 'select' && selectMode === 'area'
@@ -139,7 +140,7 @@ export function LevelCanvas({
       const asset = assetsById[id]
       if (!asset) continue
 
-      const cacheKey = `${asset.id}:${asset.cols}:${asset.rows}:${asset.tileSize}:${asset.pixels?.byteLength || asset.pixels?.length || 0}`
+      const cacheKey = `${asset.paletteId || 0}:${asset.id}:${asset.cols}:${asset.rows}:${asset.tileSize}:${asset.pixels?.byteLength || asset.pixels?.length || 0}`
       const cached = assetTextureCache.current.get(cacheKey)
       if (cached) {
         cache[id] = cached
@@ -890,7 +891,15 @@ export function LevelCanvas({
     }
     if (levelTool === 'props') {
       if (e.button === 2) onRemovePropAt?.(x, y)
-      else onPlaceProp?.(x, y)
+      else if (selectedAssetId==='studio.v1.grass') {
+        grassStroke.current={x,y,visited:new Set(placedProps.filter(p=>p.assetId===selectedAssetId).map(p=>p.y*width+p.x)),started:false}
+        const stroke=grassStroke.current
+        if(!stroke.visited.has(y*width+x)) {
+          onPlaceProp(x,y)
+          stroke.started=true
+          stroke.visited.add(y*width+x)
+        }
+      } else onPlaceProp?.(x, y)
       return
     }
     if (terrainTool === 'picker') { onPickTerrain?.(x, y); return }
@@ -903,7 +912,7 @@ export function LevelCanvas({
     painting.current = true
     lastPaintCell.current = [x, y]
     onStartPaint(x, y, e.button === 2, terrainBrushSize)
-  }, [spacePan, readOnly, terrainLocked, cellFromEvent, pixelFromEvent, getAreaGizmo, captureAreaPreview, drawOverlay, scheduleOverlay, levelTool, selectMode, placement, areaSelection, onCancelPlacement, onPlacementCommit, onFillTerrain, onPickTerrain, onPlaceProp, onRemovePropAt, onSelectPropAt, onStartPaint, terrainBrushSize, terrainTool])
+  }, [spacePan, readOnly, terrainLocked, selectedAssetId,placedProps,width, cellFromEvent, pixelFromEvent, getAreaGizmo, captureAreaPreview, drawOverlay, scheduleOverlay, levelTool, selectMode, placement, areaSelection, onCancelPlacement, onPlacementCommit, onFillTerrain, onPickTerrain, onPlaceProp, onRemovePropAt, onSelectPropAt, onStartPaint, terrainBrushSize, terrainTool])
 
   const handleMove = useCallback((e) => {
     if (panDrag.current) {
@@ -954,6 +963,17 @@ export function LevelCanvas({
       return
     }
     if (levelTool === 'props') {
+      const stroke=grassStroke.current
+      if (stroke && e.buttons===1) {
+        forEachCellOnLine(stroke.x,stroke.y,x,y,(i,j)=>{
+          const cell=j*width+i
+          if(stroke.visited.has(cell)) return
+          stroke.visited.add(cell)
+          onPlaceProp(i,j,!stroke.started)
+          stroke.started=true
+        })
+        stroke.x=x; stroke.y=y
+      }
       hoverCell.current = [x, y]
       scheduleOverlay()
       return
@@ -973,9 +993,10 @@ export function LevelCanvas({
     if (prev[0] === x && prev[1] === y) return
     forEachCellOnLine(prev[0], prev[1], x, y, (px, py) => onContinuePaint(px, py, terrainBrushSize))
     lastPaintCell.current = [x, y]
-  }, [cellFromEvent, pixelFromEvent, getAreaGizmo, areaSelection, scheduleOverlay, forEachCellOnLine, levelTool, selectMode, placement, onCursorCell, onAreaHover, onContinuePaint, onMoveProp, terrainBrushSize, terrainTool])
+  }, [cellFromEvent, pixelFromEvent, getAreaGizmo, areaSelection, scheduleOverlay, forEachCellOnLine,width,onPlaceProp, levelTool, selectMode, placement, onCursorCell, onAreaHover, onContinuePaint, onMoveProp, terrainBrushSize, terrainTool])
 
   const handleUp = useCallback((e) => {
+    grassStroke.current=null
     if (panDrag.current) {
       panDrag.current = null
       setPanning(false)
@@ -1018,6 +1039,7 @@ export function LevelCanvas({
   }, [drawOverlay, levelTool, selectMode, onAreaMove, onAreaSelect, onAreaTransform, onEndPaint, onRectTerrain])
 
   const handleLeave = useCallback(() => {
+    grassStroke.current=null
     if (levelTool === 'select' && selectMode === 'area') {
       setGizmoHover(false)
       if (placement && placementHover.current) {

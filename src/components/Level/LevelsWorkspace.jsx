@@ -1,3 +1,5 @@
+import { colorAtlas, recolor } from '../../core/palette.js'
+import { RetroPanel } from './RetroPanel.jsx'
 import { MaterialPanel, swatches } from './MaterialPanel.jsx'
 import { bakeMaterials } from '../../core/materialArt.js'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
@@ -286,8 +288,8 @@ function LevelMinimap({ layers, placedProps, width, height, cellPx, containerRef
 
 export function LevelsWorkspace({
   levelMode, level, tiles, tileSize,
-  cellPx, setCellPx, showGrid, setShowGrid, onFit, levelCanvasAreaRef,
-  levelTool, setLevelTool, assets, assetsById, selectedAssetId, onSelectAsset,
+  cellPx, setCellPx:setZoom, showGrid, setShowGrid, onFit, levelCanvasAreaRef,
+  levelTool, setLevelTool, assets, assetsById: originalAssets, selectedAssetId, onSelectAsset,
   terrainTool, setTerrainTool, terrainBrushSize, setTerrainBrushSize,
   manualSelectedTile, setManualSelectedTile,
   propTransform, setPropTransform,
@@ -341,10 +343,36 @@ export function LevelsWorkspace({
   const draggedLayerIdx = useRef(null)
   const bookmarkKey = `ts.levelBookmarks.v1.${currentLevelIdentity}`
 
-  const renderTiles = useMemo(() => layerTiles.map((source, i) =>
+  const profileIndex=level.layers.findIndex(l=>l.tileset?.profile)
+  const carrier=level.layers[profileIndex]
+  const profile=carrier?.tileset.profile
+  const [preview,setPreview]=useState(null)
+  const draft=preview?.profile===profile ? preview?.palette : null
+  const palette=draft || profile?.palette
+  const setCellPx=useCallback(value=>setZoom(prev=>{
+    const next=typeof value==='function'?value(prev):value
+    if(!palette || next===prev) return next
+    return Math.max(1,next>prev?Math.ceil(next/tileSize):Math.floor(next/tileSize))*tileSize
+  }),[setZoom,palette,tileSize])
+  const assetsById=useMemo(()=> {
+    if (!palette) return originalAssets
+    const used=new Set(level.placedProps.map(p=>p.assetId))
+    used.add(selectedAssetId)
+    const out={...originalAssets}
+    for(const id of used) {
+      const asset=out[id]
+      if(asset) out[id]={...asset,pixels:recolor(asset.pixels,palette),paletteId:palette.join('')}
+    }
+    return out
+  },[originalAssets,palette,level.placedProps,selectedAssetId])
+  const applyProfile=next=>{
+    setPreview(null)
+    level.setLayerProp(profileIndex,{tileset:{...carrier.tileset,profile:next}})
+  }
+  const renderTiles = useMemo(() => layerTiles.map((source, i) => colorAtlas(
     level.layers[i].kind === 'manual' || autotileModeForDefinition(level.layers[i].tileset?.definition) !== 'blob47'
-      ? source : variantAtlas(source, tileVariation)
-  ), [layerTiles, level.layers, tileVariation])
+      ? source : variantAtlas(source, tileVariation),palette)
+  ), [layerTiles, level.layers, tileVariation,palette])
   const activeLayer = level.layers[level.activeLayerIdx] || null
   const activeLayerTile = layerTiles[level.activeLayerIdx] || null
   const validAssetIds = useMemo(() => new Set(assets.map(a => a.id)), [assets])
@@ -868,10 +896,13 @@ export function LevelsWorkspace({
             Shortcuts: Ctrl+Z/Y (Undo/Redo) · Right-click (Erase/Remove) · Del (Remove selected).
           </p>
 
+          {profile?.palette && <div className="profile-panel"><RetroPanel es={language==='es'}
+            profile={profile} draft={draft} preview={palette=>setPreview({profile,palette})}
+            apply={applyProfile} disabled={carrier.locked}/></div>}
           {level.layers.some(l=>l.tileset?.profile?.perspective==='topdown') && <Section title={language==='es'?'Escena':'Scene'} icon="image">
             <div className="scene-picks">
               {assets.filter(a=>String(a.id).startsWith('studio.v1.')).map(a=>
-                <button key={a.id} className={'project-size-btn'+(levelTool==='props' && selectedAssetId===a.id?' on':'')}
+                <button key={a.id} title={a.name} className={'project-size-btn'+(levelTool==='props' && selectedAssetId===a.id?' on':'')}
                   onClick={()=>{onSelectAsset(a.id);setLevelTool('props');setPropTransform({flipX:false,flipY:false,rotation:0})}}>
                   <PropMini asset={a}/>{a.name}
                 </button>)}
@@ -968,7 +999,7 @@ export function LevelsWorkspace({
                 : <MotifPanel key={activeLayer.id + JSON.stringify(activeLayer.tileset?.variation)}
                 layer={activeLayer} tileset={activeLayer.tileset || fallbackTileset}
                 onApply={tileset => level.setLayerProp(level.activeLayerIdx, { tileset })} />}
-              <TileInspector atlas={renderTiles[level.activeLayerIdx]} source={activeLayerTile} />
+              <TileInspector atlas={renderTiles[level.activeLayerIdx]} source={colorAtlas(activeLayerTile,palette)} />
             </Section>}
           <Section title={t('activeTool')} icon="brush">
             <p className="hint">

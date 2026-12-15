@@ -349,9 +349,9 @@ export default function App({ auth = null }) {
   ), [level.layers, editorLayerTile])
   const activeLayer = level.layers[level.activeLayerIdx] ?? null
 
-  const handlePlaceProp = useCallback((x, y) => {
+  const handlePlaceProp = useCallback((x, y, record=true) => {
     if (assets.selectedId == null) return
-    level.addProp(assets.selectedId, x, y, propTransform)
+    level.addProp(assets.selectedId, x, y, propTransform, record)
   }, [assets.selectedId, level, propTransform])
 
   // Topmost placed prop whose VISUAL footprint covers cell (x,y). Props rotate
@@ -425,8 +425,8 @@ export default function App({ auth = null }) {
     const pad = 48
     const fitW = Math.floor((area.clientWidth  - pad) / level.width)
     const fitH = Math.floor((area.clientHeight - pad) / level.height)
-    setCellPx(Math.min(fitW, fitH))
-  }, [level.width, level.height, setCellPx])
+    setCellPx(profile?.palette ? Math.max(1,Math.floor(Math.min(fitW,fitH)/tileSize))*tileSize : Math.min(fitW, fitH))
+  }, [level.width, level.height, setCellPx,profile,tileSize])
 
   useEffect(() => {
     tilesheet.generateFromBiome({ ...DEFAULT_BIOME, colors: cloneColors(DEFAULT_BIOME.colors) }, tileSize)
@@ -517,7 +517,7 @@ export default function App({ auth = null }) {
       setTerrainBrushSize(1)
       setLevelMode('autotile')
       setTileVariation(false)
-      setCellPx(18)
+      setCellPx(project.layers[0].tileset.profile.palette ? size : 18)
       setProjectModalOpen(false)
       return
     }
@@ -1112,6 +1112,7 @@ export default function App({ auth = null }) {
       }
       return false
     }
+    if (loadedLayers.some(l=>l.tileset?.profile?.palette)) setCellPx(size)
     const mainDef = loadedLayers[0]?.tileset?.definition ?? row.tileset
     setTileSize(size)
     drawing.resetCanvas(size)
@@ -1125,7 +1126,7 @@ export default function App({ auth = null }) {
     try { localStorage.removeItem(recoveryKey) } catch { /* optional */ }
     setRecoveryDraft(null)
     return true
-  }, [drawing, applyTilesetDefinition, level, tileSize, recoveryKey, language, activeLevelId])
+  }, [drawing, applyTilesetDefinition, level, tileSize, recoveryKey, language, activeLevelId, setCellPx])
 
   const restoreLevelSnapshot = useCallback((entry) => {
     if (!entry?.payload) return

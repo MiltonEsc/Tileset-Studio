@@ -1,9 +1,11 @@
+import { palettes } from './palette.js'
 ﻿import { encodeGrid } from './materialGrid.js'
 import { meadowProject } from './meadow.js'
 import { pickVariant } from './tileVariants.js'
 
 export const profiles = {
   meadow:['Plataformas · Pradera','Platforms · Meadow'],
+  retro:['RPG retro · Pueblo','Retro RPG · Village'],
   rural:['RPG rural · Granja','Rural RPG · Farm'],
 }
 
@@ -24,6 +26,19 @@ export function sceneProject(id,size,seed) {
   const profile={profileId:id,profileVersion:1,generatorVersion:1,seed,perspective:'topdown',spawn:[22,12]}
   plot(21,0,3,height,2)
   plot(0,11,width,3,2)
+  if(id==='retro') {
+    profile.palette=palettes.orchard
+    pond(40,18,6,4)
+    for(const [x,y] of [[5,3],[13,4],[27,3],[36,4],[6,16],[27,16]]) {
+      place(x%2?'farm':'inn',x,y)
+      if(y<11) plot(x+2,y+4,1,11-y-4,2)
+      if(y>13) plot(x+2,14,1,y-14,2)
+      place('lamp',x+5,y+3)
+    }
+    for(const x of [1,10,18,24,33,42]) place('oak',x,1)
+    for(const [x,y] of [[3,8],[30,8],[14,16],[41,7]]) for(let j=0;j<3;j++)
+      for(let i=0;i<5;i++) if(pickVariant(seed+i,j+x,7)) place('grass',x+i,y+j)
+  }
   if(id==='rural') {
     pond(36,6,7,4)
     plot(11,7,2,5,2)

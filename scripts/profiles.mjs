@@ -59,4 +59,50 @@ export async function profiles({page,select,create,click,shot,save,download,open
   assert.ok((await position())[1]<=13.01)
   await page.keyboard.press('Escape')
   console.log('Rural assets and canopy OK')
+
+  await start('retro')
+  const retro=await save()
+  await png('orchard')
+  await click('Bolsillo')
+  await shot('preview')
+  assert.deepEqual(await save(),retro)
+  await click('Cancelar')
+  await click('Bolsillo')
+  await click('Aplicar paleta')
+  await roundtrip('retro')
+  const chosen=(await save()).layers[0].tileset.profile.palette
+  assert.equal(chosen.length,8)
+  const tiled=await fs.readFile(await download('Tiled (.tmj)'))
+  await fs.writeFile('docs/visual/profiles-atlas.png',tiled)
+  const result=await page.evaluate(async ([encoded,allowed])=>{
+    const img=new Image()
+    img.src='data:image/png;base64,'+encoded
+    await img.decode()
+    const c=document.createElement('canvas')
+    c.width=img.width;c.height=img.height
+    const ctx=c.getContext('2d')
+    ctx.drawImage(img,0,0)
+    const bytes=ctx.getImageData(0,0,c.width,c.height).data
+    const colors=new Set(allowed.map(h=>parseInt(h.slice(1),16)))
+    let invalid=0,empty=0
+    for(let i=0;i<bytes.length;i+=4){
+      if(!bytes[i+3]) empty++
+      else if(!colors.has((bytes[i]<<16)|(bytes[i+1]<<8)|bytes[i+2])) invalid++
+    }
+    return {invalid,empty}
+  },[tiled.toString('base64'),chosen])
+  assert.equal(result.invalid,0)
+  assert.ok(result.empty>0)
+  await click('Hierba alta')
+  const box=await page.locator('.level-canvas-wrapper').first().boundingBox()
+  await page.mouse.move(box.x+16*5+8,box.y+16*15+8)
+  await page.mouse.down()
+  await page.mouse.move(box.x+16*10+8,box.y+16*15+8,{steps:12})
+  await page.mouse.up()
+  assert.equal((await save()).placed_props.length,retro.placed_props.length+6)
+  await click('Deshacer')
+  await click('Probar')
+  await shot('village')
+  await page.keyboard.press('Escape')
+  console.log('Retro palette, brush and Tiled atlas OK',result)
 }

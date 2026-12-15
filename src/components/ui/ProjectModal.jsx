@@ -1,3 +1,4 @@
+import { colorAtlas, recolor } from '../../core/palette.js'
 ﻿import { useState, useMemo, useRef, useEffect } from 'react'
 import { useI18n } from '../../i18n.jsx'
 import { sceneProject, profiles } from '../../core/scenes.js'
@@ -14,7 +15,7 @@ function Preview({ project }) {
   useEffect(() => {
     const ctx = ref.current.getContext('2d')
     const source = {tiles:tilesFromDefinition(layer.tileset.definition, size),tileSize:size}
-    const {indices,atlas} = bakeMaterials(source,computeIndexMap(decodeGrid(layer,width*height),width,height))
+    const {indices,atlas} = bakeMaterials(colorAtlas(source,layer.tileset.profile.palette),computeIndexMap(decodeGrid(layer,width*height),width,height))
     ctx.clearRect(0, 0, width * size, height * size)
     indices.forEach((index, cell) => {
       if (index) ctx.putImageData(atlas.tiles[index], cell % width * size, Math.floor(cell / width) * size)
@@ -25,7 +26,7 @@ function Preview({ project }) {
       const sprite=document.createElement('canvas')
       sprite.width=a.cols*a.tileSize
       sprite.height=a.rows*a.tileSize
-      sprite.getContext('2d').putImageData(new ImageData(a.pixels,sprite.width,sprite.height),0,0)
+      sprite.getContext('2d').putImageData(new ImageData(recolor(a.pixels,layer.tileset.profile.palette),sprite.width,sprite.height),0,0)
       ctx.drawImage(sprite,p.x*size,p.y*size,a.cols*size,a.rows*size)
     }
   }, [project, layer, size, width, height])
@@ -55,7 +56,7 @@ export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm,
         </label>
         <label className="project-field">
           <span className="project-field-label">{es ? 'Perfil' : 'Profile'}</span>
-          <select className="text-input" value={id} onChange={e => setId(e.target.value)}>
+          <select className="text-input" value={id} onChange={e => {setId(e.target.value);if(e.target.value==='retro') setSize(16)}}>
             <option value="classic">{es ? 'Clásico' : 'Classic'}</option>
             {Object.entries(profiles).map(([key,labels])=><option key={key} value={key}>{labels[es?0:1]}</option>)}
           </select>

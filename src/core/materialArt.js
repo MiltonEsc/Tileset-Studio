@@ -1,3 +1,4 @@
+import { colorTile } from './palette.js'
 ﻿import { tilesFromDefinition } from './tilesetDefinition.js'
 import { MATERIAL_KEY, DUAL_KEY, GRAIN_STEP, priority } from './materialRules.js'
 import { ORIGINAL } from './materialGrid.js'
@@ -124,7 +125,7 @@ export function materialTile(atlas,key) {
     data.set(color || tex.subarray(p,p+3),p)
     data[p+3]=255
   }
-  const tile=new ImageData(data,s,s)
+  const tile=colorTile(new ImageData(data,s,s),atlas.palette)
   if (bank.size>=512) bank.delete(bank.keys().next().value)
   bank.set(key,tile)
   return tile

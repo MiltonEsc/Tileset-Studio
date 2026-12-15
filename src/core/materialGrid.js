@@ -51,6 +51,9 @@ export function readLevelLayers(row) {
   const ids = new Set()
   return planes.map(l=>{
     const profile = l.tileset?.profile
+    const palette=profile?.palette
+    if (palette !== undefined && (!Array.isArray(palette) || palette.length<2 || palette.length>64 ||
+      palette.some(hex=>!/^#[0-9A-Fa-f]{6}$/.test(hex)))) throw Error('Invalid palette')
     for (const version of [l.version,profile?.profileVersion,profile?.generatorVersion,l.tileset?.variation?.version]) {
       if (version !== undefined && version !== 1) throw Error('Unsupported layer version')
     }

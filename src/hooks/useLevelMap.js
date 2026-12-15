@@ -270,6 +270,9 @@ export function useLevelMap(initialW = 32, initialH = 20) {
 
   const setLayerProp = useCallback((idx, props) => {
     if (!lRef.current[idx]) return
+    const previous=lRef.current[idx].tileset?.profile
+    if (previous && props.tileset && !props.tileset.profile)
+      props={...props,tileset:{...props.tileset,profile:previous}}
     if (lRef.current[idx].locked && ('grid' in props || 'manualTiles' in props || 'tileset' in props)) return
     pushHistory(snapshot())
     setLayers(prev => prev.map((l, i) => i === idx ? { ...l, ...props } : l))
@@ -524,8 +527,8 @@ export function useLevelMap(initialW = 32, initialH = 20) {
   // ── Props ──────────────────────────────────────────────────────────────────
   // `transform` is optional { flipX, flipY, rotation }; only non-default fields
   // are stored so older props (no transform) stay clean and back-compatible.
-  const addProp = useCallback((assetId, x, y, transform = null) => {
-    pushHistory(snapshot())
+  const addProp = useCallback((assetId, x, y, transform = null, record = true) => {
+    if(record) pushHistory(snapshot())
     const id = crypto?.randomUUID?.() ?? String(Date.now() + Math.random())
     const t = transform || {}
     setPlacedProps(prev => [...prev, {
