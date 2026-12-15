@@ -1,3 +1,4 @@
+import {woodlandKeys} from './sceneProps.js'
 import {BIOME_MAP} from '../constants/biomes.js'
 import {paletteFormat,parseArtJSON} from './artSpec.js'
 
@@ -13,7 +14,7 @@ const terrain=object({
   blocks: {type:'boolean'},regions:array(object({shape:choice('box','oval'),...area}),1,16),
 })
 const prop=object({
-  name,design:{anyOf:[choice('oak','fir','farm','inn','fence','lamp','crop','grass'),
+  name,design:{anyOf:[choice('oak','fir','farm','inn','fence','lamp','crop','grass',...woodlandKeys),
     array({type:'string',pattern:'^[.1234]{16}$'},16,16)]},
   palette:array(color,4,4),count:integer(1,40),...area,
 })
@@ -29,7 +30,7 @@ export const sceneInstructions=[
   'For platforms design a side-scrolling route from left to right. Vary ground height between rows 17 and 21. Leave gaps for lakes, use ocean for water only, with a shallow solid bed underneath. Use stepped ledges 3-6 cells wide, 1-2 thick, rise at most 3 cells, horizontal gaps at most 3, clear headroom for jumps. Use forest or g-moss for ledges. Include a higher route and a distinct end landmark. Use broad prop boxes spanning the platforms, several trees, clusters of small details and custom sprites for requested features.',
   'Choose a coherent palette per layer, border darkest, shadow dark, secondary midtone, primary main hue, highlight bright. Use 2-4 distinct layers and 4-8 prop types unless user requests otherwise.',
   'Each prop design is reused count times inside its box. For one object specify top-left x,y. Oak/fir occupy 3x4, inn/farm 5x4, lamp 1x2, fence 2x1, grass/crop 1x1. Put landmarks first, scatter smaller objects last. Use boxes to frame terrain without blocking paths.',
-  'Each prop palette has 4 colors from outline to highlight. For unique requested items draw a custom original 16x16 pixel sprite as 16 strings of exactly 16 characters, dot transparent and digits 1-4 indexing the palette. These sprites occupy one cell. Prefer built-in designs where suitable.',
+  'Each prop palette has 4 colors from outline to highlight. For mushrooms, crystals, flowers, bushes and fallen logs ALWAYS use mushroom, crystal, flowers, bush and log respectively. Each is 1x1. Set the third palette color to the accent (cap, gem or petals). For other unique requested items draw a custom original 16x16 pixel sprite as 16 strings of exactly 16 characters, dot transparent and digits 1-4 indexing the palette. Keep at least 36 transparent pixels, a distinct outline, shadows and highlights. These sprites occupy one cell. Prefer built-in designs where suitable.',
 ].join(' ')
 
 function matches(schema,value){

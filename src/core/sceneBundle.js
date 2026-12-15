@@ -1,3 +1,4 @@
+import {woodlandType,woodlandKeys,woodlandPixels,usableSprite} from './sceneProps.js'
 import {validateScene} from './sceneSpec.js'
 import {propByKey} from './profileArt.js'
 import {BIOME_MAP} from '../constants/biomes.js'
@@ -25,7 +26,13 @@ function makeGrid(regions,fill){
 
 function makeAsset(group,size){
   const colors=group.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))
-  const sprite=Array.isArray(group.design)?null:propByKey['studio.v1.'+group.design]
+  const custom=Array.isArray(group.design)
+  const key=woodlandKeys.includes(group.design)?group.design:
+    custom&&!usableSprite(group.design,3)?woodlandType(group.name):null
+  if(key)return {name:group.name,cols:1,rows:1,base:0,tile_size:size,
+    pixels:bytesToBase64(woodlandPixels(key,size,colors[2]))}
+  if(custom&&!usableSprite(group.design))throw Error('Invalid scene')
+  const sprite=custom?null:propByKey['studio.v1.'+group.design]
   const {cols=1,rows=1,base=0}=sprite||{}
   const pixels=new Uint8ClampedArray(cols*rows*size*size*4)
   for(let y=0;y<rows*size;y++)for(let x=0;x<cols*size;x++){
