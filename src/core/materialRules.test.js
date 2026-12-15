@@ -51,4 +51,3 @@ test('one owner per pair and warnings for unruled native pairs',()=>{
   for(let a=1;a<=4;a++) for(let b=a+1;b<=4;b++) assert.notEqual(!!priority(a,b),!!priority(b,a))
   assert.deepEqual(missingTransitions(Uint16Array.of(1,5,1,5),2),[{a:1,b:5,x:0,y:0}])
 })
-

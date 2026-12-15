@@ -1,4 +1,5 @@
-﻿import { ORIGINAL } from './materialGrid.js'
+import { pickVariant } from './tileVariants.js'
+import { ORIGINAL } from './materialGrid.js'
 
 // Tuples are [owner, neighbour, priority]. Only the owner draws the band.
 const rules = [[2,1,10],[3,1,20],[3,2,20],[4,1,30],[4,2,30],[4,3,40]]
@@ -6,6 +7,7 @@ const priorities = new Map(rules.map(([a,b,p]) => [a*6+b,p]))
 export const priority = (a,b) => priorities.get(a*6+b) || 0
 export const MATERIAL_KEY = 1 << 24
 export const DUAL_KEY = 1 << 25
+export const GRAIN_STEP = 1 << 26
 
 // Nine base-6 digits fit below 2^24. Returning null delegates to the native
 // atlas. Empty cells retain the original sentinel for each connection mode.
@@ -32,7 +34,8 @@ export function materialKey(grid,w,h,x,y,border,mode) {
       digits.push(edge(dx,0) === center && edge(0,dy) === center ? edge(dx,dy) : center)
     }
   } else digits.push(center,center,center,center)
-  return MATERIAL_KEY + digits.reduceRight((n,id)=>n*6+id,0)
+  const grain = pickVariant(x+17,y+53,12)
+  return grain*GRAIN_STEP + MATERIAL_KEY + digits.reduceRight((n,id)=>n*6+id,0)
 }
 
 export function missingTransitions(grid,width) {
