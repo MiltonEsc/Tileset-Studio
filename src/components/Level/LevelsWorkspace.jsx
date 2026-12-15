@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
+import { TileInspector } from './TileInspector.jsx'
 import { MotifPanel } from './MotifPanel.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Btn } from '../ui/Btn.jsx'
@@ -940,10 +941,11 @@ export function LevelsWorkspace({
 
           {activeLayer && activeLayer.kind !== 'manual' && activeLayerTile && !activeLayerTile.smooth &&
             autotileModeForDefinition(activeLayer.tileset?.definition) === 'blob47' &&
-            <Section title={language === 'es' ? 'Motivos' : 'Motifs'} icon="spark" defaultOpen={false}>
+            <Section title={language === 'es' ? 'Motivos e inspector' : 'Motifs & inspector'} icon="spark" defaultOpen={false}>
               <MotifPanel key={activeLayer.id + JSON.stringify(activeLayer.tileset?.variation)}
                 layer={activeLayer} tileset={activeLayer.tileset || fallbackTileset}
                 onApply={tileset => level.setLayerProp(level.activeLayerIdx, { tileset })} />
+              <TileInspector atlas={renderTiles[level.activeLayerIdx]} source={activeLayerTile} />
             </Section>}
           <Section title={t('activeTool')} icon="brush">
             <p className="hint">

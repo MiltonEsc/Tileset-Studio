@@ -1147,3 +1147,16 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .motifs input[type=number] { grid-column: 2 / 4; }
 .motifs small { color: var(--ink-dim); }
 
+
+.tile-inspect { width: 100%; margin-top: 12px; }
+.tile-report { margin:auto; background: var(--surface-1); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; width: min(92vw, 940px); padding: 18px; font: 13px var(--ui); }
+.tile-report::backdrop { background: #030912ca; }
+.tile-report header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.tile-report header button { padding:7px 16px; }
+.tile-report-body { display:grid; grid-template-columns: minmax(0, 1fr) 264px; gap:18px; }
+.tile-report canvas { width:100%; background:#101a26; image-rendering:pixelated; }
+.tile-report section { display:flex; flex-direction:column; gap:12px; }
+.tile-report p { color:var(--ink-dim); line-height:1.5; margin:0; }
+.tile-findings { display:grid; gap:5px; max-height:210px; overflow:auto; }
+@media(max-width:650px) { .tile-report-body { grid-template-columns: 1fr; } }
+
