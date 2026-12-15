@@ -1,3 +1,4 @@
+import { encodeGrid, migrateGrid, readLevelLayers } from './core/materialGrid.js'
 /* @refresh reset */
 import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react'
 import { Segmented } from './components/ui/Segmented.jsx'
@@ -1020,7 +1021,7 @@ export default function App({ auth = null }) {
           collision: !!layer.collision,
           group: layer.group || '',
           tileset: layer.tileset,
-          gridB64: bytesToBase64(layer.grid),
+          ...encodeGrid(layer.grid),
           manualTilesB64: bytesToBase64(manualOut),
         }
       }),
@@ -1043,6 +1044,22 @@ export default function App({ auth = null }) {
     })
     return snapshotEntry
   }, [activeLevelId, serializeCurrentLevel, projectName, snapshotsKey])
+
+  const enableMaterials = () => {
+    if (!activeLayer || activeLayer.locked || activeLayer.kind === 'manual' || activeLayer.grid instanceof Uint16Array) return
+    const backup = { id:crypto.randomUUID(), levelId:activeLevelId, label:'Before materials',
+      createdAt:new Date().toISOString(), payload:serializeCurrentLevel() }
+    const next = [backup, ...levelSnapshots].slice(0,12)
+    try {
+      localStorage.setItem(snapshotsKey, JSON.stringify(next))
+    } catch {
+      alert(language === 'es' ? 'Sin espacio para la copia. No se convirti? la capa.' : 'Backup failed. Layer unchanged.')
+      return
+    }
+    setLevelSnapshots(next)
+    level.setLayerProp(level.activeLayerIdx, { grid:migrateGrid(activeLayer.grid), _dirtyTerrain:null,
+      tileset:activeLayer.tileset || fallbackLevelTileset })
+  }
 
   const removeLevelSnapshot = useCallback((id) => {
     setLevelSnapshots(prev => {
@@ -1073,31 +1090,23 @@ export default function App({ auth = null }) {
     return row
   }, [levels, level, activeLevelId, serializeCurrentLevel, recoveryKey])
 
-  const handleLoadLevel = useCallback((row) => {
+  const handleLoadLevel = useCallback((row, original = null) => {
     const size = row.tile_size || tileSize
     let loadedLayers
-    if (row.layers?.length > 0) {
-      loadedLayers = row.layers.map(l => ({
-        id: l.id, name: l.name, visible: l.visible !== false, locked: !!l.locked,
-        opacity: l.opacity ?? 1, collision: !!l.collision, group: l.group || '', tileset: l.tileset || null,
-        kind: l.kind || 'autotile',
-        grid: new Uint8Array(base64ToBytes(l.gridB64 || '')),
-        manualTiles: l.manualTilesB64
-          ? Int16Array.from(base64ToBytes(l.manualTilesB64), v => v - 1)
-          : new Int16Array(row.width * row.height).fill(-1),
-      }))
-    } else {
-      // Legacy single-layer format
-      const grid = row.grid ? base64ToBytes(row.grid) : new Uint8Array(row.width * row.height)
-      const manualTiles = row.manual_tiles
-        ? Int16Array.from(base64ToBytes(row.manual_tiles), v => v - 1)
-        : new Int16Array(row.width * row.height).fill(-1)
-      loadedLayers = [{
-        id: `layer-${Date.now()}`, name: 'Layer 1', visible: true,
-        kind: 'autotile',
-        tileset: row.tileset ? { name: 'Base', tileSize: size, definition: row.tileset } : null,
-        grid, manualTiles,
-      }]
+    try {
+      loadedLayers = readLevelLayers(row)
+    } catch (error) {
+      if (row.id && row.id === activeLevelId) setActiveLevelId(null)
+      if (window.confirm(error.message + ' ? ' + (language === 'es'
+        ? 'Proyecto rechazado. ?Descargar el original?'
+        : 'Project rejected. Download original?'))) {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(original || new Blob([JSON.stringify(row)], {type:'application/json'}))
+        a.download = original?.name || 'original.json'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href),1000)
+      }
+      return false
     }
     const mainDef = loadedLayers[0]?.tileset?.definition ?? row.tileset
     setTileSize(size)
@@ -1111,12 +1120,13 @@ export default function App({ auth = null }) {
     setLastLevelSavedAt(row.updated_at || row.created_at || null)
     try { localStorage.removeItem(recoveryKey) } catch { /* optional */ }
     setRecoveryDraft(null)
-  }, [drawing, applyTilesetDefinition, level, tileSize, recoveryKey])
+    return true
+  }, [drawing, applyTilesetDefinition, level, tileSize, recoveryKey, language, activeLevelId])
 
   const restoreLevelSnapshot = useCallback((entry) => {
     if (!entry?.payload) return
     const linkedId = entry.levelId && (levels.loading || levels.levels.some(row => row.id === entry.levelId)) ? entry.levelId : null
-    handleLoadLevel({ ...entry.payload, id: linkedId })
+    if (!handleLoadLevel({ ...entry.payload, id: linkedId })) return
     level.markDirty()
     showLevelNotice(`Restored snapshot from ${new Date(entry.createdAt).toLocaleString()}.`)
   }, [handleLoadLevel, level, levels.loading, levels.levels, showLevelNotice])
@@ -1124,7 +1134,7 @@ export default function App({ auth = null }) {
   const restoreRecoveryDraft = useCallback(() => {
     if (!recoveryDraft?.payload) return
     const linkedId = recoveryDraft.levelId && (levels.loading || levels.levels.some(row => row.id === recoveryDraft.levelId)) ? recoveryDraft.levelId : null
-    handleLoadLevel({ ...recoveryDraft.payload, id: linkedId })
+    if (!handleLoadLevel({ ...recoveryDraft.payload, id: linkedId })) return
     level.markDirty()
     setRecoveryDraft(null)
     showLevelNotice('Local recovery restored. Save it when ready.')
@@ -1181,8 +1191,7 @@ export default function App({ auth = null }) {
         const row = JSON.parse(event.target.result)
         // Set id to null so it's loaded as a new project
         row.id = null
-        handleLoadLevel(row)
-        setActiveLevelId(null) // clear active level ID so it's unlinked from DB until saved
+        handleLoadLevel(row, file)
       } catch (err) {
         alert('Invalid project file')
       }
@@ -1536,7 +1545,7 @@ export default function App({ auth = null }) {
               onRestoreRecovery={restoreRecoveryDraft}
               onDiscardRecovery={discardRecoveryDraft}
               snapshots={levelSnapshots}
-              onCreateSnapshot={createLevelSnapshot}
+              onEnableMaterials={enableMaterials} onCreateSnapshot={createLevelSnapshot}
               onRestoreSnapshot={restoreLevelSnapshot}
               onRemoveSnapshot={removeLevelSnapshot}
             />
