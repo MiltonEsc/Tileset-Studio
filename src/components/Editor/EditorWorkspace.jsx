@@ -1,3 +1,4 @@
+import {ArtDirection} from './ArtDirection.jsx'
 import {GptPalette} from './GptPalette.jsx'
 import { usePresets } from "../../hooks/usePresets.js"
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
@@ -213,6 +214,10 @@ export function EditorWorkspace({
                   <Btn size="sm" variant="outline" icon="reset" full onClick={onResetColors}>{t('reset')}</Btn>
                 </div>
               </Section>
+              {biome.proceduralParams?.engine!=='spritecook'&&
+                <Section title={es?'Direcci\u00f3n de arte 2.1':'Art direction 2.1'} defaultOpen={false} icon="grid">
+                  <ArtDirection biome={biome} onChange={onProceduralParamChange} es={es} size={tileSize}/>
+                </Section>}
               <Section title={t('generatorSettings')} defaultOpen={false} icon="grid">
                 <label className="field-label">{es?'Acabado':'Finish'}</label>
                 <Segmented
