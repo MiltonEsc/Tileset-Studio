@@ -7,7 +7,9 @@ import { ORIGINAL, STONE } from './materialGrid.js'
 import { pickVariant } from './tileVariants.js'
 
 const palette = [null, [52,108,43], [105,63,37], [190,135,61], [28,115,162],null,[52,47,67]]
-const foam = [213,252,234], shallow = [81,199,200], shelf = [42,174,191]
+const foam=[233,255,236], shallow=[92,214,201], shelf=[43,180,190], wet=[204,156,89]
+const contactShade=[null,[65,117,52],[131,76,48],[209,150,83],[25,111,157],null,[66,60,80]]
+const pools=[null,[92,155,63],[154,96,60],[227,180,102],[31,137,178]]
 const cache = new WeakMap()
 const surfaces = new Map()
 const pigments = [null,
@@ -38,6 +40,22 @@ function surface(id,s,grain) {
     pixels[p+3]=255
   }
   const unit=Math.max(1,Math.floor(s/24))
+  // Irregular clusters are kept away from the common perimeter.
+  const patches=id===2?0:1+pickVariant(grain,id,3)
+  for(let n=0;n<patches;n++){
+    const width=Math.round(s*(.18+pickVariant(n+123,grain,28)/100))
+    const height=Math.round(width*(id===4?.23:.47))
+    const cx=pickVariant(grain+id,200+n,s-width)+Math.floor(width/2)
+    const cy=pickVariant(grain,370+n,s-height)+Math.floor(height/2)
+    for(let row=0;row<height;row++){
+      const inset=Math.floor(Math.abs(row-height/2)*.9)
+      const shift=pickVariant(row>>1,grain,3)-1
+      for(let col=inset;col<width-inset;col++){
+        const x=cx+col-Math.floor(width/2)+shift,y=cy+row-Math.floor(height/2)
+        if(x>0&&y>0&&x<s-1&&y<s-1)pixels.set(pools[id],(y*s+x)*4)
+      }
+    }
+  }
   const count=Math.max(1,Math.ceil(s*s/((id===4 ? 175 : 113)*unit*unit)))
   for(let i=0;i<count;i++) {
     const hash = n=>pickVariant(351*grain+i+23,id*31+n,65536)
@@ -50,11 +68,6 @@ function surface(id,s,grain) {
         if (k>1 && k<length-2) dot(x+k,y-1,hash(5)%6===0 ? 4 : tone)
       }
       dot(x-2,y+1,tone)
-    } else if(id===2&&i%3===0){
-      const w=(3+hash(14)%6)*unit
-      for(let j=0;j<unit*3;j++)for(let k=0;k<w;k++){
-        if(Math.min(k,w-k-1)+Math.min(j,3*unit-j-1)>=unit)dot(x+k,y+j,1)
-      }
     } else {
       dot(x,y,tone)
       dot(x+1,y,tone)
@@ -113,7 +126,7 @@ export function materialTile(atlas,key) {
   const unit = Math.max(1,s/16)
   for (let y=0;y<s;y++) for (let x=0;x<s;x++) {
     const p = (y*s+x)*4
-    let center=ids[0], neighbor=center, distance=Infinity
+    let center=ids[0], neighbor=center, distance=Infinity, side=-1
     if (dual) {
       const u=x/Math.max(1,s-1),v=y/Math.max(1,s-1)
       const bend=4*u*(1-u)*4*v*(1-v)/s
@@ -132,7 +145,7 @@ export function materialTile(atlas,key) {
         const d=!id&&i<4 ? distances[i]+band[i%2?y:x] : distances[i]
         const score=priority(center,id)*8+id
         if (d < distance || (d===distance && score>rank)) {
-          neighbor=id; distance=d; rank=score
+          neighbor=id; distance=d; rank=score; side=i
         }
       }
     }
@@ -140,10 +153,22 @@ export function materialTile(atlas,key) {
     let color
     if (neighbor===0 && depth<1) color=palette[center]
     else if (neighbor!==center && neighbor && depth<5) {
-      if (center===4) color=depth<.5 ? textures[neighbor]?.subarray(p,p+3) : depth<1.25 ? foam : depth<2.5 ? shallow : depth<4 ? shelf : undefined
-      else if (depth<1.5) color=textures[neighbor]?.subarray(p,p+3)
-      else if (depth<2.25) color=palette[neighbor]
-      else if (depth<2.9 && center===STONE) color=palette[STONE]
+      const shaded=side===0||side===3||side===7
+      const along=side===0||side===2?x:y
+      const broken=x>0&&x<s-1&&y>0&&y<s-1&&pickVariant(Math.floor(along/(2*unit)),grain,6)===0
+      if(center===4){
+        if(depth<.15)color=textures[neighbor]?.subarray(p,p+3)
+        else if(depth<.75&&neighbor===3)color=wet
+        else if(depth<1.55)color=broken?shallow:foam
+        else if(depth<2.8)color=shallow
+        else if(depth<4.3)color=broken&&depth<3.35?shallow:shelf
+      }else if(depth<1.45){
+        color=textures[neighbor]?.subarray(p,p+3)
+        if(neighbor===1&&depth>.65&&!broken)color=pigments[1][1]
+      }else if(depth<2.2)color=palette[neighbor]
+      else if(depth<(shaded?3.65:2.75)){
+        color=center===STONE&&depth<2.85?palette[STONE]:contactShade[center]
+      }
     }
     const tex=textures[center]
     if(!tex&&!color)continue

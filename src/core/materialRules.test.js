@@ -84,8 +84,8 @@ for(const mode of ['blob47','cardinal-17','dual-grid-15']){
       }
     }
   })
-  test(mode+' beach profile meets its neighbour on both axes',()=>{
-    const s=32,atlas={tileSize:s,tiles:Array(48).fill(null)}
+  for(const s of [16,32,64])test(mode+' beach profile meets its neighbour on both axes at '+s+' px',()=>{
+    const atlas={tileSize:s,tiles:Array(48).fill(null)}
     for(const horizontal of [true,false]){
       const grid=Uint16Array.from({length:16},(_,i)=>(horizontal?i<8:i%4<2)?3:4)
       const keys=computeIndexMap(grid,4,4,1,mode)
