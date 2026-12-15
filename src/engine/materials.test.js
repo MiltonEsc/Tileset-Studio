@@ -35,3 +35,17 @@ for(const name of ['grass','dirt','stone'])for(const s of [16,32,64]){
     assert.ok(unique.size>=6)
   })
 }
+
+test('forest ledges have a green crown, warm soil and transparent outside corners',()=>{
+  for(const size of [8,16,32,64]){
+    const tiles=artTiles('grass',size,17,0,{sideArt:'turf'})
+    assert.equal(tiles.length,48)
+    const tile=tiles[BITMASK_TO_INDEX.get(0x40)]
+    const pixel=(x,y)=>tile.data.slice((y*size+x)*4,(y*size+x)*4+4)
+    assert.equal(pixel(0,0)[3],0)
+    const [r,g,b]=pixel(size/2,size/8)
+    assert.ok(g>r&&g>b)
+    const [red,green,blue]=pixel(size/2,size*7/8)
+    assert.ok(red>green&&red>blue)
+  }
+})

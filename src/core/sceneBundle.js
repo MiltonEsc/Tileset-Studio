@@ -1,3 +1,4 @@
+import {platformSprite} from './platformSprites.js'
 import {woodlandType,woodlandKeys,woodlandPixels,usableSprite} from './sceneProps.js'
 import {validateScene} from './sceneSpec.js'
 import {propByKey} from './profileArt.js'
@@ -24,7 +25,10 @@ function makeGrid(regions,fill){
   return grid
 }
 
-function makeAsset(group,size){
+function makeAsset(group,size,side=false){
+  const detailed=side||group.design==='rock'?platformSprite(Array.isArray(group.design)?woodlandType(group.name):group.design,size,group.count>1):null
+  if(detailed)return {name:group.name,cols:detailed.cols,rows:detailed.rows,base:0,tile_size:size,pixels:bytesToBase64(detailed.pixels)}
+
   const colors=group.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))
   const custom=Array.isArray(group.design)
   const key=woodlandKeys.includes(group.design)?group.design:
@@ -127,6 +131,8 @@ export function buildScene(plan,size){
   const top=plan.perspective==='topdown'
   const terrain=new Uint8Array(width*height)
   const tilesets=[],layers=[],assets=[],props=[]
+  const forest=!top&&plan.layers.some(l=>['forest','g-moss','g-grass','grassland'].includes(l.biome))
+  const surfaces={forest:'turf','g-grass':'turf',grassland:'turf','g-moss':'turf','g-dirt':'soil',ocean:'pool','g-stonebrick':'block'}
   const grids=plan.layers.map((l,i)=>makeGrid(l.regions,top&&i===0))
   if(!top)openLakes(plan.layers,grids)
   for(const [i,layer] of plan.layers.entries()){
@@ -135,6 +141,7 @@ export function buildScene(plan,size){
     grid.forEach((v,k)=>{if(v)terrain[k]=top?(i>0&&layer.blocks?2:1):(biome==='ocean'?1:2)})
     const definition={mode:'procedural',biomeId:biome,label:name,colors,proceduralParams:{
       ...BIOME_MAP[biome].proceduralParams,seed:(plan.seed+i)>>>0,
+      ...(forest&&surfaces[biome]?{sideArt:surfaces[biome]}:{}),
       art:{...directionDefaults,variation:85},
     }}
     tilesets.push({name,tile_size:size,definition})
@@ -145,9 +152,8 @@ export function buildScene(plan,size){
     layers.push({id:'terrain-'+i,kind:'autotile',name,tileset,...encodeGrid(grid)})
   }
   if(!top){
-    const forest=plan.layers.some(l=>['forest','g-moss','g-grass'].includes(l.biome))
-    layers[0].tileset.profile.backdrop=forest?'woodland':'hills'
-    assets.push(...plan.props.map(g=>makeAsset(g,size)))
+    layers[0].tileset.profile.backdrop=plan.sky==='night'?'night':forest?'woodland':'hills'
+    assets.push(...plan.props.map(g=>makeAsset(g,size,true)))
     populatePlatforms(plan,assets,terrain,props)
   }
   const used=new Uint8Array(width*height)

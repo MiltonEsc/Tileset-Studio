@@ -1,3 +1,4 @@
+import {platformRelief} from './platformRelief.js'
 import {turfProfile} from './relief.js'
 import {readDirection} from '../core/direction.js'
 import {inks,rockField,detail} from './directed.js'
@@ -218,6 +219,7 @@ export function artTiles(material,size,seed=4242,variant=0,params={platform:true
   }
   function render(mask,v,base){
     const roll=(n,max)=>pickVariant(seed+n*137,v+31,max)
+    if(params.sideArt)return platformRelief(mask,size,params.sideArt,roll,variant,params.colors)
     const canopy=art&&forest&&!(mask&BITS.T)?turfProfile(size,roll,art.height):null
     const tile=paint(mask,material,size,v,custom,params,roll,canopy)
     if(!art)return tile
