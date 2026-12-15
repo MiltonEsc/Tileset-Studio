@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { bytesToBase64, base64ToBytes } from '../lib/serialize.js'
 import { listAssets, addAsset, removeAsset } from '../lib/db.js'
 
-// Maps a Supabase row → in-app asset. `pixels` is decoded from base64 LAZILY on
+// Maps a PostgreSQL row → in-app asset. `pixels` is decoded from base64 LAZILY on
 // first access (and cached), so loading the gallery doesn't synchronously decode
 // every prop up front — off-screen thumbnails never touch it until scrolled in.
 function rowToAsset(row) {
@@ -20,7 +20,7 @@ function rowToAsset(row) {
   }
 }
 
-// Gallery of saved props, persisted in Supabase (per-user; RLS scopes rows to
+// Gallery of saved props, persisted in PostgreSQL (per-user; the API scopes rows to
 // the signed-in account — the app only mounts this behind the AuthGate).
 export function useAssets() {
   const [assets, setAssets] = useState([])

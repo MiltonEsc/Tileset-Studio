@@ -494,7 +494,7 @@ export function LevelsWorkspace({
       if (!isDirty) return
       askSafety({
         title: `Overwrite “${projectName}”`,
-        message: 'Save the current changes over the active cloud level?',
+        message: 'Save the current changes over the active level?',
         confirmLabel: 'Overwrite',
         snapshotPayload: levels.find(row => row.id === activeLevelId) || null,
       }, () => onSaveLevel(saveName.trim() || projectName, 'overwrite'))
@@ -863,7 +863,7 @@ export function LevelsWorkspace({
               const row = await onSaveLevel(saveName.trim(), 'saveAs'); if (row) setSaveName('')
             }}>{t('saveAsNew')}</Btn>
             <button className="gen-mini-btn" onClick={() => onCreateSnapshot?.('Manual snapshot')}>Create recovery snapshot</button>
-            <small>{lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleString()}` : 'Not saved to cloud yet'}</small>
+            <small>{lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleString()}` : 'Not saved yet'}</small>
           </div>
         </details>
         <Btn size="sm" variant={playtestMode ? 'primary' : 'outline'}
@@ -1250,7 +1250,7 @@ export function LevelsWorkspace({
             )}
 
             {levelsError ? (
-              <p className="hint lib-error">Cloud error: {levelsError}</p>
+              <p className="hint lib-error">PostgreSQL: {levelsError}</p>
             ) : levelsLoading ? (
               <p className="hint">Loading saved levels…</p>
             ) : levels.length === 0 ? (
@@ -1268,7 +1268,7 @@ export function LevelsWorkspace({
                     <button className="lib-card-del" onClick={e => {
                       e.stopPropagation()
                       askSafety({
-                        title: `Delete “${row.name}”`, message: 'This removes the saved cloud level. This action cannot be undone from the cloud list.',
+                        title: `Delete “${row.name}”`, message: 'This removes the saved level. This action cannot be undone from the library.',
                         confirmLabel: 'Delete level', snapshotPayload: row.id === activeLevelId ? null : row,
                       }, () => onRemoveLevel(row.id))
                     }} title={t('delete')} aria-label={t('delete')}><Icon name="trash" size={14} /></button>

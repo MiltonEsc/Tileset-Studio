@@ -4,10 +4,6 @@ import { Btn } from '../ui/Btn.jsx'
 import { Icon } from '../ui/Icon.jsx'
 import { useI18n } from '../../i18n.jsx'
 
-// Gates the whole app behind Supabase Auth. `children` is a render prop that
-// receives the auth object (user, signOut, ...) so App can show the account
-// menu. When Supabase isn't configured the gate is transparent: the app runs
-// in local mode exactly as before (no accounts, empty galleries).
 export function AuthGate({ children }) {
   const auth = useAuth()
 
@@ -32,23 +28,18 @@ function AuthScreen({ auth }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
 
-  const switchMode = (next) => { setMode(next); setError(''); setNotice('') }
+  const switchMode = (next) => { setMode(next); setError('') }
 
   const submit = async (e) => {
     e.preventDefault()
     if (busy) return
-    setBusy(true); setError(''); setNotice('')
+    setBusy(true); setError('')
     try {
       if (mode === 'signin') {
         await auth.signIn(email, password)
       } else if (mode === 'signup') {
-        const { needsConfirmation } = await auth.signUp(email, password)
-        if (needsConfirmation) setNotice('Account created. Check your email to confirm it, then sign in.')
-      } else {
-        await auth.resetPassword(email)
-        setNotice('Password reset email sent. Follow the link, then set a new password here.')
+        await auth.signUp(email,password)
       }
     } catch (err) {
       setError(err.message)
@@ -58,7 +49,7 @@ function AuthScreen({ auth }) {
   }
 
   const titles = { signin: t('signIn'), signup: t('createAccount'), reset: t('resetPassword') }
-  const ctas   = { signin: t('signIn'), signup: t('createAccount'), reset: t('sendResetEmail') }
+  const ctas   = { signin: t('signIn'), signup: t('createAccount'), reset: t('resetPassword') }
 
   return (
     <div className="auth-screen">
@@ -72,26 +63,25 @@ function AuthScreen({ auth }) {
         </div>
         <h1 className="auth-title">{titles[mode]}</h1>
 
+        {mode!=="reset"&&<>
         <label className="field-label" htmlFor="auth-email">Email</label>
         <input id="auth-email" className="text-input" type="email" required
-          autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+          autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></>}
 
         {mode !== 'reset' && (
           <>
             <label className="field-label" htmlFor="auth-password">{t('password')}</label>
-            <input id="auth-password" className="text-input" type="password" required minLength={6}
+            <input id="auth-password" className="text-input" type="password" required minLength={8}
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               value={password} onChange={e => setPassword(e.target.value)} />
           </>
         )}
 
         {error && <p className="auth-error">{error}</p>}
-        {notice && <p className="auth-notice">{notice}</p>}
 
         {/* Btn renders a <button> without an explicit type → submits the form. */}
-        <Btn variant="primary" full disabled={busy} style={{ marginTop: 14 }}>
-          {busy ? t('working') : ctas[mode]}
-        </Btn>
+        {mode==='reset'?<p>{language==='es'?'En la carpeta del proyecto ejecuta':'In the project folder run'} <code>docker compose exec app node server/main.js recover correo@ejemplo.com</code></p>:
+          <Btn variant="primary" full disabled={busy} style={{marginTop:14}}>{busy?t('working'):ctas[mode]}</Btn>}
 
         <div className="auth-links">
           {mode !== 'signin' && (
@@ -109,7 +99,7 @@ function AuthScreen({ auth }) {
   )
 }
 
-// Shown after the user lands from a password-reset email (PASSWORD_RECOVERY).
+// Shown after the user lands from a local recovery link.
 function RecoveryScreen({ auth }) {
   const { t } = useI18n()
   const [password, setPassword] = useState('')
@@ -138,7 +128,7 @@ function RecoveryScreen({ auth }) {
         <h1 className="auth-title">{t('setNewPassword')}</h1>
 
         <label className="field-label" htmlFor="auth-new-password">{t('newPassword')}</label>
-        <input id="auth-new-password" className="text-input" type="password" required minLength={6}
+        <input id="auth-new-password" className="text-input" type="password" required minLength={8}
           autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
 
         {error && <p className="auth-error">{error}</p>}

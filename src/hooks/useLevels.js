@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { listLevels, saveLevel, removeLevel } from '../lib/db.js'
 
-// Saved levels persisted in Supabase. A level row stores the terrain grid
+// Saved levels persisted in PostgreSQL. A level row stores the terrain grid
 // (base64), placed props, size, the embedded tileset definition, and flags.
 export function useLevels() {
   const [levels, setLevels] = useState([])

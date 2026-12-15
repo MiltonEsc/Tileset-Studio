@@ -261,7 +261,7 @@ const StampCard = memo(function StampCard({ stamp, onSelect, onRemove, meta, onF
   )
 })
 
-// Bottom library drawer: Tilesets (biome presets + cloud-saved) and Props.
+// Bottom library drawer: Tilesets (biome presets + saved) and Props.
 export function GalleryDock({templateRequest,
   biomes, groundTemplates = [], context = '', activeBiomeId, activeSavedTilesetId, onSelectBiome,
   tilesets, defaultName, onSaveTileset, onLoadTileset, onRemoveTileset,
@@ -296,7 +296,7 @@ export function GalleryDock({templateRequest,
     setEditingMeta(null)
   }
 
-  // Cloud-storage status for the active tab (props vs tilesets).
+  // Storage status for the active tab (props vs tilesets).
   const status = tab === 'props'
     ? { loading: propsLoading, error: propsError }
     : tab === 'stamps'
@@ -409,7 +409,7 @@ export function GalleryDock({templateRequest,
 
       <div className="lib-rail">
         {status.error
-          ? <div className="lib-empty lib-error">Cloud storage error: {status.error}</div>
+          ? <div className="lib-empty lib-error">PostgreSQL: {status.error}</div>
           : status.loading
             ? <div className="lib-empty">Loading saved items…</div>
             : null}

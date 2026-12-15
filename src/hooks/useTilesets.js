@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { listTilesets, saveTileset, removeTileset } from '../lib/db.js'
 
-// Saved tilesets persisted in Supabase. A tileset row stores the DEFINITION that
+// Saved tilesets persisted in PostgreSQL. A tileset row stores the DEFINITION that
 // regenerates its 48 tiles (cheap), not the rendered pixels:
 //   { mode:'procedural', biomeId, colors } | { mode:'draw', basePixels:base64 }
 export function useTilesets() {
