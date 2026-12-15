@@ -266,7 +266,7 @@ function genericJson(model, base) {
   }
 }
 
-const GODOT_IMPORTER = `@tool
+export const GODOT_IMPORTER = `@tool
 extends EditorScript
 # Tileset Studio -> Godot 4 importer.
 # 1. Copy the exported <name>.json and <name>_tileset_*.png into your project
@@ -277,12 +277,26 @@ extends EditorScript
 const JSON_PATH := "res://level.json"  # <- adjust to your exported file name
 
 func _run() -> void:
-	var file := FileAccess.open(JSON_PATH, FileAccess.READ)
-	if file == null:
-		push_error("Cannot open %s" % JSON_PATH)
+	var scene_root := get_editor_interface().get_edited_scene_root()
+	if scene_root == null:
+		push_error("Open a scene first")
 		return
+	var root := build(JSON_PATH)
+	if root == null:
+		return
+	scene_root.add_child(root)
+	root.owner = scene_root
+	for child in root.find_children("*", "", true, false):
+		child.owner = scene_root
+
+static func build(path: String) -> Node2D:
+
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Cannot open %s" % path)
+		return null
 	var data: Dictionary = JSON.parse_string(file.get_as_text())
-	var dir := JSON_PATH.get_base_dir()
+	var dir := path.get_base_dir()
 	var tile_size := int(data.tileSize)
 
 	# One shared TileSet with an atlas source per exported tileset.
@@ -301,11 +315,19 @@ func _run() -> void:
 	var width := int(data.width)
 	var root := Node2D.new()
 	root.name = "ImportedLevel"
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	for layer in data.layers:
 		var tml := TileMapLayer.new()
 		tml.name = String(layer.name)
 		tml.tile_set = tile_set
 		tml.visible = bool(layer.visible)
+		tml.modulate.a = float(layer.get("opacity", 1.0))
+		var info: Dictionary = data.tilesets[int(layer.tileset)]
+		if info.has("animation") and data.has("colliders"):
+			tml.set_script(load(dir.path_join("level_animation.gd")))
+			tml.set("stride", int(info.animation.frameStart))
+			tml.set("frames", int(info.animation.frameCount) + 1)
+			tml.set("duration", int(info.animation.frameDuration))
 		var sid := int(source_ids[int(layer.tileset)])
 		var cols := int(data.tilesets[int(layer.tileset)].columns)
 		var cells: Array = layer.data
@@ -316,18 +338,34 @@ func _run() -> void:
 			tml.set_cell(Vector2i(cell % width, cell / width), sid, Vector2i(idx % cols, idx / cols))
 		root.add_child(tml)
 
-	var scene_root := get_editor_interface().get_edited_scene_root()
-	if scene_root == null:
-		push_error("Open a scene first; the level is added to the open scene.")
-		return
-	scene_root.add_child(root)
-	root.owner = scene_root
-	for child in root.get_children():
-		child.owner = scene_root
-	print("Imported level: %d layer(s), %dx%d." % [data.layers.size(), width, int(data.height)])
+	if data.get("objectAtlas") != null:
+		var sheet := load(dir.path_join(data.objectAtlas.image)) as Texture2D
+		for p in data.props:
+			var crop: Dictionary = data.objectAtlas.crops[int(p.crop)]
+			var obj := Sprite2D.new()
+			obj.texture = sheet
+			obj.region_enabled = true
+			obj.region_rect = Rect2(crop.left, crop.top, crop.width, crop.height)
+			obj.position = Vector2(p.x + p.cols * 0.5, p.y + p.rows * 0.5) * tile_size
+			obj.scale = Vector2(p.scaleX, p.scaleY)
+			obj.flip_h = p.flipX
+			obj.flip_v = p.flipY
+			obj.rotation_degrees = p.rotation
+			root.add_child(obj)
+	if data.has("colliders"):
+		var body := StaticBody2D.new()
+		root.add_child(body)
+		for box in data.colliders:
+			var rect := RectangleShape2D.new()
+			rect.size = Vector2(box.width, box.height) * tile_size
+			var hit := CollisionShape2D.new()
+			hit.shape = rect
+			hit.position = Vector2(box.x, box.y) * tile_size + rect.size / 2.0
+			body.add_child(hit)
+	return root
 `
 
-const UNITY_IMPORTER = `// Tileset Studio -> Unity importer.
+export const UNITY_IMPORTER = `// Tileset Studio -> Unity importer.
 // 1. Copy <name>.json and the tileset PNG(s) into Assets/. Unity imports .json
 //    as a TextAsset. For each tileset PNG set: Texture Type = Sprite (2D),
 //    Filter = Point (no filter), Compression = None.
@@ -341,12 +379,32 @@ using UnityEngine.Tilemaps;
 
 public class LevelImporter : MonoBehaviour
 {
+    public class AnimatedCell : Tile
+    {
+        public Sprite[] sequence;
+        public float speed;
+        public override bool GetTileAnimationData(Vector3Int position, ITilemap map, ref TileAnimationData animation)
+        {
+            animation.animatedSprites = sequence;
+            animation.animationSpeed = speed;
+            animation.animationStartTime = 0;
+            return true;
+        }
+    }
+
     public TextAsset levelJson;
     public Texture2D[] tilesets;
+    // ZIP only: assign objects.png without resizing, using Point filtering.
+    public Texture2D objects;
+    [Serializable] public class Crop { public int left,top,width,height; }
+    [Serializable] public class Atlas { public Crop[] crops; }
+    [Serializable] public class Prop { public int crop,order; public float x,y,cols,rows,rotation,scaleX,scaleY; public bool flipX,flipY; }
+    [Serializable] public class BoundsInfo { public int x,y,width,height; }
+    [Serializable] public class AnimationInfo { public int frameCount,frameStart,frameDuration; }
 
-    [Serializable] public class TilesetInfo { public int id; public int columns; public int rows; public int tileCount; public int tileSize; }
-    [Serializable] public class LayerInfo { public string name; public bool visible; public int tileset; public int[] data; }
-    [Serializable] public class LevelData { public int width; public int height; public int tileSize; public TilesetInfo[] tilesets; public LayerInfo[] layers; }
+    [Serializable] public class TilesetInfo { public AnimationInfo animation; public int id; public int columns; public int rows; public int tileCount; public int tileSize; }
+    [Serializable] public class LayerInfo { public float opacity=1; public string name; public bool visible; public int tileset; public int[] data; }
+    [Serializable] public class LevelData { public Atlas objectAtlas; public Prop[] props; public BoundsInfo[] colliders; public int width; public int height; public int tileSize; public TilesetInfo[] tilesets; public LayerInfo[] layers; }
 
     [ContextMenu("Build Level")]
     public void Build()
@@ -372,9 +430,24 @@ public class LevelImporter : MonoBehaviour
                 tile.sprite = sprite;
                 tiles[i] = tile;
             }
+            var anim = ts.animation;
+            if (anim != null && anim.frameCount > 0)
+            {
+                for (int id = 1; id < anim.frameStart; id++)
+                {
+                    var cell = ScriptableObject.CreateInstance<AnimatedCell>();
+                    cell.sprite = tiles[id].sprite;
+                    cell.speed = 1000f / anim.frameDuration;
+                    cell.sequence = new Sprite[anim.frameCount + 1];
+                    for (int f = 0; f <= anim.frameCount; f++)
+                        cell.sequence[f] = tiles[id + f * anim.frameStart].sprite;
+                    tiles[id] = cell;
+                }
+            }
             tilesByTileset[ts.id] = tiles;
         }
 
+        int order = 0;
         foreach (var layer in data.layers)
         {
             var go = new GameObject(layer.name);
@@ -382,6 +455,8 @@ public class LevelImporter : MonoBehaviour
             var tilemap = go.AddComponent<Tilemap>();
             var renderer = go.AddComponent<TilemapRenderer>();
             renderer.enabled = layer.visible;
+            renderer.sortingOrder = order++;
+            tilemap.color = new Color(1,1,1,layer.opacity);
             var tiles = tilesByTileset[layer.tileset];
             for (int cell = 0; cell < layer.data.Length; cell++)
             {
@@ -392,6 +467,28 @@ public class LevelImporter : MonoBehaviour
                 // Flip Y so the map reads top-down like the editor.
                 tilemap.SetTile(new Vector3Int(x, data.height - 1 - y, 0), tiles[idx]);
             }
+        }
+        if (objects != null && data.objectAtlas != null && data.objectAtlas.crops != null)
+        {
+            foreach (var p in data.props)
+            {
+                var c = data.objectAtlas.crops[p.crop];
+                var go = new GameObject("Prop " + p.order);
+                go.transform.SetParent(grid.transform, false);
+                go.transform.localPosition = new Vector3(p.x+p.cols/2, data.height-p.y-p.rows/2, 0);
+                go.transform.localRotation = Quaternion.Euler(0,0,-p.rotation);
+                go.transform.localScale = new Vector3(p.scaleX,p.scaleY,1);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = Sprite.Create(objects,new Rect(c.left,objects.height-c.top-c.height,c.width,c.height),new Vector2(.5f,.5f),data.tileSize);
+                sr.flipX = p.flipX; sr.flipY = p.flipY;
+                sr.sortingOrder = order + p.order;
+            }
+        }
+        if (data.colliders != null) foreach (var b in data.colliders)
+        {
+            var shape = grid.gameObject.AddComponent<BoxCollider2D>();
+            shape.size = new Vector2(b.width,b.height);
+            shape.offset = new Vector2(b.x+b.width*.5f,data.height-b.y-b.height*.5f);
         }
         Debug.Log($"Imported level: {data.layers.Length} layer(s), {data.width}x{data.height}.");
     }

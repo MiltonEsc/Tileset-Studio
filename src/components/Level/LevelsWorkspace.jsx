@@ -12,7 +12,7 @@ import { Btn } from '../ui/Btn.jsx'
 import { LevelCanvas } from './LevelCanvas.jsx'
 import { autotileModeForDefinition, computeIndexMap } from '../../core/autotile.js'
 import { composeNativeSheet } from '../../core/composeSheet.js'
-import { exportLevelTiled, exportLevelGodot, exportLevelUnity } from '../../core/exportLevel.js'
+import { ExportMenu } from './ExportMenu.jsx'
 import { variantAtlas, visualIndex } from '../../core/tileVariants.js'
 import { GeneratePanel } from './GeneratePanel.jsx'
 import { Icon } from '../ui/Icon.jsx'
@@ -844,26 +844,7 @@ export function LevelsWorkspace({
         </details>
         <Btn size="sm" variant={playtestMode ? 'primary' : 'outline'}
           icon="play" onClick={() => setPlaytestMode(value => !value)}>{playtestMode ? t('exitPlaytest') : t('playtest')}</Btn>
-        <details className="level-toolbar-menu export-menu">
-          <summary><Icon name="download" size={14} /> {t('export')}</summary>
-          <div className="level-toolbar-popover export-popover">
-            <button onClick={onExportLevel}>Project JSON</button>
-            <button onClick={exportLevelPNG}>PNG image</button>
-            <button onClick={() => exportLevelTiled(exportCtx)}>Tiled (.tmj)</button>
-            <button onClick={() => exportLevelGodot(exportCtx)}>Godot</button>
-            <button onClick={() => exportLevelUnity(exportCtx)}>Unity</button>
-            <label className="level-import-action">
-              Import JSON
-              <input type="file" accept=".json" onChange={e => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                if (!file) return
-                askSafety({ title: `Import “${file.name}”`, message: 'Importing will replace the current canvas with the selected project file.', confirmLabel: 'Import level' },
-                  () => onImportLevel({ target: { files: [file], value: '' } }))
-              }} />
-            </label>
-          </div>
-        </details>
+        <ExportMenu {...{exportCtx,onExportLevel,onImportLevel,exportLevelPNG,askSafety}} />
       </div>
     </div>
     <div className="editor-grid" style={gridStyle}>
