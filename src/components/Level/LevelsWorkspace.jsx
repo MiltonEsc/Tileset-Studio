@@ -1,3 +1,4 @@
+import { bakeMaterials } from '../../core/materialArt.js'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
 import { TileInspector } from './TileInspector.jsx'
@@ -681,13 +682,14 @@ export function LevelsWorkspace({
 
     for (let li = 0; li < level.layers.length; li++) {
       const layer = level.layers[li]
-      const layerTile = renderTiles[li]
-      if (!layer?.visible || !layerTile?.tiles) continue
-      const ltSize = layerTile.tileSize || tileSize
-      const sheet = getCachedNativeSheet(layerTile)
+      const source = renderTiles[li]
+      if (!layer?.visible || !source?.tiles) continue
+      const ltSize = source.tileSize || tileSize
       const autotileMode = autotileModeForDefinition(layer.tileset?.definition)
       const usesNegativeEmpty = autotileMode === 'dual-grid-15' || autotileMode === 'cardinal-17'
-      const exportIndexMap = getCachedIndexMap(layer.grid, level.width, level.height, level.seamlessEdges, autotileMode)
+      const logical = getCachedIndexMap(layer.grid, level.width, level.height, level.seamlessEdges, autotileMode)
+      const {atlas:layerTile,indices:exportIndexMap} = bakeMaterials(source,logical)
+      const sheet = getCachedNativeSheet(layerTile)
       if (!sheet) continue
       ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity ?? 1))
       for (let y = 0; y < level.height; y++) {

@@ -1,3 +1,5 @@
+import { MATERIAL_KEY } from '../../core/materialRules.js'
+import { materialTile } from '../../core/materialArt.js'
 import { useRef, useEffect, useLayoutEffect, useCallback, useMemo, useState } from 'react'
 import { useGesture } from '@use-gesture/react'
 import { Application, Container, Rectangle, Sprite, Texture } from 'pixi.js'
@@ -328,7 +330,7 @@ export function LevelCanvas({
         state.indexMap = null
         state.grid = null
         state.manualTiles = null
-        state.cellIdx = new Int16Array(expected).fill(-1) // sheet index per cell (-1 = empty), for the animation ticker
+        state.cellIdx = new Int32Array(expected).fill(-1) // sheet index per cell (-1 = empty), for the animation ticker
         state.width = width
         state.height = height
       } else {
@@ -353,6 +355,7 @@ export function LevelCanvas({
       const usesNegativeEmpty = autotileMode === 'dual-grid-15' || autotileMode === 'cardinal-17'
       const fullRebuild = !state.indexMap
         || state.tileRef !== layerTile
+        || state.grid?.constructor !== layer.grid.constructor
         || state.border !== border
         || state.autotileMode !== autotileMode
 
@@ -403,7 +406,19 @@ export function LevelCanvas({
         }
         const visual = visualIndex(layerTile, idx, manualIdx, cell % width, Math.floor(cell / width))
         state.cellIdx[cell] = visual
-        sprite.texture = textures[visual] || Texture.EMPTY
+        if (visual >= MATERIAL_KEY) {
+          const bank = textureEntry.materials ??= new Map()
+          if (!bank.has(visual)) {
+            const tile = materialTile(layerTile,visual)
+            const canvas = document.createElement('canvas')
+            canvas.width = canvas.height = tile.width
+            canvas.getContext('2d').putImageData(tile,0,0)
+            const texture = Texture.from(canvas,true)
+            texture.source.scaleMode = 'nearest'
+            bank.set(visual,texture)
+          }
+          sprite.texture = bank.get(visual)
+        } else sprite.texture = textures[visual] || Texture.EMPTY
         sprite.tint = layer.collision ? 0xff5c68 : 0xffffff
         sprite.visible = true
       }
@@ -438,7 +453,7 @@ export function LevelCanvas({
 
         for (let cell = 0; cell < state.cellIdx.length; cell++) {
           const idx = state.cellIdx[cell]
-          if (idx < 0) continue
+          if (idx < 0 || idx >= MATERIAL_KEY) continue
           const sprite = state.sprites[cell]
           if (!sprite) continue
           sprite.texture = set[idx] || Texture.EMPTY

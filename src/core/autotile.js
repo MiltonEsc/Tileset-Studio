@@ -1,3 +1,4 @@
+import { materialKey } from './materialRules.js'
 import { BITS, BITMASK_TO_INDEX } from '../constants/bitmaskTable.js'
 
 // A level map is a flat Uint8Array of length w*h: 1 = solid, 0 = empty.
@@ -68,6 +69,10 @@ export function getCardinal17TileIndex(grid, w, h, x, y, border = 0) {
 }
 
 export function getTileIndex(grid, w, h, x, y, border = 0, mode = 'blob47') {
+  if (grid instanceof Uint16Array) {
+    const key = materialKey(grid,w,h,x,y,border,mode)
+    if (key !== null) return key
+  }
   if (mode === 'dual-grid-15') return getDualGridTileIndex(grid, w, h, x, y, border)
   if (mode === 'cardinal-17') return getCardinal17TileIndex(grid, w, h, x, y, border)
   if (gridGet(grid, w, h, x, y) === 0) return 0
@@ -99,7 +104,7 @@ export function getTileIndex(grid, w, h, x, y, border = 0, mode = 'blob47') {
 
 // Returns an Int16Array of length w*h with the sheet index for every cell.
 export function computeIndexMap(grid, w, h, border = 0, mode = 'blob47') {
-  const out = new Int16Array(w * h)
+  const out = grid instanceof Uint16Array ? new Int32Array(w*h) : new Int16Array(w*h)
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       out[y * w + x] = getTileIndex(grid, w, h, x, y, border, mode)
@@ -116,10 +121,10 @@ export function computeIndexMap(grid, w, h, border = 0, mode = 'blob47') {
 // changed are pushed onto it (useful for partial canvas redraws).
 // Returns { map, full }.
 export function patchIndexMap(prevMap, prevGrid, grid, w, h, border = 0, dirty = null, mode = 'blob47') {
-  if (!prevMap || !prevGrid || prevGrid.length !== grid.length || prevMap.length !== w * h) {
+  if (!prevMap || (grid instanceof Uint16Array) !== (prevMap instanceof Int32Array) || !prevGrid || prevGrid.length !== grid.length || prevMap.length !== w * h) {
     return { map: computeIndexMap(grid, w, h, border, mode), full: true }
   }
-  const out = new Int16Array(prevMap)
+  const out = prevMap.slice()
   const done = new Set()
   for (let i = 0; i < grid.length; i++) {
     if (grid[i] === prevGrid[i]) continue
@@ -147,10 +152,10 @@ export function patchIndexMap(prevMap, prevGrid, grid, w, h, border = 0, dirty =
 // changed in the source grid. This avoids scanning the whole map to discover
 // diffs during brush strokes.
 export function patchIndexMapFromCells(prevMap, grid, changedCells, w, h, border = 0, dirty = null, mode = 'blob47') {
-  if (!prevMap || prevMap.length !== w * h || !changedCells?.length) {
+  if (!prevMap || (grid instanceof Uint16Array) !== (prevMap instanceof Int32Array) || prevMap.length !== w * h || !changedCells?.length) {
     return { map: computeIndexMap(grid, w, h, border, mode), full: true }
   }
-  const out = new Int16Array(prevMap)
+  const out = prevMap.slice()
   const done = new Set()
   for (const cell of changedCells) {
     const cx = cell % w

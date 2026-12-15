@@ -1,3 +1,4 @@
+import { bakeMaterials } from './materialArt.js'
 // Level export to game-engine formats.
 //   - Tiled:  native .tmj (JSON map) + tileset PNG(s)
 //   - Godot:  generic .json + GDScript importer (level_importer.gd) + PNG(s)
@@ -63,13 +64,14 @@ function buildLevelModel({ level, layerTiles, tileSize, assetsById = {}, tileVar
 
   const outLayers = []
   layers.forEach((layer, li) => {
-    const layerTile = variantAtlas(layerTiles[li], tileVariation)
-    if (!layerTile?.tiles) return
-    const tilesetId = getTilesetId(layerTile)
+    const source = variantAtlas(layerTiles[li], tileVariation)
+    if (!source?.tiles) return
 
     const autotileMode = autotileModeForDefinition(layer.tileset?.definition)
     const usesNegativeEmpty = autotileMode === 'dual-grid-15' || autotileMode === 'cardinal-17'
-    const indexMap = layer.kind === 'manual' ? null : computeIndexMap(layer.grid, width, height, border, autotileMode)
+    const logical = layer.kind === 'manual' ? null : computeIndexMap(layer.grid, width, height, border, autotileMode)
+    const {atlas:layerTile,indices:indexMap} = bakeMaterials(source,logical)
+    const tilesetId = getTilesetId(layerTile)
     const data = new Array(width * height)
     for (let cell = 0; cell < width * height; cell++) {
       const manualIdx = layer.manualTiles[cell]
