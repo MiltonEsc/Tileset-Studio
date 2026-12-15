@@ -25,5 +25,5 @@ export function useAIModel(){
       if(active.current===job)cancel()
     }
   }
-  return {loading,error,run,cancel}
+  return {loading,error,run,cancel,clearError:()=>setError('')}
 }

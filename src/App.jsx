@@ -1453,6 +1453,8 @@ export default function App({ auth = null }) {
           onLoadPreset={handleLoadPreset} onBrowseTemplates={()=>setTemplateRequest(n=>n+1)}
           onResetColors={handleResetBiomeColors} onShuffleColors={handleShuffleBiomeColors}
           drawing={drawing} tiles={displayTiles} source={editorLayerTile}
+          canRevise={editorSourceDef?.mode==='procedural'&&!aiTextures}
+          onRevise={(before,next)=>setEditorTileset(current=>current===before?next:current)}
           onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural}
           onAIRecolor={handleAIRecolor}
           biomeId={editorTileset.biomeId} savedCount={tilesets.tilesets.length}

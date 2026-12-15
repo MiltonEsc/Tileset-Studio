@@ -1,3 +1,4 @@
+import {useRevisions,RevisionPanel,RevisionPreview} from './GptRevision.jsx'
 import {SceneDownload,SceneOptions,ScenePreview,OutputPreview,useScene} from './ScenePreview.jsx'
 import {ArtDirection} from './ArtDirection.jsx'
 import {GptPalette} from './GptPalette.jsx'
@@ -142,7 +143,7 @@ const OVERRIDE_TOOLS = [
 export function EditorWorkspace({
   mode, setMode, tileSize, setTileSize, biome, onColorChange, onProceduralParamChange, onResetColors, onShuffleColors,
   onLoadPreset,onBrowseTemplates,
-  drawing, tiles, source, onGenerate, onAITile, onAIProcedural, onAIRecolor, biomeId, savedCount,
+  drawing, tiles, source, canRevise, onRevise, onGenerate, onAITile, onAIProcedural, onAIRecolor, biomeId, savedCount,
   editingTile = null, overrideDraw, overriddenTiles = [],
   onEditTile, onApplyTileEdit, onCancelTileEdit, onResetTileOverride,
   animFrameCount = 1, setAnimFrameCount, canAnimate = false, animFrames = null,
@@ -156,6 +157,9 @@ export function EditorWorkspace({
   const panel=useRef(null)
   const testing=step==='test', exporting=step==='export'
   const editing=step==='edit', creating=step==='create'
+  const revision=useRevisions(biome,onRevise,es)
+  const canEditGPT=editing&&mode==='procedural'&&canRevise&&editingTile==null&&biome.proceduralParams?.engine!=='spritecook'
+  const revising=canEditGPT&&revision.open
   const inScene=testing||(creating&&mode==='procedural')
   const steps=[
     ['create','spark',es?'Crear':'Create'],['edit','brush',es?'Editar':'Edit'],
@@ -190,7 +194,7 @@ export function EditorWorkspace({
 
   // Shortcuts belong to the visible canvas. A hidden drawing must never
   // consume a scene undo, or a native text field's undo.
-  const history=testing?scene:exporting?null:isEditingTile?overrideDraw:mode==='draw'?drawing:null
+  const history=revising?{undo:()=>revision.travel(false),redo:()=>revision.travel(true)}:testing?scene:exporting?null:isEditingTile?overrideDraw:mode==='draw'?drawing:null
   useEffect(()=>{
     if(!active||!history)return
     const keydown=e=>{
@@ -252,7 +256,13 @@ export function EditorWorkspace({
           </Section>
             <SceneDownload source={source} scene={scene} es={es}/>
           </div>
-          <div hidden={testing||exporting||!!isEditingTile}>
+          {canEditGPT&&<div className="revision-tools">
+            <Btn icon="spark" full variant={revising?'outline':'accentSoft'} onClick={()=>revision.setOpen(!revision.open)}>
+              {revising?(es?'Volver a ajustes':'Back to settings'):(es?'Editar con GPT':'Edit with GPT')}
+            </Btn>
+            {revising&&<RevisionPanel edit={revision} es={es} base={biome}/>}
+          </div>}
+          <div hidden={testing||exporting||!!isEditingTile||revising}>
           <Section title={t('mode')} icon="layers">
             <Segmented
               full
@@ -470,7 +480,8 @@ export function EditorWorkspace({
         <div className="stage-toolbar">
           <div className="biome-pill"><span className="dot" style={{ background: biome.colors.primary }} /> {biome.label||biome.name}</div>
           <div className="spacer" />
-          {inScene||exporting?<span className="tool-meta">
+          {revising?<span className="tool-meta">{es?'Semilla':'Seed'} {biome.proceduralParams?.seed??4242} &middot; {overriddenTiles.length} {es?(overriddenTiles.length===1?'retoque protegido':'retoques protegidos'):(overriddenTiles.length===1?'protected tile':'protected tiles')}</span>:
+          inScene||exporting?<span className="tool-meta">
             {exporting?'PNG '+exportFormat+' tiles':testing?(es?'Arrastra para pintar':'Drag to paint'):(es?'Vista de terreno':'Terrain preview')}
           </span>:<>
           <span className="tool-meta">
@@ -504,7 +515,8 @@ export function EditorWorkspace({
         </div>
 
         <div className="stage-canvas">
-          {inScene?<ScenePreview source={source} scene={scene} interactive={testing} active={active} es={es}/>:
+          {revising?<RevisionPreview edit={revision} source={source} scene={scene} es={es} active={active}/>:
+          inScene?<ScenePreview source={source} scene={scene} interactive={testing} active={active} es={es}/>:
           exporting?<OutputPreview source={source} format={exportFormat}/>:
           isEditingTile ? (
             <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -570,7 +582,11 @@ export function EditorWorkspace({
         </div>
 
         <div className="stage-actions">
-          {isEditingTile ? (
+          {revising?(revision.draft?<>
+            <Btn variant="outline" onClick={revision.discard}>{es?'Descartar':'Discard'}</Btn>
+            <Btn variant="primary" icon="brush" disabled={revision.loading} onClick={revision.commit}>{es?'Aplicar cambios':'Apply changes'}</Btn>
+          </>:<span className="hint">{es?'Pide cambios y revisa la propuesta antes de aplicarla.':'Request changes and review before applying.'}</span>):
+          isEditingTile ? (
             <>
               <Btn variant="outline" icon="reset" onClick={onCancelTileEdit}>{es?'Cancelar':'Cancel'}</Btn>
               <Btn variant="danger" icon="trash" onClick={onResetTileOverride}
