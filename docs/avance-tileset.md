@@ -159,3 +159,45 @@ Iluminación se puede activar también en Pradera. Los faroles crean focos y la 
 - Sin pruebas de Supabase ni ejecución dentro de Tiled, Godot o Unity. Las descargas para motores aún no incluyen el atlas independiente de objetos. No se midió rendimiento formal.
 
 Último ticket verificado T10. Siguiente T11, paquete ZIP de nivel con manifiesto, atlas de objetos, animaciones, transformaciones, colisiones y avisos de recursos ausentes.
+
+# Entrega 5 · T11–T13 · 2026-12-15
+
+Rama feature/tileset-studio-v2. Base f52351d. Sin fusión ni acceso a producción.
+
+## T11 · Paquete de nivel
+
+[Descargar patrón ZIP](fixtures/pattern.zip) · [Proyecto editable](fixtures/pattern.json) · [Exportación](visual/package-export.png)
+
+Exportar → Paquete ZIP conserva las descargas individuales. Se reutilizan buildLevelModel, los atlas de materiales y playWorld. El manifiesto v1 incluye rutas relativas, unidades, animación, recortes nativos de los objetos utilizados, anclaje central, escala, orden, giros y volteos. Las colisiones sólidas se agrupan por filas. La iluminación y los reflejos siguen en el editor. Los recursos ausentes bloquean el ZIP y se muestran en el menú. Se extrajo ExportMenu, con Escape, errores y textos nuevos en español e inglés.
+
+## T12 · Compatibilidad
+
+Patrón rural 48 × 24 a 16 px, semilla 4242, césped, tierra, agua y terreno original animado de tres cuadros a 260 ms. [Editor](visual/package-pattern.png) · [Render real en Godot](visual/godot.png)
+
+| Destino | Verificación | Límites y uso |
+|---|---|---|
+| Tiled | validación de estructura únicamente | Editor ausente. Abrir level.tmj junto a los PNG. Se verificaron dimensiones, identificadores, extremos, animaciones, recortes y bandera horizontal. Colisiones en grupo oculto. |
+| Godot 4.7.2 stable ed1daf0bf | Importador ejecutado, 1.152 celdas leídas, cambio de cuadro, 98 sprites y 28 tramos de colisión. Captura OpenGL 3.3 Compatibility. | Extraer en res:// y ejecutar level_importer.gd en una escena abierta. La prueba invoca build directamente. No se verificó guardar la escena desde la interfaz del motor. |
+| Unity | validación de estructura únicamente | Sin Editor disponible. JSON, índices de atlas y referencias de imágenes comprobados. C# sin compilar. Asignar level.json, texturas en orden de id y objects.png sin redimensionar, filtro Point. Ejecutar Build Level. |
+
+Con Vite local en 127.0.0.1 puerto 3000, ejecutar node scripts/review.mjs package. El script verifica la descarga y prepara node_modules/level-check. Usar godot --headless --path node_modules/level-check --import y godot --headless --path node_modules/level-check --quit-after 20 --script res://verify.gd. Comprobar PASS sin errores. Para la captura copiar scripts/capture.gd al proyecto temporal y ejecutar godot --path node_modules/level-check --rendering-method gl_compatibility --resolution 768x384 --script res://capture.gd. El resultado es capture.png.
+
+## T13 · Rendimiento y experiencia
+
+[Comparativa nativa y métricas](visual/bench.png) · [Antes](bench-prod-before.json) · [Después](bench-prod-after.json)
+
+| Mapa | Generación ms | Pincel p95 ms | FPS efectivos | Heap JS MiB |
+|---|---:|---:|---:|---:|
+| 64² | 0,9 → 0,9 | 34,7 → 34,2 | 60,4 → 60,3 | 26,1 → 15,9 |
+| 256² | 8,4 → 8,5 | 71,4 → 34,2 | 35,7 → 60,1 | 114,5 → 45,1 |
+| 512² | 35,3 → 32,3 | 202,3 → 34,3 | 11,2 → 59,9 | 274,3 → 48,6 |
+
+Windows, i7-10700F, 16 hilos, 23,9 GiB, GeForce 210, Node 22.17.0, Vite 5.4.21, Playwright Chromium 151.0.7922.34 headless a 1600 × 960. Compilaciones locales de producción. Una serie por tamaño, cuevas 4242, mediana de nueve generaciones, terreno binario estático de 8 px mostrado a 4 px, 20 trazos y 20 borrados sintéticos. Latencia hasta dos requestAnimationFrame, aproximación con suelo de unos 33 ms a 60 Hz. FPS calculados con 80 callbacks. Memoria JS puntual, excluye GPU. Las medidas de desarrollo en bench-before.json y bench-dev-intermediate.json son diagnósticas, la segunda es parcial. El perfil mostró coste elevado de inspección de matrices por React en desarrollo.
+
+Se comparten el cálculo incremental de autotiling y los índices visuales. Desde 4096 celdas se usa Canvas 2D para pintar terreno estático, sin objetos, animaciones, suavizado ni máscaras de colisión y hasta 8192 px por lado de raster. El resto sigue en PixiJS y queda fuera de las cifras. El minimapa agrupa el dibujo en una imagen. El lote de seis variaciones pasa a Worker desde 65536 celdas por el coste agregado de las seis generaciones. Cambiar parámetros o cancelar descarta el trabajo. Los encabezados admiten teclado.
+
+Se compiló f52351d en node_modules/pre-v2 con git archive de index.html, src, public, package.json y vite.config.js y el mismo Vite. Tras npm run build, ejecutar node scripts/bench.mjs before node_modules/pre-v2 y node scripts/bench.mjs after . Luego node scripts/raster.mjs node_modules/pre-v2 y node scripts/compare.mjs. En la captura de 64² sin marco ni superposición a 1× coinciden los 262.144 píxeles. Con reducción a 4 px hay diferencias de muestreo entre [PixiJS](visual/terrain-before.png) y [Canvas 2D](visual/terrain-after.png).
+
+npm test 120/120 y build correctos. Playwright pasó package, regression, materials y raster. Se probaron guardado y recarga JSON, proyectos manuales, animados, objetos y autotiling, deshacer, copia de seguridad, recuperación de versión desconocida, cancelación del Worker y seis vistas previas. Sin pruebas de nube.
+
+Último ticket verificado T13 con los límites anteriores. Sigue T14, generación determinista de mundos.
