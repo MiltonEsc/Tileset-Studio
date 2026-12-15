@@ -269,3 +269,11 @@ Pasaron 171 pruebas, la compilación y las verificaciones Playwright de escenas,
 Se corrigió la colocación de props en plataformas, la apertura de lagos de tipo ocean bajo una capa de césped y el fondo para niveles laterales nuevos. Las escenas anteriores conservan sus datos. El agua permite atravesar la superficie en Probar y se conserva el fondo sólido donde existe. No hay física de natación. El ZIP incluye background.png y Tiled lo carga como primera capa.
 
 Pasaron 174 pruebas, compilación Docker y Playwright con respuestas simuladas de GPT en vista lateral y superior. En la escena lateral de control, 44 de 46 objetos encontraron espacio frente a los 8 anteriores. Se verificó la ruta alta con cinco saltos mediante advance. [Antes](art-engine/platform-before-map.png) · [Después](art-engine/platform-map.png) · [Probar](art-engine/platform-play.png).
+
+## Props de bosque en niveles con IA
+
+Se añadieron diseños de pixel art para hongos, cristales, flores, arbustos y troncos. El modelo puede elegir su diseño y acento. Se comprueban la cobertura y los tonos de los sprites personalizados. Si el patrón es defectuoso y se reconoce el nombre, se usa el diseño local. Un patrón desconocido sin contraste o casi opaco puede invalidar la propuesta.
+
+Para escenas anteriores, Niveles → Escena → Mejorar props aparece cuando se reconoce un recurso de una celda con cobertura superior al 85 % o menos de tres tonos. Usar copia conserva el original en Assets y sustituye sus instancias en el nivel abierto. Deshacer revierte las referencias. La copia sigue disponible en la biblioteca. Guarda el nivel para persistir las referencias.
+
+177 pruebas superadas. Docker local y Playwright verificaron la galería, la copia, deshacer y rehacer, guardado, recarga y exportación lateral con datos de prueba. [Antes](art-engine/props-before.png) · [Después](art-engine/props-after.png) · [Revisión](art-engine/props-repair.png).
