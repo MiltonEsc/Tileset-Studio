@@ -1,0 +1,30 @@
+{
+  "old": [
+    {
+      "colors": 21,
+      "isolated": 350
+    },
+    {
+      "colors": 15,
+      "isolated": 325
+    },
+    {
+      "colors": 16,
+      "isolated": 54
+    }
+  ],
+  "new": [
+    {
+      "colors": 11,
+      "isolated": 34
+    },
+    {
+      "colors": 4,
+      "isolated": 0
+    },
+    {
+      "colors": 5,
+      "isolated": 3
+    }
+  ]
+}
