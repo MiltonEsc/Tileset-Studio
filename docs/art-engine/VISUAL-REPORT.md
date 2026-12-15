@@ -121,3 +121,11 @@ El nivel de referencia tenía 2 terrenos y 4 objetos colocados de 10 recursos. E
 ![Bosque nocturno](moon-map.png)
 
 [Vista previa](moon-saved.png) · [Editor](moon-editor.png) · [Prueba de juego](moon-play.png)
+
+## Santuario animado
+
+La muestra APNG recorre los 24 fotogramas del editor en 1,92 segundos. Para reproducirla, ejecutar node scripts/check-scenes.mjs --moon con Docker y luego node scripts/capture-moon.mjs con Vite local en el puerto 3000.
+
+![Animación del santuario](moon-animation.png)
+
+[Fondo PNG sin objetos](moon-background.png) · [Controles de escena](moon-editor.png) · [Probar](moon-play.png)

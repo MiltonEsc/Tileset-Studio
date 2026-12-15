@@ -67,11 +67,39 @@ try{
   assert.ok(level.placed_props.every(p=>assets.some(a=>a.id===p.assetId)))
   assert.ok(level.layers.every(l=>tiles.some(t=>t.id===l.tileset.savedId)))
   for(const kind of ['levels','assets','tilesets'])assert.equal((await list(kind,other)).length,0)
+  const motionCheck=async selector=>{
+    const el=page.locator(selector)
+    await el.waitFor({state:'visible'})
+    const read=()=>el.evaluate(c=>c.toDataURL())
+    const a=await read()
+    await page.waitForTimeout(340)
+    assert.ok(a!==await read(),'motion stopped in '+selector)
+  }
+  if(moon){
+    assert.ok(level.layers[0].tileset.profile.backgroundPng.startsWith('iVBOR'))
+    await motionCheck('.scene-stack .scene-motion')
+  }
   if(!platform||moon)await shot('saved')
   const preview=await page.locator('.scene-image').evaluate(el=>el.toDataURL())
   fs.writeFileSync('docs/art-engine/'+prefix+'-map.png',Buffer.from(preview.split(',')[1],'base64'))
   await click('Abrir nivel')
   await page.locator('.level-toolbar-project').filter({hasText:level.name}).waitFor()
+  if(moon){
+    await motionCheck('.level-canvas-wrapper .scene-motion')
+    const [background]=await Promise.all([page.waitForEvent('download'),click('Fondo PNG')])
+    const data=fs.readFileSync(await background.path())
+    assert.equal(data.readUInt32BE(16),1536)
+    assert.equal(data.readUInt32BE(20),864)
+    fs.writeFileSync('docs/art-engine/moon-background.png',data)
+    await click('Pausar')
+    await page.getByText('Animar',{exact:true}).filter({visible:true}).first().waitFor()
+    const image=()=>page.locator('.level-canvas-wrapper .scene-motion').evaluate(c=>c.toDataURL())
+    const paused=await image()
+    await page.waitForTimeout(260)
+    assert.ok(paused===await image())
+    await page.keyboard.press('Control+z')
+    await motionCheck('.level-canvas-wrapper .scene-motion')
+  }
   await shot('editor')
   assert.equal(await page.locator('.scene-picks button').count(),moon?10:example?6:7)
   const download=async label=>{
@@ -92,12 +120,18 @@ try{
   assert.equal(manifest.tilesets.length,moon?3:example?5:4)
   assert.equal(manifest.props.length,project.placed_props.length)
   if(!prefix.endsWith('before'))assert.equal(manifest.objectAtlas.crops.length,moon?10:example?6:7)
+  if(moon){
+    assert.equal(manifest.motion.length,2)
+    assert.ok(zip['portal.png']&&zip['cascade.png'])
+    assert.ok(manifest.motion.every(m=>m.frameCount===24&&m.frameMs===80))
+  }
   if(platform&&!prefix.endsWith('before')){
     assert.ok(level.placed_props.length>=(moon?24:example?20:40))
     assert.ok(zip['background.png'].length>100)
     assert.equal(JSON.parse(Buffer.from(zip['level.tmj'])).layers[0].image,'background.png')
     await click('Probar')
     await page.locator('.play-actor').waitFor()
+    if(moon)await motionCheck('.level-canvas-wrapper .scene-motion')
     await shot('play')
     await page.keyboard.press('Escape')
   }
@@ -108,6 +142,7 @@ try{
   await page.locator('.scene-recent button').filter({hasText:level.name}).first().click()
   await page.locator('.level-toolbar-project').filter({hasText:level.name}).waitFor()
   assert.deepEqual(JSON.parse(await download('Project JSON')).placed_props,project.placed_props)
+  if(moon)await motionCheck('.level-canvas-wrapper .scene-motion')
   assert.deepEqual(errors,[])
   console.log('Scene OK',level.placed_props.length,'props, PNG preview, ZIP, retry, reload, isolation')
 }finally{

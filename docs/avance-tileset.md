@@ -293,3 +293,11 @@ Se diferenciaron los fallos de cuota local, acceso, proveedor, conexión, tiempo
 El generador reconoce un bosque lateral fluorescente en la descripción o el campo sky del plan. La dirección moonforest aplica una paleta de tierra violeta y césped turquesa, dibuja un fondo lunar por planos y amplía el lienzo a 48 × 27. Los diseños incluyen portal, árboles y cascada. La colocación busca ubicaciones próximas si la zona pedida está ocupada. El portal prefiere una superficie que sostenga toda su base. La iluminación del fondo, el portal y la cascada son estáticos.
 
 Se reconstruyeron las terrazas y las pozas de la escena de prueba con semilla 9724. El nuevo ejemplo tiene 3 tilesets y 29 instancias de 10 assets. Pasaron 183 pruebas. Playwright comprobó la recarga, el reintento sin duplicados y la exportación con PostgreSQL local. Las pruebas usan un plano reconstruido sin llamar al proveedor. [Mapa](art-engine/moon-map.png) · [Editor](art-engine/moon-editor.png) · [Prueba](art-engine/moon-play.png).
+
+## Fondo persistente y movimiento
+
+Niveles → Escena permite descargar Fondo PNG, elegir un fondo de otro nivel lateral guardado y pausar o reanudar la animación. Los fondos nuevos se conservan como PNG de 12 píxeles por celda dentro del perfil de nivel en PostgreSQL. La descarga y el ZIP los escalan sin suavizado al tamaño del mapa. Si no hay imagen, sigue disponible el generador por semilla.
+
+En escenas laterales con IA, el portal y la cascada comparten secuencias de 24 fotogramas a 80 ms. El santuario añade halos pulsantes y partículas en la vista previa, el editor y Probar. El ZIP contiene background.png, portal.png y cascade.png cuando corresponda, con tiempos y referencias en manifest.json y level.json. Las hojas de animación requieren configuración en el motor de destino. Los efectos luminosos y partículas pertenecen a Studio.
+
+186 pruebas superadas. Playwright comprobó movimiento, pausa, deshacer, descarga del fondo, ZIP, guardado y recarga local con node scripts/check-scenes.mjs --moon. [Animación](art-engine/moon-animation.png) · [Fondo](art-engine/moon-background.png) · [Editor](art-engine/moon-editor.png).
