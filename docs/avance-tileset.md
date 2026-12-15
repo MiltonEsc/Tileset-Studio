@@ -263,3 +263,9 @@ Niveles → Crear con IA genera un nivel nuevo de 48 × 24 celdas. Guarda en Pos
 Pasaron 171 pruebas, la compilación y las verificaciones Playwright de escenas, regresión, exportación, edición conversacional y Docker local. Con una respuesta simulada de GPT se guardaron 4 tilesets, 7 assets y 83 instancias en un nivel. Se verificó la recuperación tras perder la respuesta del guardado, sin duplicados. Queda pendiente probar la calidad de propuestas del proveedor real.
 
 [Guía](art-engine/OPENAI.md) · [Antes](art-engine/scene-before.png) · [Después](art-engine/scene-editor.png) · [Mapa completo](art-engine/scene-map.png)
+
+## Ajuste de escenas laterales
+
+Se corrigió la colocación de props en plataformas, la apertura de lagos de tipo ocean bajo una capa de césped y el fondo para niveles laterales nuevos. Las escenas anteriores conservan sus datos. El agua permite atravesar la superficie en Probar y se conserva el fondo sólido donde existe. No hay física de natación. El ZIP incluye background.png y Tiled lo carga como primera capa.
+
+Pasaron 174 pruebas, compilación Docker y Playwright con respuestas simuladas de GPT en vista lateral y superior. En la escena lateral de control, 44 de 46 objetos encontraron espacio frente a los 8 anteriores. Se verificó la ruta alta con cinco saltos mediante advance. [Antes](art-engine/platform-before-map.png) · [Después](art-engine/platform-map.png) · [Probar](art-engine/platform-play.png).

@@ -87,3 +87,13 @@ Con la aplicación local en el puerto 3080, `node scripts/phase6.mjs` verifica i
 Bosque de los luceros usa la propuesta fija de scripts/sceneFixture.mjs para reproducir la composición sin consumir créditos. En 48 × 24 celdas de 32 px se combinaron cuatro terrenos y siete tipos de objetos con 83 instancias. La orilla sigue el contorno escalonado de la cuadrícula. Las capturas verifican el renderizado y la integración en el editor. La composición del modelo en vivo puede variar.
 
 ![Mapa de Bosque de los luceros](scene-map.png)
+
+## Bosque al atardecer
+
+Comparación reproducible con platformFixture y node scripts/check-scenes.mjs --platform. La base anterior se capturó con la versión 4217966 y la misma respuesta simulada. El ejemplo reconstruye los problemas de la captura del usuario. Se conservaron el tamaño, la semilla, los terrenos y las siete clases de objetos.
+
+[Antes en el editor](platform-before-editor.png) · [Después en el editor](platform-editor.png) · [Prueba de juego](platform-play.png)
+
+![Antes, 8 objetos](platform-before-map.png)
+
+![Después, 44 objetos y el lago descubierto](platform-map.png)

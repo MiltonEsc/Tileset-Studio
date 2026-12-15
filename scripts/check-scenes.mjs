@@ -4,8 +4,10 @@ import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {unzipSync} from 'fflate'
-import {sceneFixture} from './sceneFixture.mjs'
+import {sceneFixture,platformFixture} from './sceneFixture.mjs'
 
+const platform=process.argv.includes('--platform')
+const prefix=platform?(process.argv.includes('--before')?'platform-before':'platform'):'scene'
 const baseURL='http://127.0.0.1:3080'
 const browser=await chromium.launch()
 const other=await request.newContext({baseURL})
@@ -20,7 +22,7 @@ try{
     const body=route.request().postDataJSON()
     assert.equal(body.scene,true)
     assert.equal(body.kind,'text')
-    return route.fulfill({json:{text:++calls===1?'{}':JSON.stringify(sceneFixture)}})
+    return route.fulfill({json:{text:++calls===1?'{}':JSON.stringify(platform?platformFixture:sceneFixture)}})
   })
   await page.route('**/api/scenes',async route=>{
     const res=await route.fetch()
@@ -36,14 +38,14 @@ try{
   const click=text=>page.getByText(text,{exact:true}).filter({visible:true}).first().click()
   const shot=async name=>{
     await page.waitForTimeout(600)
-    await page.screenshot({path:'docs/art-engine/scene-'+name+'.png',maskColor:'#101827',mask:[page.locator('.account-email')]})
+    await page.screenshot({path:'docs/art-engine/'+prefix+'-'+name+'.png',maskColor:'#101827',mask:[page.locator('.account-email')]})
   }
   await page.goto('/')
   await click('OK')
   await click('Niveles')
   await click('Crear con IA')
   await click('Usar ejemplo')
-  await shot('input')
+  if(!platform)await shot('input')
   await click('Generar y guardar')
   await page.locator('.scene-generator [role=alert]').waitFor()
   assert.equal((await list('levels')).length,0)
@@ -55,13 +57,13 @@ try{
   const [levels,assets,tiles]=await Promise.all(['levels','assets','tilesets'].map(k=>list(k)))
   assert.deepEqual([levels.length,assets.length,tiles.length],[1,7,4])
   const level=levels[0]
-  assert.ok(level.placed_props.length>50)
+  assert.ok(level.placed_props.length>(platform?0:50))
   assert.ok(level.placed_props.every(p=>assets.some(a=>a.id===p.assetId)))
   assert.ok(level.layers.every(l=>tiles.some(t=>t.id===l.tileset.savedId)))
   for(const kind of ['levels','assets','tilesets'])assert.equal((await list(kind,other)).length,0)
-  await shot('saved')
+  if(!platform)await shot('saved')
   const preview=await page.locator('.scene-image').evaluate(el=>el.toDataURL())
-  fs.writeFileSync('docs/art-engine/scene-map.png',Buffer.from(preview.split(',')[1],'base64'))
+  fs.writeFileSync('docs/art-engine/'+prefix+'-map.png',Buffer.from(preview.split(',')[1],'base64'))
   await click('Abrir nivel')
   await page.locator('.level-toolbar-project').filter({hasText:level.name}).waitFor()
   await shot('editor')
@@ -83,7 +85,16 @@ try{
   const manifest=JSON.parse(Buffer.from(zip['manifest.json']))
   assert.equal(manifest.tilesets.length,4)
   assert.equal(manifest.props.length,project.placed_props.length)
-  assert.equal(manifest.objectAtlas.crops.length,7)
+  if(!prefix.endsWith('before'))assert.equal(manifest.objectAtlas.crops.length,7)
+  if(prefix==='platform'){
+    assert.ok(level.placed_props.length>=40)
+    assert.ok(zip['background.png'].length>1000)
+    assert.equal(JSON.parse(Buffer.from(zip['level.tmj'])).layers[0].image,'background.png')
+    await click('Probar')
+    await page.locator('.play-actor').waitFor()
+    await shot('play')
+    await page.keyboard.press('Escape')
+  }
   await page.reload()
   await click('OK')
   if(!await page.locator('.level-workspace:visible').count())await click('Niveles')
