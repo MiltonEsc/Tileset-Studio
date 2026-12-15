@@ -1,4 +1,5 @@
-import {sceneSky} from '../../core/sceneSky.js'
+import {SceneMotion} from './SceneMotion.jsx'
+import {loadSky} from '../../core/sceneSky.js'
 import { SceneLight } from './SceneLight.jsx'
 import { Playtest } from './Playtest.jsx'
 import { MATERIAL_KEY } from '../../core/materialRules.js'
@@ -158,13 +159,15 @@ export function LevelCanvas({
   const skyHost=useRef(null)
   const skyProfile=layers.find(l=>l.tileset?.profile)?.tileset.profile
   useEffect(()=>{
-    const sky=sceneSky(skyProfile,width,height)
-    if(!sky)return
+    let live=true
     const el=skyHost.current
-    sky.style.cssText='display:block;width:100%;height:100%;image-rendering:pixelated'
-    el.appendChild(sky)
-    return ()=>sky.remove()
-  },[skyProfile?.seed,skyProfile?.backdrop,width,height])
+    loadSky(skyProfile,width,height).then(sky=>{
+      if(!live||!sky)return
+      sky.style.cssText='display:block;width:100%;height:100%;image-rendering:pixelated'
+      el.replaceChildren(sky)
+    })
+    return ()=>{live=false;el.replaceChildren()}
+  },[skyProfile?.seed,skyProfile?.backdrop,skyProfile?.backgroundPng,width,height])
   const terrainContainerRef = useRef(null)
   const propsContainerRef = useRef(null)
   const layerStateCacheRef = useRef(new Map())
@@ -1140,6 +1143,8 @@ export function LevelCanvas({
         ref={pixiHostRef}
         style={{ position: 'absolute', inset: 0, width: displayW, height: displayH, overflow: 'hidden' }}
       />
+      {active&&skyProfile?.profileId==='ai'&&skyProfile.perspective==='platforms'&&
+        <SceneMotion width={width} height={height} placed={placedProps} assets={assetsById} profile={skyProfile}/>}
       <canvas
         ref={overlayRef}
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none', width: displayW, height: displayH }}

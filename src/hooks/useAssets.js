@@ -11,6 +11,7 @@ function rowToAsset(row) {
   return {
     id: row.id,
     name: row.name,
+    design: row.design,
     base: row.base ?? 0,
     cols: row.cols,
     rows: row.rows,

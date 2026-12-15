@@ -1,5 +1,6 @@
+import {SceneMotion} from './SceneMotion.jsx'
 import {platformExample} from '../../core/platformExample.js'
-import {sceneSky} from '../../core/sceneSky.js'
+import {sceneSky,snapshotSky} from '../../core/sceneSky.js'
 import {useEffect,useRef,useState} from 'react'
 import {useAIModel} from '../../hooks/useAIModel.js'
 import {generateText} from '../../core/aiText.js'
@@ -43,7 +44,12 @@ function SceneImage({bundle}){
     })
     for(const p of level.placed_props)ctx.drawImage(sprites[p.assetId],p.x*s,p.y*s)
   },[bundle])
-  return <canvas className="scene-image" ref={ref} aria-label={bundle.level.name}/>
+  const {level,assets}=bundle
+  return <div className="scene-stack">
+    <canvas className="scene-image" ref={ref} aria-label={level.name}/>
+    {level.layers[0].tileset.profile.perspective==='platforms'&&<SceneMotion width={level.width} height={level.height} placed={level.placed_props}
+      assets={assets} profile={level.layers[0].tileset.profile}/> }
+  </div>
 }
 
 export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
@@ -60,7 +66,8 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     setSaving(true)
     setFailed(false)
     try{
-      const result=await saveScene(data.request)
+      const background=snapshotSky(data.bundle.level)
+      const result=await saveScene({...data.request,background})
       onSaved(result)
       setSaved(result.level)
     }catch{setFailed(true)}

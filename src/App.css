@@ -1320,3 +1320,13 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .scene-recent small { white-space:nowrap; }
 .scene-picks button { overflow-wrap:anywhere; white-space:normal; min-width:0; }
 .scene-picks { grid-template-columns:repeat(4,minmax(0,1fr)); }
+
+.scene-stack { position:relative; }
+.scene-stack .scene-motion,.level-workspace .level-canvas-wrapper > canvas.scene-motion {
+  display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  pointer-events:none;image-rendering:pixelated;
+}
+.sky-controls { display:grid;gap:7px;margin-bottom:10px;min-width:0; }
+.sky-controls label { display:grid;gap:5px;font-size:11px;min-width:0; }
+.sky-controls select { width:100%;min-width:0; }
+.sky-controls > div { display:flex;gap:5px;flex-wrap:wrap; }

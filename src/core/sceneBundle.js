@@ -31,13 +31,13 @@ function makeAsset(group,size,side=false,moon=false){
   const native=moonProp(design,size)
   const detailed=native||((side||design==='rock')?platformSprite(design,size,group.count>1):null)
   if(moon&&detailed&&!native)moonTint(detailed)
-  if(detailed)return {name:group.name,cols:detailed.cols,rows:detailed.rows,base:0,tile_size:size,pixels:bytesToBase64(detailed.pixels)}
+  if(detailed)return {name:group.name,design,cols:detailed.cols,rows:detailed.rows,base:0,tile_size:size,pixels:bytesToBase64(detailed.pixels)}
 
   const colors=group.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))
   const custom=Array.isArray(group.design)
   const key=woodlandKeys.includes(group.design)?group.design:
     custom?woodlandType(group.name):null
-  if(key)return {name:group.name,cols:1,rows:1,base:0,tile_size:size,
+  if(key)return {name:group.name,design:key,cols:1,rows:1,base:0,tile_size:size,
     pixels:bytesToBase64(woodlandPixels(key,size,colors[2]))}
   if(custom&&!usableSprite(group.design))throw Error('Invalid scene')
   const sprite=custom?null:propByKey['studio.v1.'+group.design]

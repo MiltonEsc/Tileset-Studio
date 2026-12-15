@@ -1,8 +1,9 @@
 import {pickVariant} from './tileVariants.js'
 
 const sizes={portal:[4,5],ancient:[5,7],cascade:[2,4]}
-export function moonProp(kind,size){
+export function moonProp(kind,size,frame=0){
   if(!Object.hasOwn(sizes,kind))return null
+  const phase=frame*Math.PI/12
   const [cols,rows]=sizes[kind],w=cols*16,h=rows*16
   const data=new Uint32Array(w*h)
   const dot=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)data[Math.floor(y)*w+Math.floor(x)]=c}
@@ -11,15 +12,15 @@ export function moonProp(kind,size){
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const dx=x-31.5,dy=(y-42)*.85,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx)
       if(r>31)continue
-      const rune=Math.cos(a*16)
+      const rune=Math.cos(a*16+phase)
       let c
       if(r>23)c=r>30||rune<-.91?0x140d35:r<25?0x28e4fa:
         rune>.82&&r<29?0x7ffffe:dy<0?0x59488b:0x322767
       else if(r>21)c=0xaaffff
       else{
-        const ring=Math.cos(r*.67-3*a)
+        const ring=Math.cos(r*.67-3*a+phase*2)
         c=ring>.85?0x9c58ee:ring<-.45?0x381980:0x5b2bb2
-        if(r<6||rand(x,y,33)===0)c=0xffc1fc
+        if(r<6+Math.sin(phase)||rand(x,y,33)===0)c=0xffc1fc
       }
       dot(x,y,c)
     }
@@ -52,7 +53,8 @@ export function moonProp(kind,size){
       const dx=x+Math.round(Math.sin(y*.09)*.7)
       if(dx<3||dx>w-4)continue
       const n=rand(dx>>1,0,6)
-      dot(x,y,y>h-3-rand(x,2,5)?0xbfffff:n===0||rand(dx,y,32)===0?0x70fffd:n<4?0x218fdc:0x2655ba)
+      const flow=(y-2*frame+48)%48
+      dot(x,y,y>h-3-rand(x,2+frame%6,5)?0xbfffff:n===0||rand(dx,flow,32)===0||flow===n*6||flow===n*6+1?0x70fffd:n<4?0x218fdc:0x2655ba)
     }
   }
   const pixels=new Uint8ClampedArray(cols*rows*size*size*4)

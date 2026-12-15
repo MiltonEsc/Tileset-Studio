@@ -1,4 +1,5 @@
-import {sceneSky} from './sceneSky.js'
+import {motionKind,motionStrip,frameMs,frameCount} from './sceneMotion.js'
+import {loadSky} from './sceneSky.js'
 import { GODOT_ANIMATION } from './runtimeImporter.js'
 import { zipSync, strToU8 } from 'fflate'
 import { buildLevelModel, tiledMap, genericJson, GODOT_IMPORTER, UNITY_IMPORTER } from './exportLevel.js'
@@ -108,7 +109,7 @@ export async function createPackage(ctx) {
   const {data,map}=packageMaps(model,layout,collisionRuns(ctx.level,ctx.assetsById))
   const files={}
   const profile=ctx.level.layers.find(l=>l.tileset?.profile)?.tileset.profile
-  const sky=sceneSky(profile,model.width,model.height,model.tileSize)
+  const sky=await loadSky(profile,model.width,model.height,model.tileSize)
   if(sky){
     data.background='background.png'
     files[data.background]=await pixels(sky)
@@ -120,6 +121,17 @@ export async function createPackage(ctx) {
     files[data.tilesets[ts.id].image]=await pixels(ts.canvas)
   }
   if(layout) files[layout.image]=await pixels(objectCanvas(layout,assets))
+  const motion=[]
+  if(profile?.profileId==='ai'&&profile.perspective==='platforms'){
+    for(const a of assets){
+      const kind=motionKind(a),strip=motionStrip(kind)
+      if(!strip)continue
+      const file=kind+'.png'
+      if(!files[file])files[file]=await pixels(strip)
+      motion.push({asset:a.id,image:file,frameMs,frameCount,width:strip.width/frameCount,height:strip.height})
+    }
+    data.motion=motion
+  }
   files['level.json']=json(data)
   files['level.tmj']=json(map)
   files['level_animation.gd']=strToU8(GODOT_ANIMATION)
@@ -129,7 +141,7 @@ export async function createPackage(ctx) {
     format:'tileset-studio-package',version:1,width:model.width,height:model.height,tileSize:model.tileSize,
     files:Object.keys(files),tiled:'level.tmj',godot:'level_importer.gd',unity:'LevelImporter.cs',level:'level.json',
     units:{positions:'cells',crops:'px',rotation:'clockwise degrees',anchors:'normalized',time:'ms'},
-    tilesets:data.tilesets,objectAtlas:layout,props:data.props,colliders:data.colliders,
+    motion,tilesets:data.tilesets,objectAtlas:layout,props:data.props,colliders:data.colliders,
     effects:'Base art only. Lighting and water reflections are editor effects.',
   })
   return zipSync(files,{level:1,mtime:new Date(2000,0,1)})
