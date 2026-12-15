@@ -1,0 +1,144 @@
+import {useEffect,useRef,useState} from 'react'
+import {useAIModel} from '../../hooks/useAIModel.js'
+import {generateText} from '../../core/aiText.js'
+import {parseScene} from '../../core/sceneSpec.js'
+import {buildScene} from '../../core/sceneBundle.js'
+import {readLevelLayers} from '../../core/materialGrid.js'
+import {computeIndexMap} from '../../core/autotile.js'
+import {tilesFromDefinition} from '../../core/tilesetDefinition.js'
+import {variantAtlas,visualIndex} from '../../core/tileVariants.js'
+import {composeNativeSheet} from '../../core/composeSheet.js'
+import {base64ToBytes} from '../../lib/serialize.js'
+import {saveScene} from '../../lib/db.js'
+import {Btn} from '../ui/Btn.jsx'
+
+function SceneImage({bundle}){
+  const ref=useRef(null)
+  useEffect(()=>{
+    const {level,assets}=bundle
+    const {width,height,tile_size:s}=level
+    const ctx=ref.current.getContext('2d')
+    ctx.canvas.width=width*s
+    ctx.canvas.height=height*s
+    ctx.imageSmoothingEnabled=false
+    for(const layer of readLevelLayers(level)){
+      const atlas=variantAtlas({tileSize:s,tiles:tilesFromDefinition(layer.tileset.definition,s)})
+      const sheet=composeNativeSheet(atlas.tiles,s)
+      computeIndexMap(layer.grid,width,height).forEach((id,i)=>{
+        if(!id)return
+        const x=i%width,y=Math.floor(i/width),slot=visualIndex(atlas,id,-1,x,y)
+        ctx.drawImage(sheet,slot%8*s,Math.floor(slot/8)*s,s,s,x*s,y*s,s,s)
+      })
+    }
+    const sprites=assets.map(a=>{
+      const c=document.createElement('canvas')
+      c.width=a.cols*a.tile_size
+      c.height=a.rows*a.tile_size
+      c.getContext('2d').putImageData(new ImageData(base64ToBytes(a.pixels),c.width,c.height),0,0)
+      return c
+    })
+    for(const p of level.placed_props)ctx.drawImage(sprites[p.assetId],p.x*s,p.y*s)
+  },[bundle])
+  return <canvas className="scene-image" ref={ref} aria-label={bundle.level.name}/>
+}
+
+export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
+  const dialog=useRef(null)
+  const [prompt,setPrompt]=useState('')
+  const [size,setSize]=useState(tileSize)
+  const [draft,setDraft]=useState(null)
+  const [saved,setSaved]=useState(null)
+  const [saving,setSaving]=useState(false)
+  const [failed,setFailed]=useState(false)
+  const {run,loading,error,cancel,clearError}=useAIModel()
+  const example=es?'Bosque mágico visto desde arriba, con un lago al este, senderos de tierra, una posada, pinos y cristales azules.':'Top-down enchanted forest with a lake in the east, dirt paths, an inn, pines and blue crystals.'
+  const persist=async data=>{
+    setSaving(true)
+    setFailed(false)
+    try{
+      const result=await saveScene(data.request)
+      onSaved(result)
+      setSaved(result.level)
+    }catch{setFailed(true)}
+    finally{setSaving(false)}
+  }
+  const generate=async()=>{
+    if(!prompt.trim()||saving||loading)return
+    clearError()
+    const data=await run(async signal=>{
+      const plan=parseScene(await generateText({prompt:prompt.trim(),scene:true,signal}))
+      const bundle=buildScene(plan,size)
+      return {bundle,request:{requestId:crypto.randomUUID(),plan,size}}
+    })
+    if(!data)return
+    setDraft(data)
+    setSaved(null)
+    await persist(data)
+  }
+  const close=()=>{
+    if(saving)return
+    cancel()
+    dialog.current.close()
+  }
+  const reset=()=>{
+    setDraft(null)
+    setSaved(null)
+    setFailed(false)
+    clearError()
+  }
+  const recent=levels.filter(row=>row.layers?.some(l=>l.tileset?.profile?.profileId==='ai')).slice().reverse()
+  const bundle=draft?.bundle
+  return <>
+    <Btn size="sm" icon="spark" variant="accentSoft" disabled={disabled}
+      onClick={()=>{if(!draft)setSize(tileSize);dialog.current.showModal()}}>
+      {es?'Crear con IA':'Create with AI'}
+    </Btn>
+    <dialog className="scene-generator" ref={dialog} aria-labelledby="scene-title"
+      onKeyDown={e=>e.stopPropagation()} onCancel={e=>{e.preventDefault();close()}}>
+      <div className="scene-heading">
+        <h2 id="scene-title">{bundle?bundle.level.name:es?'Crear un nivel con IA':'Generate a level with AI'}</h2>
+        <button className="gen-mini-btn" disabled={saving} onClick={close}>{es?'Cerrar':'Close'}</button>
+      </div>
+      {!bundle?<div className="scene-input">
+        <label htmlFor="scene-description">{es?'Describe el entorno, los caminos y los objetos.':'Describe the environment, paths and objects.'}</label>
+        <textarea id="scene-description" className="ai-prompt" rows={5} maxLength={1600} value={prompt}
+          onChange={e=>setPrompt(e.target.value)} disabled={loading} placeholder={example}/>
+        <div className="scene-actions">
+          <button className="gen-mini-btn" disabled={loading} onClick={()=>setPrompt(example)}>{es?'Usar ejemplo':'Use example'}</button>
+          <span>48 × 24</span>
+          <select className="text-input" aria-label={es?'Tamaño de pieza':'Tile size'} value={size} disabled={loading} onChange={e=>setSize(Number(e.target.value))}>
+            {[8,16,32,64].map(n=><option key={n} value={n}>{n} px</option>)}
+          </select>
+        </div>
+        <p>{es?'GPT diseña el mapa y el motor dibuja las piezas. Se guardarán un nivel nuevo, sus tilesets y los objetos en Assets. El nivel actual seguirá abierto.':'GPT designs the map and the engine draws the tiles. A new level, its tilesets and props will be saved to your library. The current level stays open.'}</p>
+        <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>
+        {error&&<p role="alert">{error==='Invalid scene'?(es?'La escena no tiene un diseño válido o un punto de inicio libre. Prueba otra descripción.':'Invalid scene or no open spawn. Try another description.'):error}</p>}
+        <Btn variant="primary" icon="spark" full disabled={!loading&&!prompt.trim()} onClick={loading?cancel:generate}>
+          {loading?(es?'Cancelar generación':'Cancel generation'):(es?'Generar y guardar':'Generate and save')}
+        </Btn>
+        {recent.length>0&&<div className="scene-recent">
+          <b>{es?'Mis escenas con IA':'My AI scenes'}</b>
+          {recent.map(row=><button key={row.id} disabled={loading} onClick={()=>{close();onOpen(row)}}>
+            <span>{row.name}</span><small>{row.tile_size}px &middot; {row.layers.length} {es?'capas':'layers'}</small>
+          </button>)}
+        </div>}
+      </div>:<>
+        <SceneImage bundle={bundle}/>
+        <div className="scene-inventory">
+          <div><b>{bundle.tilesets.length} tilesets</b><small>{bundle.tilesets.map(a=>a.name).join(' · ')}</small></div>
+          <div><b>{bundle.assets.length} assets · {bundle.level.placed_props.length} props</b><small>{bundle.assets.map(a=>a.name).join(' · ')}</small></div>
+        </div>
+        <div className="scene-actions">
+          {saving&&<span role="status">{es?'Guardando…':'Saving…'}</span>}
+          {failed&&<>
+            <span role="alert">{es?'No se confirmó el guardado.':'Save not confirmed.'}</span>
+            <Btn variant="primary" onClick={()=>persist(draft)}>{es?'Reintentar guardado':'Retry save'}</Btn>
+          </>}
+          {saved&&<span role="status">{es?'Guardado en tu biblioteca':'Saved to your library'}</span>}
+          {!saving&&<Btn variant="outline" onClick={reset}>{es?'Otra escena':'Another scene'}</Btn>}
+          {saved&&<Btn icon="layers" variant="primary" onClick={()=>{close();onOpen(saved)}}>{es?'Abrir nivel':'Open level'}</Btn>}
+        </div>
+      </>}
+    </dialog>
+  </>
+}

@@ -1291,3 +1291,32 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .revision-swatches i { width:12px; height:13px; box-shadow:inset 0 0 0 1px #ffffff22; }
 .revision-swatches i:first-child { border-radius:3px 0 0 3px; }
 .revision-swatches i:last-child { border-radius:0 3px 3px 0; }
+
+.scene-generator {
+  width:min(880px,94vw); max-height:92vh; margin:auto; padding:22px;
+  border:1px solid var(--line); border-radius:var(--r-panel);
+  background:var(--surface-1); color:var(--ink); box-shadow:var(--panel-shadow);
+  font:14px var(--ui); white-space:normal;
+}
+.scene-generator:has(.scene-input) { width:min(570px,94vw); }
+.scene-generator::backdrop { background:#050915b8; backdrop-filter:blur(3px); }
+.scene-heading,.scene-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.scene-heading { justify-content:space-between; margin-bottom:16px; }
+.scene-heading h2 { font:700 19px var(--ui); margin:0; overflow-wrap:anywhere; }
+.scene-input { display:grid; gap:12px; }
+.scene-input textarea { width:100%; min-height:110px; line-height:1.5; }
+.scene-input p,.scene-generator small { color:var(--ink-dim); line-height:1.55; margin:0; }
+.scene-generator [role=alert] { color:var(--danger); }
+.scene-actions select { width:90px; }
+.scene-actions>:first-child { margin-right:auto; }
+.scene-actions [role=status] { color:var(--accent); font-size:13px; }
+.scene-image { width:100%; max-height:54vh; object-fit:contain; background:#192638; image-rendering:pixelated; display:block; border-radius:6px; }
+.scene-inventory { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:17px 0; }
+.scene-inventory div { display:grid; align-content:start; gap:4px; overflow-wrap:anywhere; }
+
+.scene-recent { display:grid; gap:6px; max-height:190px; overflow:auto; padding-top:12px; border-top:1px solid var(--line); }
+.scene-recent button { background:var(--surface-2); border:1px solid var(--line); border-radius:6px; cursor:pointer; font:13px var(--ui); color:var(--ink); display:flex; gap:10px; justify-content:space-between; align-items:center; padding:9px; text-align:left; }
+.scene-recent button:hover { border-color:var(--accent); }
+.scene-recent small { white-space:nowrap; }
+.scene-picks button { overflow-wrap:anywhere; white-space:normal; min-width:0; }
+.scene-picks { grid-template-columns:repeat(4,minmax(0,1fr)); }

@@ -1,3 +1,4 @@
+import {SceneGenerator} from './SceneGenerator.jsx'
 import { LightControls } from './SceneLight.jsx'
 import { colorAtlas, recolor } from '../../core/palette.js'
 import { RetroPanel } from './RetroPanel.jsx'
@@ -324,7 +325,7 @@ export function LevelsWorkspace({
   onTerrainStart, onTerrainContinue, onTerrainFill, onTerrainRect, onTerrainPick,
   onFillActiveLayer, onClearActiveLayer,
   onPlaceProp, onRemovePropAt, onSurprise,
-  levels, onSaveLevel, onLoadLevel, onRemoveLevel, levelsLoading = false, levelsError = '',
+  levels, onSceneSaved, onSaveLevel, onLoadLevel, onRemoveLevel, levelsLoading = false, levelsError = '',
   onExportLevel, onImportLevel,
   onTileSizeChange, levelNotice = '',
   tileVariation = false, setTileVariation,
@@ -851,6 +852,16 @@ export function LevelsWorkspace({
         {levelNotice && <span className="level-status-pill level-status-notice">{levelNotice}</span>}
       </div>
       <div className="level-toolbar-group level-toolbar-primary">
+        <SceneGenerator levels={levels} es={language==='es'} tileSize={tileSize} disabled={playtestMode}
+          onSaved={onSceneSaved} onOpen={row=>{
+            const open=()=>onLoadLevel(row)
+            if(!level.isDirty)return open()
+            askSafety({
+              title:language==='es'?'Abrir nivel generado':'Open generated level',
+              message:language==='es'?'Hay cambios sin guardar. Al abrir la escena se sustituye el lienzo actual.':'Opening the scene will replace the current canvas with unsaved changes.',
+              confirmLabel:language==='es'?'Abrir nivel':'Open level',
+            },open)
+          }}/>
         <Btn size="sm" variant="primary" icon="save" onClick={saveCurrentLevel} disabled={!!activeLevelId && !isDirty}>
           {activeLevelId ? t('save') : t('saveLevel')}
         </Btn>
@@ -907,9 +918,9 @@ export function LevelsWorkspace({
           {profile?.palette && <div className="profile-panel"><RetroPanel es={language==='es'}
             profile={profile} draft={draft} preview={palette=>setPreview({profile,palette})}
             apply={applyProfile} disabled={carrier.locked}/></div>}
-          {level.layers.some(l=>l.tileset?.profile?.perspective==='topdown') && <Section title={language==='es'?'Escena':'Scene'} icon="image">
+          {(profile?.profileId==='ai'||level.layers.some(l=>l.tileset?.profile?.perspective==='topdown')) && <Section title={language==='es'?'Escena':'Scene'} icon="image">
             <div className="scene-picks">
-              {assets.filter(a=>String(a.id).startsWith('studio.v1.')).map(a=>
+              {assets.filter(a=>profile?.profileId==='ai'?profile.assetIds?.includes(a.id):String(a.id).startsWith('studio.v1.')).map(a=>
                 <button key={a.id} title={a.name} className={'project-size-btn'+(levelTool==='props' && selectedAssetId===a.id?' on':'')}
                   onClick={()=>{onSelectAsset(a.id);setLevelTool('props');setPropTransform({flipX:false,flipY:false,rotation:0})}}>
                   <PropMini asset={a}/>{a.name}

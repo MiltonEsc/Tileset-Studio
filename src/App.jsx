@@ -1097,6 +1097,13 @@ export default function App({ auth = null }) {
     }
     if (loadedLayers.some(l=>l.tileset?.profile?.palette)) setCellPx(size)
     const mainDef = loadedLayers[0]?.tileset?.definition ?? row.tileset
+    if(loadedLayers[0]?.tileset?.profile?.profileId==='ai'){
+      const area=levelCanvasAreaRef.current
+      if(area)setCellPx(Math.floor(Math.min((area.clientWidth-48)/row.width,(area.clientHeight-48)/row.height)))
+      setLevelMode('autotile')
+      setLevelTool('terrain')
+      setTerrainTool('brush')
+    }
     setTileSize(size)
     drawing.resetCanvas(size)
     if (mainDef) { const bytes = applyTilesetDefinition(mainDef, size); if (bytes) drawing.loadPixels(bytes) }
@@ -1489,6 +1496,11 @@ export default function App({ auth = null }) {
         <div className={`view-pane ${showLevel ? '' : 'view-hidden'}`}>
           <Suspense fallback={<div className="level-empty">Loading…</div>}>
             <LevelsWorkspace
+              onSceneSaved={bundle=>{
+                tilesets.include(bundle.tilesets)
+                assets.include(bundle.assets)
+                levels.include([bundle.level])
+              }}
               levelMode={levelMode} setLevelMode={setLevelMode}
               level={level} tiles={displayTiles} tileSize={tileSize}
               cellPx={cellPx} setCellPx={setCellPx}
