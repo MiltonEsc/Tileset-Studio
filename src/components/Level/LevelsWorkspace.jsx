@@ -1,3 +1,4 @@
+import { MaterialPanel, swatches } from './MaterialPanel.jsx'
 import { bakeMaterials } from '../../core/materialArt.js'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
@@ -230,6 +231,7 @@ function LevelMinimap({ layers, placedProps, width, height, cellPx, containerRef
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const i = y * width + x
         if (layer.grid?.[i] || layer.manualTiles?.[i] >= 0) {
+          if (layer.grid instanceof Uint16Array) ctx.fillStyle = swatches[layer.grid[i]-1] || colors[layerIndex % colors.length]
           ctx.fillRect(x / width * miniWidth, y / height * miniHeight,
             Math.max(1, miniWidth / width), Math.max(1, miniHeight / height))
         }
@@ -305,7 +307,7 @@ export function LevelsWorkspace({
   levelIdentity = null,
   activeLevelId = null, projectName = 'Untitled', isDirty = false, lastSavedAt = null,
   recoveryDraft = null, onRestoreRecovery, onDiscardRecovery,
-  snapshots = [], onCreateSnapshot, onRestoreSnapshot, onRemoveSnapshot,
+  snapshots = [], onEnableMaterials, onCreateSnapshot, onRestoreSnapshot, onRemoveSnapshot,
 }) {
   const { t, language } = useI18n()
   const levelToolOptions = [
@@ -866,6 +868,14 @@ export function LevelsWorkspace({
             Shortcuts: Ctrl+Z/Y (Undo/Redo) · Right-click (Erase/Remove) · Del (Remove selected).
           </p>
 
+          {activeLayer?.kind === 'autotile' && <Section title={language === 'es' ? 'Materiales' : 'Materials'} icon="grid">
+            <MaterialPanel es={language === 'es'} layer={activeLayer} level={level} enable={onEnableMaterials}
+              askSafety={askSafety} select={id=>{
+                level.setMaterial(id)
+                setLevelTool('terrain')
+                if (terrainTool === 'eraser' || terrainTool === 'picker') setTerrainTool('brush')
+              }} />
+          </Section>}
           <Section title={t('layers')} icon="layers">
             <div className="layer-quick-nav">
               <select className="text-input" value={level.activeLayerIdx}

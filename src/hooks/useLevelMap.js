@@ -43,6 +43,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
   const [seamlessEdges, setSeamlessEdges] = useState(false)
   const [placedProps, setPlacedProps] = useState([])
 
+  const [material, setMaterial] = useState(1)
   const paintValue = useRef(1)
   const wRef  = useRef(initialW)
   const hRef  = useRef(initialH)
@@ -117,7 +118,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
     if (!buf) return
     const { layerIdx, grid, manualTiles, dirtyTerrain, dirtyManual } = buf
     // Commit snapshot copies to React state; buf stays mutable for ongoing stroke
-    const gridSnap = new Uint8Array(grid)
+    const gridSnap = grid.slice()
     const mtSnap   = manualTiles ? new Int16Array(manualTiles) : undefined
     setLayers(prev => prev.map((l, i) =>
       i === layerIdx ? {
@@ -181,7 +182,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
       const layer = lRef.current[layerIdx]
       strokeBuf.current = {
         layerIdx,
-        grid: layer ? new Uint8Array(layer.grid) : new Uint8Array(wRef.current * hRef.current),
+        grid: layer ? layer.grid.slice() : new Uint8Array(wRef.current * hRef.current),
         manualTiles: undefined,
         dirtyTerrain: new Set(),
         dirtyManual: new Set(),
@@ -216,6 +217,9 @@ export function useLevelMap(initialW = 32, initialH = 20) {
     if (!layer || layer.locked) return
     const patch = patchFn(layer)
     if (!patch) return
+    if (patch.grid instanceof Uint8Array && layer.grid instanceof Uint16Array) {
+      patch.grid = Uint16Array.from(patch.grid, value => value ? material : 0)
+    }
     pushHistory(snapshot())
     setLayers(prev => prev.map((l, i) => i === idx ? {
       ...l,
@@ -223,7 +227,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
       _dirtyManual: null,
       ...patch,
     } : l))
-  }, [discardStrokeBuffer, pushHistory, snapshot])
+  }, [discardStrokeBuffer, pushHistory, snapshot, material])
 
   // ── Layer CRUD ─────────────────────────────────────────────────────────────
   const addLayer = useCallback((tileset = null, kind = 'autotile', props = {}) => {
@@ -239,7 +243,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
   }, [discardStrokeBuffer, pushHistory, snapshot])
 
   const removeLayer = useCallback((idx) => {
-    if (lRef.current.length <= 1) return
+    if (lRef.current.length <= 1 || lRef.current[idx]?.locked) return
     discardStrokeBuffer()
     pushHistory(snapshot())
     setLayers(prev => prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx))
@@ -266,6 +270,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
 
   const setLayerProp = useCallback((idx, props) => {
     if (!lRef.current[idx]) return
+    if (lRef.current[idx].locked && ('grid' in props || 'manualTiles' in props || 'tileset' in props)) return
     pushHistory(snapshot())
     setLayers(prev => prev.map((l, i) => i === idx ? { ...l, ...props } : l))
   }, [pushHistory, snapshot])
@@ -295,6 +300,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
   // ── Terrain paint — buffered, flush via RAF ────────────────────────────────
   const paintArea = useCallback((cx, cy, value, brushSize = 1) => {
     const w = wRef.current, h = hRef.current
+    if (lRef.current[aiRef.current]?.locked) return
     const grid = ensureGridBuf(aiRef.current)
     const r = Math.max(0, brushSize - 1)
     let changed = false
@@ -318,34 +324,38 @@ export function useLevelMap(initialW = 32, initialH = 20) {
       if (cx < 0 || cx >= w || cy < 0 || cy >= h) return null
       const target = layer.grid[cy * w + cx]
       if (target === value) return null
-      const next = new Uint8Array(layer.grid)
+      const manualTiles = layer.manualTiles.slice()
+      const next = layer.grid.slice()
       const stack = [[cx, cy]]
       while (stack.length) {
         const [x, y] = stack.pop()
         if (x < 0 || x >= w || y < 0 || y >= h) continue
         if (next[y * w + x] !== target) continue
+        manualTiles[y*w+x] = -1
         next[y * w + x] = value
         stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1])
       }
-      return { grid: next }
+      return { grid: next, manualTiles }
     })
   }, [patchActive])
 
   const fillRect = useCallback((a, b, value) => {
     const w = wRef.current, h = hRef.current
     patchActive(layer => {
-      const next = new Uint8Array(layer.grid)
+      const next = layer.grid.slice()
+      const manualTiles = layer.manualTiles.slice()
       let changed = false
       const x0 = Math.max(0, Math.min(a.x, b.x)), y0 = Math.max(0, Math.min(a.y, b.y))
       const x1 = Math.min(w - 1, Math.max(a.x, b.x)), y1 = Math.min(h - 1, Math.max(a.y, b.y))
       for (let y = y0; y <= y1; y++) {
         for (let x = x0; x <= x1; x++) {
-          if (next[y * w + x] === value) continue
+          if (next[y * w + x] === value && manualTiles[y*w+x] < 0) continue
+          manualTiles[y*w+x] = -1
           next[y * w + x] = value
           changed = true
         }
       }
-      return changed ? { grid: next } : null
+      return changed ? { grid: next, manualTiles } : null
     })
   }, [patchActive])
 
@@ -373,6 +383,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
 
   const paintManualArea = useCallback((cx, cy, tileIndex, brushSize = 1) => {
     const w = wRef.current, h = hRef.current
+    if (lRef.current[aiRef.current]?.locked) return
     const mt = ensureManualBuf(aiRef.current)
     const r = Math.max(0, brushSize - 1)
     let changed = false
@@ -491,7 +502,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
     const oldW = wRef.current, oldH = hRef.current
     setWidth(w); setHeight(h)
     setLayers(prev => prev.map(layer => {
-      const nextGrid = createGrid(w, h)
+      const nextGrid = new layer.grid.constructor(w*h)
       const nextMT   = new Int16Array(w * h).fill(-1)
       const copyW = Math.min(w, oldW), copyH = Math.min(h, oldH)
       for (let y = 0; y < copyH; y++) {
@@ -500,7 +511,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
           nextMT[y * w + x]   = layer.manualTiles[y * oldW + x]
         }
       }
-      return { ...layer, grid: nextGrid, manualTiles: nextMT }
+      return { ...layer, grid: nextGrid, manualTiles: nextMT, _dirtyTerrain:null, _dirtyManual:null }
     }))
     // Drop props whose anchor falls outside the new bounds (the hook doesn't
     // know asset dimensions, so partially-overhanging props are kept — same
@@ -581,7 +592,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
     const source = lRef.current[idx]
     if (!source) return
     discardStrokeBuffer(); pushHistory(snapshot())
-    const copy = { ...source, id: `layer-${++_lid}`, name: `${source.name} copy`, grid: new Uint8Array(source.grid), manualTiles: new Int16Array(source.manualTiles) }
+    const copy = { ...source, id: `layer-${++_lid}`, name: `${source.name} copy`, grid: source.grid.slice(), manualTiles: new Int16Array(source.manualTiles) }
     setLayers(prev => [...prev.slice(0, idx + 1), copy, ...prev.slice(idx + 1)])
     setActiveLayerIdx(idx + 1)
   }, [discardStrokeBuffer, pushHistory, snapshot])
@@ -595,7 +606,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
 
   const mergeManualLayerDown = useCallback((idx) => {
     const top = lRef.current[idx], bottom = lRef.current[idx - 1]
-    if (!top || !bottom || top.kind !== 'manual' || bottom.kind !== 'manual' || !compatibleTilesets(top.tileset, bottom.tileset)) return
+    if (!top || !bottom || top.locked || bottom.locked || top.kind !== 'manual' || bottom.kind !== 'manual' || !compatibleTilesets(top.tileset, bottom.tileset)) return
     discardStrokeBuffer(); pushHistory(snapshot())
     const merged = new Int16Array(bottom.manualTiles)
     for (let i = 0; i < merged.length; i++) if (top.manualTiles[i] >= 0) merged[i] = top.manualTiles[i]
@@ -652,7 +663,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
   }, [discardStrokeBuffer, resetHistory, markClean])
 
   return {
-    width, height,
+    width, height, material, setMaterial,
     layers, activeLayerIdx, setActiveLayerIdx,
     addLayer, removeLayer, moveLayer, duplicateLayer, reorderLayer, mergeManualLayerDown, setLayerProp, setLayerName, setLayerVisibility,
     seamlessEdges, setSeamlessEdges: updateSeamlessEdges,

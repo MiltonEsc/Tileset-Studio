@@ -141,3 +141,20 @@ test('delete respects layer selection and missing stamp assets are skipped with 
   assert.deepEqual(placed.missingAssetIds, ['missing'])
   assert.equal(placed.placedProps.length, 0)
 })
+
+test('material selections preserve IDs through rotation, expansion, overlay and locks',()=>{
+  const ground=layer('g','Beach','autotile',3,[1,1,1,1,1,1])
+  ground.grid=Uint16Array.of(1,2,3,4,5,0)
+  const map=state(3,2,[ground])
+  const rect={x:0,y:0,width:3,height:2}
+  const payload=captureRegion({...map,rect,layerIds:['g'],tileSize:32})
+  const rotated=transformRegionPayload(JSON.parse(JSON.stringify(payload)),'rotate')
+  assert.deepEqual(decodeRegionPlane(rotated.planes[0],2,3).grid,Uint16Array.of(4,1,5,2,0,3))
+  const result=applyRegionToState(map,rotated,{x:3,y:0})
+  assert.deepEqual(result.layers[0].grid,Uint16Array.of(1,2,3,4,1,4,5,0,5,2,0,0,0,0,3))
+  const foreign=applyRegionToState(state(3,2,[]),payload,{x:0,y:0})
+  assert.deepEqual(foreign.layers[0].grid,ground.grid)
+  ground.locked=true
+  assert.ok(applyRegionToState(map,payload,{x:0,y:0}).error)
+  assert.equal(deleteRegionFromState(map,rect,['g']).layers[0],ground)
+})

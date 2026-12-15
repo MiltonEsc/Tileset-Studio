@@ -102,7 +102,7 @@ export function getTileIndex(grid, w, h, x, y, border = 0, mode = 'blob47') {
   return index !== undefined ? index : 1
 }
 
-// Returns an Int16Array of length w*h with the sheet index for every cell.
+// Binary layers retain Int16 sheet slots. Material layers use Int32 neighbourhood keys.
 export function computeIndexMap(grid, w, h, border = 0, mode = 'blob47') {
   const out = grid instanceof Uint16Array ? new Int32Array(w*h) : new Int16Array(w*h)
   for (let y = 0; y < h; y++) {

@@ -1053,7 +1053,7 @@ export default function App({ auth = null }) {
     try {
       localStorage.setItem(snapshotsKey, JSON.stringify(next))
     } catch {
-      alert(language === 'es' ? 'Sin espacio para la copia. No se convirti? la capa.' : 'Backup failed. Layer unchanged.')
+      alert(language === 'es' ? 'Sin espacio para la copia. No se convirtió la capa.' : 'Backup failed. Layer unchanged.')
       return
     }
     setLevelSnapshots(next)
@@ -1097,8 +1097,8 @@ export default function App({ auth = null }) {
       loadedLayers = readLevelLayers(row)
     } catch (error) {
       if (row.id && row.id === activeLevelId) setActiveLevelId(null)
-      if (window.confirm(error.message + ' ? ' + (language === 'es'
-        ? 'Proyecto rechazado. ?Descargar el original?'
+      if (window.confirm(error.message + ' — ' + (language === 'es'
+        ? 'Proyecto rechazado. ¿Descargar el original?'
         : 'Project rejected. Download original?'))) {
         const a = document.createElement('a')
         a.href = URL.createObjectURL(original || new Blob([JSON.stringify(row)], {type:'application/json'}))
@@ -1208,6 +1208,7 @@ export default function App({ auth = null }) {
   // The erase decision (right button or eraser tool) is made once at stroke
   // start and held in a ref, so a right-button DRAG keeps erasing — continue
   // events don't carry the mouse button.
+  const brushValue = activeLayer?.grid instanceof Uint16Array ? level.material : 1
   const terrainStrokeErase = useRef(false)
   const handleTerrainStart = useCallback((x, y, erase, brushSize = 1) => {
     const shouldErase = erase || terrainTool === 'eraser'
@@ -1217,9 +1218,9 @@ export default function App({ auth = null }) {
       level.paintManualArea(x, y, shouldErase ? -1 : manualSelectedTile, brushSize)
       return
     }
-    level.paintArea(x, y, shouldErase ? 0 : 1, brushSize)
+    level.paintArea(x, y, shouldErase ? 0 : brushValue, brushSize)
     level.clearManualArea(x, y, brushSize)
-  }, [level, activeLayer, manualSelectedTile, terrainTool])
+  }, [level, activeLayer, brushValue, manualSelectedTile, terrainTool])
 
   const handleTerrainContinue = useCallback((x, y, brushSize = 1) => {
     const shouldErase = terrainStrokeErase.current
@@ -1228,9 +1229,9 @@ export default function App({ auth = null }) {
       level.paintManualArea(x, y, shouldErase ? -1 : manualSelectedTile, brushSize)
       return
     }
-    level.paintArea(x, y, shouldErase ? 0 : 1, brushSize)
+    level.paintArea(x, y, shouldErase ? 0 : brushValue, brushSize)
     level.clearManualArea(x, y, brushSize)
-  }, [level, activeLayer, manualSelectedTile])
+  }, [level, activeLayer, brushValue, manualSelectedTile])
 
   const handleTerrainFill = useCallback((x, y, erase) => {
     const shouldErase = erase || terrainTool === 'eraser'
@@ -1238,9 +1239,8 @@ export default function App({ auth = null }) {
       level.fillManualAt(x, y, shouldErase ? -1 : manualSelectedTile)
       return
     }
-    level.fillAt(x, y, shouldErase ? 0 : 1)
-    level.clearManualFill(x, y)
-  }, [level, activeLayer, manualSelectedTile, terrainTool])
+    level.fillAt(x, y, shouldErase ? 0 : brushValue)
+  }, [level, activeLayer, brushValue, manualSelectedTile, terrainTool])
 
   const handleTerrainRect = useCallback((a, b, erase) => {
     const shouldErase = erase || terrainTool === 'eraser'
@@ -1248,9 +1248,8 @@ export default function App({ auth = null }) {
       level.fillManualRect(a, b, shouldErase ? -1 : manualSelectedTile)
       return
     }
-    level.fillRect(a, b, shouldErase ? 0 : 1)
-    level.clearManualRect(a, b)
-  }, [level, activeLayer, manualSelectedTile, terrainTool])
+    level.fillRect(a, b, shouldErase ? 0 : brushValue)
+  }, [level, activeLayer, brushValue, manualSelectedTile, terrainTool])
 
   const handleTerrainPick = useCallback((x, y) => {
     if (activeLayer?.kind === 'manual') {
@@ -1259,6 +1258,7 @@ export default function App({ auth = null }) {
       return
     }
     const value = level.getCell(x, y)
+    if (value && activeLayer?.grid instanceof Uint16Array) level.setMaterial(value)
     setTerrainTool(value ? 'brush' : 'eraser')
   }, [level, activeLayer])
 

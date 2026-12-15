@@ -1,3 +1,4 @@
+import { encodeGrid, decodeGrid, ORIGINAL } from './materialGrid.js'
 import { bytesToBase64, base64ToBytes } from '../lib/serialize.js'
 
 export const REGION_VERSION = 1
@@ -29,6 +30,7 @@ function base64ToInt16(value, length) {
 
 export function decodeRegionPlane(plane, width, height) {
   const length = width * height
+  if (plane.materialGrid !== undefined) return { grid:decodeGrid(plane,length), manualTiles:base64ToInt16(plane.manualTilesB64,length) }
   const rawGrid = base64ToBytes(plane.gridB64 || '')
   const grid = new Uint8Array(length)
   grid.set(rawGrid.subarray(0, length))
@@ -49,7 +51,7 @@ export function captureRegion({
   const planes = []
   layers.forEach((layer, order) => {
     if (!wanted.has(layer.id)) return
-    const grid = new Uint8Array(safe.width * safe.height)
+    const grid = new layer.grid.constructor(safe.width * safe.height)
     const manual = new Int16Array(safe.width * safe.height).fill(-1)
     for (let y = 0; y < safe.height; y++) {
       for (let x = 0; x < safe.width; x++) {
@@ -65,7 +67,7 @@ export function captureRegion({
       kind: layer.kind || 'autotile',
       order,
       tileset: effectiveTilesets[layer.id] ?? layer.tileset ?? null,
-      gridB64: bytesToBase64(grid),
+      ...encodeGrid(grid),
       manualTilesB64: int16ToBase64(manual),
     })
   })
@@ -148,7 +150,7 @@ export function transformRegionPayload(payload, operation) {
   const nextHeight = swapsAxes ? payload.width : payload.height
   const planes = payload.planes.map(plane => {
     const src = decodeRegionPlane(plane, payload.width, payload.height)
-    const grid = new Uint8Array(nextWidth * nextHeight)
+    const grid = new src.grid.constructor(nextWidth * nextHeight)
     const manualTiles = new Int16Array(nextWidth * nextHeight).fill(-1)
     for (let y = 0; y < payload.height; y++) {
       for (let x = 0; x < payload.width; x++) {
@@ -159,7 +161,7 @@ export function transformRegionPayload(payload, operation) {
         manualTiles[to] = src.manualTiles[from]
       }
     }
-    return { ...plane, gridB64: bytesToBase64(grid), manualTilesB64: int16ToBase64(manualTiles) }
+    return { ...plane, ...encodeGrid(grid), manualTilesB64: int16ToBase64(manualTiles) }
   })
   const props = payload.props.map(prop => {
     const point = transformPoint(prop.dx, prop.dy, payload.width, payload.height, operation)
@@ -178,10 +180,10 @@ export function resolveRegionLayers(planes, layers, idFactory = () => `layer-${D
   const mappings = []
   const ordered = [...planes].sort((a, b) => a.order - b.order)
   for (const plane of ordered) {
-    let idx = allowSourceIds ? nextLayers.findIndex((layer, i) => !used.has(i) && layer.id === plane.sourceLayerId) : -1
+    let idx = allowSourceIds ? nextLayers.findIndex((layer, i) => !used.has(i) && layer.id === plane.sourceLayerId && (!plane.materialGrid || layer.grid instanceof Uint16Array)) : -1
     if (idx < 0) {
       idx = nextLayers.findIndex((layer, i) => {
-        if (used.has(i) || (layer.kind || 'autotile') !== plane.kind) return false
+        if (used.has(i) || (plane.materialGrid && !(layer.grid instanceof Uint16Array)) || (layer.kind || 'autotile') !== plane.kind) return false
         if (String(layer.name).trim().toLowerCase() !== String(plane.name).trim().toLowerCase()) return false
         return plane.kind !== 'manual' || tilesetsEqual(effectiveTilesets[layer.id] ?? layer.tileset, plane.tileset)
       })
@@ -191,7 +193,7 @@ export function resolveRegionLayers(planes, layers, idFactory = () => `layer-${D
       nextLayers.push({
         id: idFactory(), name: plane.name || `Stamp layer ${idx + 1}`,
         kind: plane.kind || 'autotile', visible: true, tileset: plane.tileset ?? null,
-        grid: null, manualTiles: null,
+        grid: plane.materialGrid ? new Uint16Array() : null, manualTiles: null,
       })
     }
     used.add(idx)
@@ -217,7 +219,7 @@ function expandState(state, rect, maxWidth = Infinity, maxHeight = Infinity) {
   const shiftX = left < 0 ? -left : 0
   const shiftY = top < 0 ? -top : 0
   const layers = state.layers.map(layer => {
-    const grid = new Uint8Array(width * height)
+    const grid = layer.grid instanceof Uint16Array ? new Uint16Array(width * height) : new Uint8Array(width * height)
     const manualTiles = new Int16Array(width * height).fill(-1)
     if (layer.grid && layer.manualTiles) {
       for (let y = 0; y < state.height; y++) {
@@ -236,8 +238,8 @@ function expandState(state, rect, maxWidth = Infinity, maxHeight = Infinity) {
 function clearRectFromLayers(layers, width, rect, layerIds) {
   const ids = new Set(layerIds)
   return layers.map(layer => {
-    if (!ids.has(layer.id)) return layer
-    const grid = new Uint8Array(layer.grid)
+    if (layer.locked || !ids.has(layer.id)) return layer
+    const grid = layer.grid.slice()
     const manualTiles = new Int16Array(layer.manualTiles)
     for (let y = rect.y; y < rect.y + rect.height; y++) {
       for (let x = rect.x; x < rect.x + rect.width; x++) {
@@ -265,6 +267,9 @@ export function applyRegionToState(state, payload, {
   if (!PASTE_MODES.includes(mode)) throw new Error(`Unknown paste mode: ${mode}`)
   const allowSourceIds = payload.sourceLevelId != null && currentLevelId != null && payload.sourceLevelId === currentLevelId
   const resolved = resolveRegionLayers(payload.planes, state.layers, idFactory, destinationTilesets, allowSourceIds)
+  if (resolved.mappings.some(({layerIdx})=>resolved.layers[layerIdx].locked) ||
+      clearSource?.layerIds.some(id=>state.layers.some(l=>l.id===id && l.locked)))
+    return { error:'Selection includes a locked layer.' }
   const withCreated = { ...state, layers: resolved.layers }
   const expanded = expandState(withCreated, { x, y, width: payload.width, height: payload.height }, maxWidth, maxHeight)
   if (expanded.error) return expanded
@@ -287,15 +292,15 @@ export function applyRegionToState(state, payload, {
   for (const { plane, layerIdx } of resolved.mappings) {
     const layer = nextLayers[layerIdx]
     const decoded = decodeRegionPlane(plane, payload.width, payload.height)
-    const grid = new Uint8Array(layer.grid)
+    const grid = layer.grid.slice()
     const manualTiles = new Int16Array(layer.manualTiles)
     for (let py = 0; py < payload.height; py++) {
       for (let px = 0; px < payload.width; px++) {
         const from = py * payload.width + px
-        const occupied = decoded.manualTiles[from] >= 0 || decoded.grid[from] === 1
+        const occupied = decoded.manualTiles[from] >= 0 || decoded.grid[from] !== 0
         if (mode === 'overlay' && !occupied) continue
         const to = (target.y + py) * expanded.width + target.x + px
-        grid[to] = decoded.grid[from]
+        grid[to] = grid instanceof Uint16Array && !plane.materialGrid && decoded.grid[from] ? ORIGINAL : decoded.grid[from]
         manualTiles[to] = decoded.manualTiles[from]
       }
     }

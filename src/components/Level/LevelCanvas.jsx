@@ -333,7 +333,7 @@ export function LevelCanvas({
         state.cellIdx = new Int32Array(expected).fill(-1) // sheet index per cell (-1 = empty), for the animation ticker
         state.width = width
         state.height = height
-      } else {
+      } else if (state.viewCellPx !== viewCellPx) {
         for (let cell = 0; cell < expected; cell++) {
           const sprite = state.sprites[cell]
           sprite.x = (cell % width) * viewCellPx
@@ -342,6 +342,7 @@ export function LevelCanvas({
           sprite.height = viewCellPx
         }
       }
+      state.viewCellPx = viewCellPx
       return state
     }
 
@@ -409,6 +410,8 @@ export function LevelCanvas({
         if (visual >= MATERIAL_KEY) {
           const bank = textureEntry.materials ??= new Map()
           if (!bank.has(visual)) {
+            // Evict cache references only. Pixi sprites may still own the texture.
+            if (bank.size >= 512) bank.delete(bank.keys().next().value)
             const tile = materialTile(layerTile,visual)
             const canvas = document.createElement('canvas')
             canvas.width = canvas.height = tile.width

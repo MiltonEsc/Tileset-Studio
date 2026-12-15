@@ -218,3 +218,22 @@ export function sanitizeParams(type, params = {}) {
   }
   return out
 }
+
+// Material IDs use the version 1 catalog. Keep this separate from the binary
+// generator menu so an old layer never receives multiterrain IDs implicitly.
+export function beachGrid(w,h) {
+  const grid = new Uint16Array(w*h)
+  for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+    const u=(x+0.5)/w, v=(y+0.5)/h
+    const coast=0.64+0.09*Math.sin(9*u)+0.045*Math.cos(16*u)
+    const lake=Math.hypot((u-0.68)/0.17,(v-0.28)/0.2)
+    const island=Math.hypot((u-0.69)/0.072,(v-0.27)/0.088)
+    const road=Math.abs(u-(0.22+0.085*Math.sin(v*8)))
+    let id=road<0.042 ? 2 : 1
+    if (v>coast-0.13 || lake<1.12) id=3
+    if (v>coast || lake<0.94) id=4
+    if (island<1) id=island<0.68 ? 1 : 3
+    grid[y*w+x]=id
+  }
+  return grid
+}
