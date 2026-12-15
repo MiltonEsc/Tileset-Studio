@@ -215,3 +215,7 @@ En feature/art-engine-v2 se sustituyó el motor procedural, se rediseñaron los 
 La [instalación local]( DOCKER.md ) reemplaza Supabase y sus funciones. El servidor Node sirve la web en 127.0.0.1:3080 y centraliza las cuentas, documentos y OpenAI. Se archivó el esquema anterior sin acceder a datos remotos. La aplicación utiliza un volumen nuevo.
 
 Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwright verificó alta, guardado, recarga, aislamiento, cuotas, recuperación, cierre de sesión y persistencia del nivel y la sesión al reiniciar ambos servicios. Sin solicitudes facturables. Falta la clave privada para usar OpenAI en vivo.
+
+## Crear con GPT · JSON de paletas
+
+Se solicita un esquema estricto para paletas y se admiten respuestas JSON dentro de un único bloque Markdown. Pruebas 132/132. node scripts/check-palette.mjs verificó el error recuperable y la vista previa de bosque magico en Docker con respuestas simuladas.

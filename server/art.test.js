@@ -50,3 +50,28 @@ test('GPT specification is restricted to local presets, hex ramps and an unsigne
   assert.deepEqual(parseSpec(JSON.stringify(spec)).colors,palette)
   for(const bad of [{biomeId:'__proto__'},{seed:-1},{colors:{}}])assert.throws(()=>parseSpec(JSON.stringify({...spec,...bad})))
 })
+
+test('palette accepts fenced JSON and rejects malformed or ambiguous output',()=>{
+  const raw=JSON.stringify({biomeId:'forest',seed:4242,colors:{border:'#132133',primary:'#338955',secondary:'#247442',highlight:'#b4d662',shadow:'#163939'}})
+  const fence='```'
+  for(const label of ['json','JSON','']){
+    const text='  '+fence+label+'\r\n'+raw+'\r\n'+fence+'\n'
+    assert.deepEqual(parseSpec(text),parseSpec(raw))
+    assert.throws(()=>parseSpec(text+text),/Invalid GPT palette/)
+  }
+  assert.throws(()=>parseSpec('not json'),/Invalid GPT palette/)
+})
+
+test('palette request uses the strict server schema',async()=>{
+  const result=await call({kind:'text',palette:true,prompt:'bosque magico'},{
+    send:async(_,init)=>{
+      const {format}=JSON.parse(init.body).text
+      assert.equal(format.type,'json_schema')
+      assert.equal(format.strict,true)
+      assert.ok(format.schema.properties.biomeId.enum.includes('forest'))
+      assert.equal(format.schema.properties.colors.required.length,5)
+      return Response.json({status:'completed',output:[{content:[{type:'output_text',text:'{}'}]}]})
+    }
+  })
+  assert.equal(result.status,200)
+})

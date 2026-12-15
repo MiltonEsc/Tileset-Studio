@@ -1,3 +1,4 @@
+import {paletteFormat} from '../src/core/artSpec.js'
 const headers={'Cache-Control':'no-store'}
 const reply=(status,data={})=>Response.json(data,{status,headers})
 const png=s=>typeof s==='string' && s.startsWith('iVBORw0KGgo') && s.length<=12000000 && /^[A-Za-z0-9+/]+=*$/.test(s)
@@ -42,7 +43,7 @@ export async function handle(req,{auth,charge,key,send=fetch}){
       path='images/edits'
     }else{
       requestHeaders['Content-Type']='application/json'
-      body=JSON.stringify(text?{model,instructions:system,input:prompt,max_output_tokens:4096,store:false}:options)
+      body=JSON.stringify(text?{model,instructions:system,input:prompt,...(input.palette===true?{text:{format:paletteFormat}}:{}),max_output_tokens:4096,store:false}:options)
       path=text?'responses':'images/generations'
     }
     if(!await charge(user.id,text?1:({low:5,medium:10,high:20})[quality]))return reply(429)

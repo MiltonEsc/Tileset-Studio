@@ -13,5 +13,7 @@ COPY --from=build /studio/node_modules node_modules
 COPY --from=build /studio/dist dist
 COPY package.json ./
 COPY server server
+COPY src/core/artSpec.js src/core/
+COPY src/constants/biomes.js src/constants/
 USER node
 CMD ["node","server/main.js"]

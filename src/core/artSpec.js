@@ -4,8 +4,25 @@ const keys=['primary','secondary','border','highlight','shadow']
 export const instructions='Design a pixel art tile palette. Return only JSON with biomeId from '+Object.keys(BIOME_MAP).join(', ')+
   ', seed (integer 0..4294967295), colors (object with primary, secondary, border, highlight, shadow as #RRGGBB). Pick coherent hue-shifted ramps and distinct light and shadow.'
 
+export const paletteFormat={
+  type:'json_schema',name:'tileset_palette',strict:true,
+  schema:{
+    type:'object',additionalProperties:false,required:['biomeId','seed','colors'],
+    properties:{
+      biomeId:{type:'string',enum:Object.keys(BIOME_MAP)},
+      seed:{type:'integer',minimum:0,maximum:4294967295},
+      colors:{type:'object',additionalProperties:false,required:keys,
+        properties:Object.fromEntries(keys.map(k=>[k,{type:'string',pattern:'^#[a-fA-F0-9]{6}$'}]))}
+    }
+  }
+}
+
 export function parseSpec(raw){
-  const spec=JSON.parse(raw)
+  const text=typeof raw==='string'?raw.trim():''
+  const block=text.match(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i)
+  let spec
+  try{spec=JSON.parse(block?.[1]??text)}
+  catch{throw Error('Invalid GPT palette')}
   const id=spec?.biomeId
   if(typeof id!=='string'||!Object.hasOwn(BIOME_MAP,id)||!Number.isInteger(spec.seed)||spec.seed<0||spec.seed>4294967295||
     !keys.every(k=>typeof spec.colors?.[k]==='string'&&/^#[a-f0-9]{6}$/i.test(spec.colors[k])))throw Error('Invalid GPT palette')
