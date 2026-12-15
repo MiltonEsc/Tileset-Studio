@@ -1,38 +1,29 @@
-import { useState, useCallback } from 'react'
-import { AI_MODELS } from '../core/aiTile.js'
-import { STORAGE_KEYS } from '../constants/storageKeys.js'
+﻿import {useState,useRef,useEffect} from 'react'
 
-// Shared state for any AI panel: the persisted model choice plus the
-// loading/error lifecycle and a `run` wrapper that handles the
-// try/catch/finally boilerplate around a generation. Defaults to the image
-// models; pass a different list + storage key for the text assistant.
-export function useAIModel(models = AI_MODELS, storageKey = STORAGE_KEYS.AI_IMAGE_MODEL) {
-  const defaultModel = models[0]?.id
-  const [model, setModel] = useState(() => {
-    const stored = localStorage.getItem(storageKey)
-    return models.some(m => m.id === stored) ? stored : defaultModel
-  })
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-
-  const handleModelChange = useCallback((v) => {
-    setModel(v)
-    localStorage.setItem(storageKey, v)
-  }, [storageKey])
-
-  // Runs an async generation, managing loading + error state. Returns the
-  // generator's result (or undefined on failure, with `error` set).
-  const run = useCallback(async (fn) => {
-    setError('')
+export function useAIModel(){
+  const [loading,setLoading]=useState(false)
+  const [error,setError]=useState('')
+  const active=useRef(null)
+  function cancel(){
+    active.current?.abort()
+    active.current=null
+    setLoading(false)
+  }
+  useEffect(()=>()=>{active.current?.abort();active.current=null},[])
+  async function run(fn){
+    active.current?.abort()
+    const job=new AbortController()
+    active.current=job
     setLoading(true)
-    try {
-      return await fn()
-    } catch (e) {
-      setError(e.message || 'Generation failed.')
-    } finally {
-      setLoading(false)
+    setError('')
+    try{
+      const value=await fn(job.signal)
+      if(active.current===job)return value
+    }catch(e){
+      if(active.current===job && e.name!=='AbortError')setError(e.message)
+    }finally{
+      if(active.current===job)cancel()
     }
-  }, [])
-
-  return { model, setModel: handleModelChange, loading, error, run, models }
+  }
+  return {loading,error,run,cancel}
 }

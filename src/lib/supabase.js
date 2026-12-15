@@ -1,5 +1,5 @@
-const url = import.meta.env.VITE_SUPABASE_URL
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+const url = import.meta.env?.VITE_SUPABASE_URL
+const anonKey = import.meta.env?.VITE_SUPABASE_ANON_KEY
 
 // True when env vars are present and look real (not the placeholder).
 export const supabaseReady = Boolean(

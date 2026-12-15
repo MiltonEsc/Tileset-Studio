@@ -9,7 +9,7 @@ import { AssetGallery } from './AssetGallery.jsx'
 import { useAssetEditor } from '../../hooks/useAssetEditor.js'
 import { useI18n } from '../../i18n.jsx'
 
-// Loads the Gemini/OpenAI request code only when the Assets view is shown.
+// Loads the OpenAI request code only when the Assets view is shown.
 const AssetAIPanel = lazy(() => import('./AssetAIPanel.jsx').then(m => ({ default: m.AssetAIPanel })))
 import { exportAsset, exportAllAssets } from '../../core/exportAsset.js'
 

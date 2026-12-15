@@ -1,8 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// In dev we proxy AI calls through Vite to avoid browser CORS issues.
-// The auth headers (x-goog-api-key / Authorization) are forwarded as-is.
 export default defineConfig({
   plugins: [react()],
   // Pre-bundle deps that are only reached through lazy chunks, so Vite's dev
@@ -27,32 +25,5 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 3000,
     allowedHosts: 'all',
-    proxy: {
-      '/gemini': {
-        target: 'https://generativelanguage.googleapis.com',
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/gemini/, ''),
-      },
-      '/openai': {
-        target: 'https://api.openai.com',
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/openai/, ''),
-      },
-      '/fal': {
-        target: 'https://fal.run',
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/fal/, ''),
-      },
-      '/cloudflare': {
-        target: 'https://api.cloudflare.com',
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/cloudflare/, ''),
-      },
-      '/recraft': {
-        target: 'https://external.api.recraft.com',
-        changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/recraft/, ''),
-      },
-    },
   },
 })

@@ -20,13 +20,13 @@ const ASSET_PRESETS = [
 
 export function AssetAIPanel({ pxW, pxH, onGenerated }) {
   const [prompt, setPrompt] = useState('')
-  const { model, setModel, loading, error, run, models } = useAIModel()
+  const { cancel, loading, error, run } = useAIModel()
   const [quality, setQuality] = useState(() => localStorage.getItem(STORAGE_KEYS.AI_IMAGE_QUALITY) || 'low')
 
   const handleQualityChange = (v) => { setQuality(v); localStorage.setItem(STORAGE_KEYS.AI_IMAGE_QUALITY, v) }
 
   const handleGenerate = async () => {
-    const pixels = await run(() => generateAssetWithAI({ prompt, model, quality, pxW, pxH }))
+    const pixels = await run(signal => generateAssetWithAI({ prompt, signal, quality, pxW, pxH }))
     if (pixels) onGenerated(pixels)
   }
 
@@ -57,12 +57,8 @@ export function AssetAIPanel({ pxW, pxH, onGenerated }) {
         ))}
       </div>
 
-      <div className="sidebar-inline-label">
-        <span className="brush-label">Model</span>
-      </div>
-      <select className="ai-model" value={model} onChange={e => setModel(e.target.value)} disabled={loading}>
-        {models.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
+
+      {loading && <button type="button" className="filter-chip" onClick={cancel}>Cancel</button>}
 
       <div className="sidebar-inline-label" style={{ marginTop: 6 }}>
         <span className="brush-label">Quality</span>

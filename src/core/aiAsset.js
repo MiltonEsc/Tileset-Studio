@@ -1,11 +1,8 @@
-// AI scenery-prop generation via the Gemini API.
+// AI scenery-prop generation via the OpenAI API.
 // Props are generated on a solid chroma background, then keyed out locally.
 
-import { AI_MODELS, generateImage } from './aiTile.js'
+import { generateImage } from './aiTile.js'
 
-export { AI_MODELS }
-
-const DEFAULT_ASSET_MODEL = 'gpt-image-2'
 const DEFAULT_QUALITY = 'low'
 
 const STYLE_BASE = `
@@ -203,7 +200,7 @@ function postprocessAssetCanvas(srcCanvas, pxW, pxH) {
 
 export async function generateAssetWithAI({
   prompt,
-  model = DEFAULT_ASSET_MODEL,
+  signal,
   quality = DEFAULT_QUALITY,
   pxW,
   pxH,
@@ -214,7 +211,7 @@ export async function generateAssetWithAI({
   const subject = prompt.trim()
   const generated = await generateImage({
     prompt: STYLE_BASE + BG_SOLID + subject,
-    model,
+    signal,
     quality,
     outputFormat: 'png',
   })

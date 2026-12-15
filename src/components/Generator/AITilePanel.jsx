@@ -14,12 +14,12 @@ export function AITilePanel({ tileSize, paletteHint, onGenerated }) {
   const [prompt, setPrompt] = useState('')
   const [dither, setDither] = useState(DITHER_OPTIONS[0].value)
   const [preview, setPreview] = useState(null)
-  const { model, setModel, loading, error, run, models } = useAIModel()
+  const { cancel, loading, error, run } = useAIModel()
 
   const handleGenerate = async () => {
-    const result = await run(() => generateBaseTileWithAI({
+    const result = await run(signal => generateBaseTileWithAI({
       prompt,
-      model,
+      signal,
       tileSize,
       role: 'center',
       paletteHint,
@@ -60,12 +60,8 @@ export function AITilePanel({ tileSize, paletteHint, onGenerated }) {
         ))}
       </div>
 
-      <div className="sidebar-inline-label">
-        <span className="brush-label">Style</span>
-      </div>
-      <select className="ai-model" value={model} onChange={e => setModel(e.target.value)} disabled={loading}>
-        {models.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
+
+      {loading && <button type="button" className="filter-chip" onClick={cancel}>Cancel</button>}
 
       <div className="sidebar-inline-label">
         <span className="brush-label">Dithering</span>

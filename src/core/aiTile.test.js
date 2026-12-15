@@ -14,83 +14,6 @@ if (!globalThis.ImageData) {
 const aiTile = await import('./aiTile.js')
 const procedural = await import('./proceduralGen.js')
 
-test('buildImageRequestBody uses Gemini image generation defaults', () => {
-  const prompt = aiTile.buildTilePrompt({
-    subject: 'mossy stone floor',
-    role: 'center',
-    tileSize: 16,
-    paletteHint: {
-      primary: '#445533',
-      secondary: '#667744',
-      border: '#223311',
-      highlight: '#99aa66',
-      shadow: '#112211',
-    },
-  })
-  const body = aiTile.buildImageRequestBody('gemini-2.5-flash-image', prompt)
-
-  assert.equal(body.meta.model, 'gemini-2.5-flash-image')
-  assert.equal(body.meta.quality, 'low')
-  assert.equal(body.meta.outputFormat, 'png')
-  assert.deepEqual(body.generationConfig.responseModalities, ['IMAGE'])
-  assert.equal(body.generationConfig.imageConfig.aspectRatio, '1:1')
-  assert.equal(body.generationConfig.responseFormat, undefined)
-  assert.match(body.contents[0].parts[0].text, /Center material subject: mossy stone floor/)
-  assert.match(body.contents[0].parts[0].text, /readable when downscaled to 16px/)
-})
-
-test('providerForModel maps each model to its API provider', () => {
-  assert.equal(aiTile.providerForModel('gpt-image-2'), 'openai')
-  assert.equal(aiTile.providerForModel('gemini-2.5-flash-image'), 'gemini')
-  assert.equal(aiTile.providerForModel('gpt-image-1'), 'openai')
-  assert.equal(aiTile.providerForModel('fal-ai/flux/schnell'), 'fal')
-  assert.equal(aiTile.providerForModel('fal-ai/flux/dev'), 'fal')
-  assert.equal(aiTile.providerForModel('unknown-model'), 'gemini')
-})
-
-test('GPT Image 2 defaults to the low-cost square request', () => {
-  const body = aiTile.buildOpenAIRequestBody('gpt-image-2', 'seamless mossy stone')
-
-  assert.deepEqual(body, {
-    model: 'gpt-image-2',
-    prompt: 'seamless mossy stone',
-    n: 1,
-    size: '1024x1024',
-    quality: 'low',
-  })
-})
-
-test('diffusion caption prompts ask for flat 2D pixel-art terrain with tileability anchors', () => {
-  for (const provider of ['fal', 'cloudflare', 'recraft']) {
-    const center = aiTile.buildTilePrompt({
-      subject: 'lava rock', role: 'center', tileSize: 32, provider,
-      paletteHint: { primary: '#aa3311', secondary: '#882200', border: '#441100', highlight: '#ff7733', shadow: '#220800' },
-    })
-    // Lead with the 2D pixel-art / flat-shading framing (SDXL otherwise returns
-    // photoreal 3D rock that turns to mush when downscaled).
-    assert.match(center, /2D pixel art terrain tile/)
-    assert.match(center, /lava rock/)
-    assert.match(center, /Flat shading/)
-    assert.match(center, /Color mood:/)
-    // Tileability anchors keep the model from drawing a single centered sprite.
-    assert.match(center, /fills the whole square evenly/)
-    assert.match(center, /continues past all four edges/)
-    // Diffusion models invert negations — no instruction-style "No ..." / "Avoid ...".
-    assert.doesNotMatch(center, /\bAvoid\b|\bNo objects\b/)
-  }
-
-  const edge = aiTile.buildTilePrompt({
-    subject: 'powder snow', role: 'edge', provider: 'fal', contextPrompt: 'dark cave rock',
-  })
-  assert.match(edge, /powder snow, as a terrain border/)
-  assert.match(edge, /matches dark cave rock/)
-
-  // Other providers keep the instruction-style prompt untouched.
-  const gemini = aiTile.buildTilePrompt({ subject: 'lava rock', role: 'center', provider: 'gemini' })
-  assert.match(gemini, /Avoid drawing an outer border/)
-  assert.match(gemini, /Pixel art video-game terrain material/)
-})
-
 test('processImageToTile runs an imported image through the tile pipeline', () => {
   const w = 24, h = 24
   const raw = new Uint8ClampedArray(w * h * 4)
@@ -137,10 +60,10 @@ test('vignetteScore tells uniform textures from centered blobs; crop adapts', ()
   }
   assert.ok(aiTile.vignetteScore(blob, size, size) > 48)
   // Blob → tighter crop than a uniform texture (same tile size).
-  assert.ok(aiTile.pickFalCropFraction(blob, size, size, 16) < aiTile.pickFalCropFraction(uniform, size, size, 16))
+  assert.ok(aiTile.pickCropFraction(blob, size, size, 16) < aiTile.pickCropFraction(uniform, size, size, 16))
   // Crop adapts to tile size: smaller tiles crop tighter so detail stays legible.
-  assert.ok(aiTile.pickFalCropFraction(uniform, size, size, 16) < aiTile.pickFalCropFraction(uniform, size, size, 64))
-  assert.ok(aiTile.pickFalCropFraction(uniform, size, size, 8) < aiTile.pickFalCropFraction(uniform, size, size, 32))
+  assert.ok(aiTile.pickCropFraction(uniform, size, size, 16) < aiTile.pickCropFraction(uniform, size, size, 64))
+  assert.ok(aiTile.pickCropFraction(uniform, size, size, 8) < aiTile.pickCropFraction(uniform, size, size, 32))
 })
 
 test('postprocessTilePixels keeps a larger color budget for bigger tiles', () => {
@@ -174,22 +97,6 @@ test('cropCenterRgba keeps the central region', () => {
   const same = aiTile.cropCenterRgba(data, w, h, 1)
   assert.equal(same.data, data)
   assert.equal(same.width, w)
-})
-
-test('buildFalRequestBody requests inline sync_mode square images', () => {
-  const png = aiTile.buildFalRequestBody('fal-ai/flux/schnell', 'lava rock', { outputFormat: 'png' })
-  assert.equal(png.prompt, 'lava rock')
-  assert.equal(png.image_size, 'square_hd')
-  assert.equal(png.num_images, 1)
-  assert.equal(png.sync_mode, true)            // returns a data-URI, not a CDN url
-  assert.equal(png.output_format, 'png')
-  assert.equal(png.num_inference_steps, undefined) // schnell keeps its own default
-
-  // Any non-png outputFormat falls back to jpeg.
-  const jpg = aiTile.buildFalRequestBody('fal-ai/flux/dev', 'lava rock', { outputFormat: 'webp' })
-  assert.equal(jpg.output_format, 'jpeg')
-  // Default (no opts) is png per DEFAULT_OUTPUT_FORMAT.
-  assert.equal(aiTile.buildFalRequestBody('fal-ai/flux/schnell', 'x').output_format, 'png')
 })
 
 test('edge prompt includes role-specific border guidance', () => {

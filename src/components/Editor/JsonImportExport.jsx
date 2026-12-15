@@ -123,8 +123,7 @@ Ensure the tile is visually interesting, repeats seamlessly (the top edge matche
 The dimensions must be exactly ${tileSize}x${tileSize}.
 Do not output anything else but the raw JSON.`
 
-      // "gemini-3.5-flash" matches the AI suggestion for general fast tasks
-      const text = await generateText({ prompt: aiPrompt, system: systemPrompt, model: 'gemini-3.5-flash' })
+      const text = await generateText({ prompt: aiPrompt, system: systemPrompt })
       const cleanText = text.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim()
       
       const res = validateTileJson(cleanText)
@@ -355,7 +354,7 @@ Do not output anything else but the raw JSON.`
               <Icon name="spark" size={16} /> AI JSON Tile
             </h2>
             <p style={{ margin: '0 0 16px 0', fontSize: 13, color: 'var(--ink-dim)' }}>
-              Describe a seamless tile (e.g. "lava rocks", "water"). Gemini will generate the JSON directly.
+              Describe a seamless tile (e.g. "lava rocks", "water"). GPT will generate the JSON directly.
             </p>
             
             <textarea 

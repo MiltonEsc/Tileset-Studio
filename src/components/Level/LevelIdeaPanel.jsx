@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Btn } from '../ui/Btn.jsx'
 import { GridThumb } from './GridThumb.jsx'
 import { useAIModel } from '../../hooks/useAIModel.js'
-import { generateText, TEXT_MODELS } from '../../core/aiText.js'
+import { generateText } from '../../core/aiText.js'
 import { buildIdeaSystemPrompt, buildIdeaUserPrompt, parseIdeas } from '../../core/levelIdeas.js'
 import { GENERATORS } from '../../core/levelGenerator.js'
-import { STORAGE_KEYS } from '../../constants/storageKeys.js'
+
 
 // AI assistant: describe a theme → the model proposes level concepts as cards.
 // Each card carries a generator + params, so clicking it generates the level
@@ -13,14 +13,14 @@ import { STORAGE_KEYS } from '../../constants/storageKeys.js'
 export function LevelIdeaPanel({ level }) {
   const [theme, setTheme] = useState('')
   const [ideas, setIdeas] = useState(null)
-  const { model, setModel, loading, error, run, models } = useAIModel(TEXT_MODELS, STORAGE_KEYS.AI_TEXT_MODEL)
+  const { cancel, loading, error, run } = useAIModel()
 
   const suggest = async () => {
-    const result = await run(async () => {
+    const result = await run(async signal => {
       const raw = await generateText({
         prompt: buildIdeaUserPrompt(theme),
         system: buildIdeaSystemPrompt(),
-        model,
+        signal,
       })
       // Pre-render each idea's preview grid once (with the current dimensions)
       // so cards don't regenerate on every render and survive a later resize.
@@ -49,9 +49,7 @@ export function LevelIdeaPanel({ level }) {
         onChange={e => setTheme(e.target.value)}
         disabled={loading}
       />
-      <select className="text-input" value={model} onChange={e => setModel(e.target.value)} disabled={loading}>
-        {models.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
+      {loading && <button type="button" className="filter-chip" onClick={cancel}>Cancel</button>}
       <Btn size="sm" variant="primary" icon="spark" full onClick={suggest} disabled={loading}>
         {loading ? 'Thinking…' : 'Suggest ideas'}
       </Btn>

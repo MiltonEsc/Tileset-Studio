@@ -1,11 +1,4 @@
-// AI base-tile generation. Supports two providers, picked per model:
-//   - Gemini (Google Generative Language API)
-//   - OpenAI (Images API, gpt-image family)
-// In dev, requests go through Vite proxies (/gemini, /openai) to avoid CORS.
-// API keys are read ONLY from .env.local (never from the UI). See resolveApiKey.
-//
-// This module is only reached through the lazy AI panels, so image-q rides in
-// the lazy AI chunk (not the initial bundle).
+import {requestArt} from './openAI.js'
 import { utils as iqUtils, buildPaletteSync, applyPaletteSync } from 'image-q'
 import { downscaleRgba } from './imageResize.js'
 
@@ -17,56 +10,8 @@ export const DITHER_OPTIONS = [
 ]
 const DEFAULT_DITHER = 'nearest'
 const QUANT_FORMULA = 'euclidean-bt709'
-// Exported so the text-generation path (aiText.js) reuses the same dev proxies.
-const IS_DEV = import.meta.env?.DEV === true
-export const GEMINI_BASE = IS_DEV ? '/gemini/v1beta' : 'https://generativelanguage.googleapis.com/v1beta'
-export const OPENAI_BASE = IS_DEV ? '/openai/v1' : 'https://api.openai.com/v1'
-// fal.ai (FLUX). Synchronous endpoint: POST /<model> returns the image inline
-// (a data-URI) when sync_mode is set, so no polling / CDN-CORS handling needed.
-export const FAL_BASE = IS_DEV ? '/fal' : 'https://fal.run'
-// Cloudflare Workers AI (Stable Diffusion XL). POST /accounts/<id>/ai/run/<model>
-// returns the PNG as RAW BINARY (not base64/JSON) — handled via blob + object-URL.
-export const CLOUDFLARE_BASE = IS_DEV ? '/cloudflare/client/v4' : 'https://api.cloudflare.com/client/v4'
-// Recraft V3. OpenAI-compatible images endpoint; request b64_json to skip the CDN.
-export const RECRAFT_BASE = IS_DEV ? '/recraft' : 'https://external.api.recraft.com'
-const DEFAULT_IMAGE_MODEL = 'gpt-image-2'
-const FALLBACK_IMAGE_MODEL = 'gemini-2.5-flash-image'
-const DEFAULT_QUALITY = 'low'
-const DEFAULT_OUTPUT_FORMAT = 'png'
-const MAX_TILE_COLORS = 10
 
-export const AI_MODELS = [
-  { id: 'gpt-image-2',            label: 'GPT Image 2 · Low (recommended)', provider: 'openai' },
-  { id: 'gpt-image-1-mini',       label: 'GPT Image 1 Mini · cheapest',     provider: 'openai' },
-  { id: 'gemini-2.5-flash-image', label: 'Gemini 2.5 Flash Image', provider: 'gemini' },
-  { id: 'gemini-3-pro-image',     label: 'Gemini 3 Pro Image',     provider: 'gemini' },
-  { id: 'gpt-image-1',            label: 'GPT Image 1',            provider: 'openai' },
-  { id: 'fal-ai/flux/schnell',    label: 'FLUX.1 schnell (fal)',   provider: 'fal' },
-  { id: 'fal-ai/flux/dev',        label: 'FLUX.1 dev (fal)',       provider: 'fal' },
-  { id: '@cf/stabilityai/stable-diffusion-xl-base-1.0', label: 'Stable Diffusion XL (Cloudflare)', provider: 'cloudflare' },
-  { id: 'recraftv3',              label: 'Recraft V3',             provider: 'recraft' },
-]
-
-// Diffusion models share FLUX's prompt biases (negations backfire, "pixel art"
-// makes them draw centered sprites) and centered/vignetted compositions, so
-// they reuse the fal caption-style prompt + the adaptive center-crop.
-const CAPTION_PROVIDERS = new Set(['fal', 'cloudflare', 'recraft'])
-
-export function providerForModel(model) {
-  return AI_MODELS.find(m => m.id === model)?.provider || 'gemini'
-}
-
-// Keys live only in .env.local (git-ignored). VITE_* vars are still embedded in
-// the client bundle at build time, so this is "not shown in the UI", not secret.
-export function resolveApiKey(provider) {
-  const env = import.meta.env || {}
-  if (provider === 'openai') return env.VITE_OPENAI_API_KEY || ''
-  if (provider === 'fal') return env.VITE_FAL_API_KEY || ''
-  // Cloudflare also needs an account id; that's read separately in runCloudflareAttempt.
-  if (provider === 'cloudflare') return env.VITE_CLOUDFLARE_API_TOKEN || ''
-  if (provider === 'recraft') return env.VITE_RECRAFT_API_KEY || ''
-  return env.VITE_GEMINI_API_KEY || ''
-}
+const MAX_TILE_COLORS=10
 
 export function buildTilePrompt({
   subject,
@@ -74,7 +19,7 @@ export function buildTilePrompt({
   tileSize = 16,
   paletteHint = null,
   contextPrompt = '',
-  provider = 'gemini',
+
 }) {
   const cleanedSubject = (subject || '').trim()
   const palette = paletteHint
@@ -86,30 +31,6 @@ export function buildTilePrompt({
         paletteHint.shadow,
       ].filter(Boolean).join(', ')
     : ''
-
-  // Diffusion models (FLUX/SDXL/Recraft) ignore instruction-style prompts and
-  // invert negations (mentioning "border", even to forbid it, draws one). An
-  // earlier version asked for a realistic MATERIAL texture, but SDXL took that
-  // literally and returned photoreal 3D rock with relief + cast shadows that
-  // turns to mush when downscaled. So we now ask straight for FLAT 2D pixel-art
-  // top-down terrain (fantasy RPG game art) — what we actually want — while
-  // keeping strong "uniform / fills the whole square / repeats past every edge"
-  // anchors so the model doesn't draw a single centered sprite (which breaks
-  // autotiling). The app's downscale + quantize still cleans it into tiles.
-  if (CAPTION_PROVIDERS.has(provider)) {
-    const material = role === 'edge'
-      ? `${cleanedSubject}, as a terrain border${contextPrompt ? ` that visually matches ${contextPrompt.trim()}` : ''}`
-      : cleanedSubject
-    return [
-      `2D pixel art terrain tile, top-down view, fantasy RPG game art: ${material}.`,
-      'A seamless tileable ground texture that fills the whole square evenly —',
-      'the same flat surface detail repeats across the entire image',
-      'and continues past all four edges.',
-      'Flat shading, flat even lighting, simple bold shapes, hard edges,',
-      `a limited color palette, crisp pixel-art look readable as a ${tileSize} px game tile.`,
-      palette ? `Color mood: ${palette}.` : '',
-    ].filter(Boolean).join(' ')
-  }
 
   const shared = [
     'Pixel art video-game terrain material.',
@@ -139,162 +60,6 @@ export function buildTilePrompt({
   ].join(' ')
 }
 
-// Gemini image request body. Note: the field is `imageConfig` (NOT
-// `responseFormat`, which the API rejects with "Unknown name responseFormat"),
-// and `responseModalities` requires the v1beta endpoint.
-export function buildImageRequestBody(model, prompt, {
-  quality = DEFAULT_QUALITY,
-  outputFormat = DEFAULT_OUTPUT_FORMAT,
-} = {}) {
-  return {
-    contents: [{
-      parts: [{ text: prompt }],
-    }],
-    generationConfig: {
-      responseModalities: ['IMAGE'],
-      imageConfig: {
-        aspectRatio: '1:1',
-      },
-    },
-    meta: {
-      model,
-      quality,
-      outputFormat,
-    },
-  }
-}
-
-async function requestGeminiImage(apiKey, body) {
-  const model = body?.meta?.model || DEFAULT_IMAGE_MODEL
-  const { meta, ...requestBody } = body
-  return fetch(`${GEMINI_BASE}/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-    },
-    body: JSON.stringify(requestBody),
-  })
-}
-
-function openAISize(quality) {
-  // gpt-image models only accept fixed sizes; 1:1 square for tiles/props.
-  return '1024x1024'
-}
-
-export function buildOpenAIRequestBody(model, prompt, { quality = DEFAULT_QUALITY } = {}) {
-  return {
-    model,
-    prompt,
-    n: 1,
-    size: openAISize(quality),
-    quality,
-  }
-}
-
-async function requestOpenAIImage(apiKey, model, prompt, { quality = DEFAULT_QUALITY } = {}) {
-  return fetch(`${OPENAI_BASE}/images/generations`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(buildOpenAIRequestBody(model, prompt, { quality })),
-  })
-}
-
-// fal.ai (FLUX) request body. `sync_mode: true` makes fal.run return the image
-// inline as a data-URI instead of uploading it to a CDN, so we never deal with
-// polling or cross-origin canvas tainting. schnell uses 4 steps by default; we
-// don't pin num_inference_steps so each FLUX variant keeps its own default.
-export function buildFalRequestBody(model, prompt, { outputFormat = DEFAULT_OUTPUT_FORMAT } = {}) {
-  return {
-    prompt,
-    image_size: 'square_hd', // 1024×1024, matches the OpenAI square path
-    num_images: 1,
-    sync_mode: true,
-    enable_safety_checker: true,
-    output_format: outputFormat === 'png' ? 'png' : 'jpeg',
-  }
-}
-
-async function requestFalImage(apiKey, model, prompt, { outputFormat = DEFAULT_OUTPUT_FORMAT } = {}) {
-  return fetch(`${FAL_BASE}/${model}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Key ${apiKey}`,
-    },
-    body: JSON.stringify(buildFalRequestBody(model, prompt, { outputFormat })),
-  })
-}
-
-// Cloudflare Workers AI (SDXL) request body. The model takes width/height and
-// num_steps; SDXL base caps steps at 20. Square 1024 matches the OpenAI path.
-export function buildCloudflareRequestBody(model, prompt) {
-  return {
-    prompt,
-    width: 1024,
-    height: 1024,
-    num_steps: 20,
-  }
-}
-
-async function requestCloudflareImage(apiKey, accountId, model, prompt) {
-  return fetch(`${CLOUDFLARE_BASE}/accounts/${accountId}/ai/run/${model}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(buildCloudflareRequestBody(model, prompt)),
-  })
-}
-
-// Recraft V3 request body. OpenAI-compatible images endpoint; b64_json skips the
-// CDN url (no cross-origin canvas tainting). realistic_image suits material tiles.
-export function buildRecraftRequestBody(model, prompt) {
-  return {
-    model,
-    prompt,
-    n: 1,
-    size: '1024x1024',
-    style: 'realistic_image',
-    response_format: 'b64_json',
-  }
-}
-
-async function requestRecraftImage(apiKey, model, prompt) {
-  return fetch(`${RECRAFT_BASE}/v1/images/generations`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(buildRecraftRequestBody(model, prompt)),
-  })
-}
-
-const PROVIDER_LABEL = { openai: 'OpenAI', fal: 'fal', gemini: 'Gemini', cloudflare: 'Cloudflare', recraft: 'Recraft' }
-
-async function readError(res, provider) {
-  let msg = `${PROVIDER_LABEL[provider] || 'Gemini'} request failed (HTTP ${res.status}).`
-  try {
-    const err = await res.json()
-    // Gemini/OpenAI use { error: { message } }; fal uses { detail } (string or
-    // an array of validation issues) or { message }.
-    if (err?.error?.message) msg = err.error.message
-    else if (typeof err?.detail === 'string') msg = err.detail
-    else if (Array.isArray(err?.detail) && err.detail[0]?.msg) msg = err.detail[0].msg
-    // Cloudflare wraps errors as { errors: [{ message }] }.
-    else if (Array.isArray(err?.errors) && err.errors[0]?.message) msg = err.errors[0].message
-    else if (err?.message) msg = err.message
-  } catch {
-    // Ignore parse error.
-  }
-  return msg
-}
-
 function decodeGeneratedImage(src, crossOrigin) {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -314,7 +79,7 @@ function decodeGeneratedImage(src, crossOrigin) {
           height: c.height,
         })
       } catch {
-        reject(new Error('Could not read the Gemini image response. Check browser CORS or model access.'))
+        reject(new Error('Could not read the OpenAI image response. Check browser CORS or model access.'))
       }
     }
     img.onerror = () => reject(new Error('Failed to load the generated image.'))
@@ -322,192 +87,21 @@ function decodeGeneratedImage(src, crossOrigin) {
   })
 }
 
-function findGeminiInlineImage(json) {
-  const candidates = json?.candidates || []
-  for (const candidate of candidates) {
-    const parts = candidate?.content?.parts || candidate?.parts || []
-    for (const part of parts) {
-      const inline = part.inlineData || part.inline_data
-      if (inline?.data) return inline
-    }
-  }
-
-  const parts = json?.content?.parts || json?.parts || []
-  for (const part of parts) {
-    const inline = part.inlineData || part.inline_data
-    if (inline?.data) return inline
-  }
-
-  return null
+export async function generateImage({prompt,quality='low',image,signal}){
+  const result=await requestArt({kind:image?'edit':'image',prompt,quality,image},signal)
+  if(!result.image?.startsWith('iVBOR'))throw Error('Invalid OpenAI image')
+  const decoded=await decodeGeneratedImage('data:image/png;base64,'+result.image,false)
+  return {...decoded,meta:{provider:'openai',model:result.model,quality,size:'1024x1024'}}
 }
 
-async function runGeminiAttempt(apiKey, model, prompt, { quality, outputFormat }) {
-  const body = buildImageRequestBody(model, prompt, { quality, outputFormat })
-  const attemptBody = { ...body, meta: { ...body.meta, model } }
-  const res = await requestGeminiImage(apiKey, attemptBody)
-  if (!res.ok) throw new Error(await readError(res, 'gemini'))
-
-  const json = await res.json()
-  const inline = findGeminiInlineImage(json)
-  if (!inline) throw new Error('No image returned by the Gemini API.')
-
-  const mimeType = inline.mimeType || inline.mime_type || 'image/png'
-  const decoded = await decodeGeneratedImage(`data:${mimeType};base64,${inline.data}`, false)
-  return { decoded, mimeType }
-}
-
-async function runOpenAIAttempt(apiKey, model, prompt, { quality }) {
-  const res = await requestOpenAIImage(apiKey, model, prompt, { quality })
-  if (!res.ok) throw new Error(await readError(res, 'openai'))
-
-  const json = await res.json()
-  const b64 = json?.data?.[0]?.b64_json
-  if (!b64) throw new Error('No image returned by the OpenAI API.')
-
-  const mimeType = 'image/png'
-  const decoded = await decodeGeneratedImage(`data:${mimeType};base64,${b64}`, false)
-  return { decoded, mimeType }
-}
-
-async function runFalAttempt(apiKey, model, prompt, { outputFormat }) {
-  const res = await requestFalImage(apiKey, model, prompt, { outputFormat })
-  if (!res.ok) throw new Error(await readError(res, 'fal'))
-
-  const json = await res.json()
-  const img = json?.images?.[0]
-  const url = img?.url
-  if (!url) throw new Error('No image returned by the fal API.')
-
-  const mimeType = img.content_type || 'image/png'
-  // With sync_mode the url is a data-URI (no CORS); a CDN url needs crossOrigin.
-  const decoded = await decodeGeneratedImage(url, !url.startsWith('data:'))
-  return { decoded, mimeType }
-}
-
-async function runCloudflareAttempt(apiKey, model, prompt) {
-  const accountId = (import.meta.env || {}).VITE_CLOUDFLARE_ACCOUNT_ID || ''
-  if (!accountId) throw new Error('Missing VITE_CLOUDFLARE_ACCOUNT_ID in .env.local for the selected model.')
-  const res = await requestCloudflareImage(apiKey, accountId, model, prompt)
-  if (!res.ok) throw new Error(await readError(res, 'cloudflare'))
-
-  // Workers AI returns the PNG as raw binary, not base64/JSON. Decode it from an
-  // object-URL and revoke it once the image has loaded.
-  const blob = await res.blob()
-  const url = URL.createObjectURL(blob)
-  try {
-    const decoded = await decodeGeneratedImage(url, false)
-    return { decoded, mimeType: 'image/png' }
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
-async function runRecraftAttempt(apiKey, model, prompt) {
-  const res = await requestRecraftImage(apiKey, model, prompt)
-  if (!res.ok) throw new Error(await readError(res, 'recraft'))
-
-  const json = await res.json()
-  const b64 = json?.data?.[0]?.b64_json
-  if (!b64) throw new Error('No image returned by the Recraft API.')
-
-  const mimeType = 'image/png'
-  const decoded = await decodeGeneratedImage(`data:${mimeType};base64,${b64}`, false)
-  return { decoded, mimeType }
-}
-
-// Generic image generation. Picks the provider from the model id and resolves
-// the API key from .env.local (VITE_GEMINI_API_KEY / VITE_OPENAI_API_KEY).
-export async function generateImage({
-  prompt,
-  model = DEFAULT_IMAGE_MODEL,
-  quality = DEFAULT_QUALITY,
-  outputFormat = DEFAULT_OUTPUT_FORMAT,
-}) {
-  const provider = providerForModel(model)
-  const apiKey = resolveApiKey(provider)
-  if (!apiKey) {
-    const envVar = {
-      openai: 'VITE_OPENAI_API_KEY',
-      fal: 'VITE_FAL_API_KEY',
-      cloudflare: 'VITE_CLOUDFLARE_API_TOKEN',
-      recraft: 'VITE_RECRAFT_API_KEY',
-    }[provider] || 'VITE_GEMINI_API_KEY'
-    throw new Error(`Missing ${envVar} in .env.local for the selected model.`)
-  }
-
-  // Gemini gets a same-provider fallback model; OpenAI/fal do not.
-  const attempts = provider === 'gemini' && model === DEFAULT_IMAGE_MODEL && FALLBACK_IMAGE_MODEL !== model
-    ? [model, FALLBACK_IMAGE_MODEL]
-    : [model]
-  let lastError = null
-
-  for (const attemptModel of attempts) {
-    try {
-      const { decoded, mimeType } =
-        provider === 'openai' ? await runOpenAIAttempt(apiKey, attemptModel, prompt, { quality })
-        : provider === 'fal'  ? await runFalAttempt(apiKey, attemptModel, prompt, { outputFormat })
-        : provider === 'cloudflare' ? await runCloudflareAttempt(apiKey, attemptModel, prompt)
-        : provider === 'recraft' ? await runRecraftAttempt(apiKey, attemptModel, prompt)
-        : await runGeminiAttempt(apiKey, attemptModel, prompt, { quality, outputFormat })
-      return {
-        ...decoded,
-        meta: {
-          provider,
-          model: attemptModel,
-          requestedModel: model,
-          fallbackFrom: attemptModel !== model ? model : null,
-          quality,
-          outputFormat,
-          mimeType,
-        },
-      }
-    } catch (e) {
-      lastError = e
-    }
-  }
-
-  throw lastError || new Error('Image generation failed.')
-}
-
-// Image-to-image coloring for structured sheets. The source PNG carries the
-// exact tile geometry; GPT Image is asked to repaint it without moving cells.
-// Kept in the shared dispatcher so API-key resolution, dev proxying and image
-// decoding stay identical to the text-to-image path.
-export async function editImageWithAI({
-  imageBlob,
-  prompt,
-  model = 'gpt-image-2',
-  quality = 'low',
-  size = '1024x1024',
-}) {
-  if (!imageBlob) throw new Error('Missing source tileset image.')
-  if (!prompt?.trim()) throw new Error('Describe how GPT should color the tiles.')
-  const apiKey = resolveApiKey('openai')
-  if (!apiKey) throw new Error('Missing VITE_OPENAI_API_KEY in .env.local for GPT Image.')
-
-  const body = new FormData()
-  body.append('model', model)
-  body.append('prompt', prompt.trim())
-  body.append('image', imageBlob, 'tileset-base.png')
-  body.append('n', '1')
-  body.append('size', size)
-  body.append('quality', quality)
-  body.append('output_format', 'png')
-
-  const res = await fetch(`${OPENAI_BASE}/images/edits`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}` },
-    body,
+export async function editImageWithAI({imageBlob,prompt,signal}){
+  const image=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(reader.result.split(',')[1])
+    reader.onerror=()=>reject(reader.error)
+    reader.readAsDataURL(imageBlob)
   })
-  if (!res.ok) throw new Error(await readError(res, 'openai'))
-  const json = await res.json()
-  const b64 = json?.data?.[0]?.b64_json
-  if (!b64) throw new Error('No edited image returned by the OpenAI API.')
-  const decoded = await decodeGeneratedImage(`data:image/png;base64,${b64}`, false)
-  return {
-    ...decoded,
-    meta: { provider: 'openai', model, quality, size, operation: 'edit' },
-  }
+  return generateImage({prompt,image,signal})
 }
 
 const clampByte = (v) => Math.max(0, Math.min(255, Math.round(v)))
@@ -758,17 +352,14 @@ export function vignetteScore(data, width, height) {
 
 // Crop fraction for a diffusion image: tighter for small tiles (more legible
 // detail) and tighter still when it reads as a centered blob. Exported for tests.
-export function pickFalCropFraction(data, width, height, tileSize = 16) {
+export function pickCropFraction(data, width, height, tileSize = 16) {
   const base = TILE_CROP_BASE[tileSize] ?? DEFAULT_CROP
   return vignetteScore(data, width, height) > VIGNETTE_THRESHOLD ? base * BLOB_CROP_MULT : base
 }
 
 export async function generateBaseTileWithAI({
   prompt,
-  model = DEFAULT_IMAGE_MODEL,
-  tileSize,
-  quality = DEFAULT_QUALITY,
-  outputFormat = DEFAULT_OUTPUT_FORMAT,
+  signal, tileSize,
   role = 'center',
   paletteHint = null,
   contextPrompt = '',
@@ -776,17 +367,9 @@ export async function generateBaseTileWithAI({
 }) {
   if (!prompt || !prompt.trim()) throw new Error('Enter a prompt describing the tile.')
 
-  const provider = providerForModel(model)
-  const finalPrompt = buildTilePrompt({ subject: prompt, role, tileSize, paletteHint, contextPrompt, provider })
-  const decoded = await generateImage({ prompt: finalPrompt, model, quality, outputFormat })
-  // Props keep the full frame (a centered subject is the point there); this
-  // crop only runs on the tile path, for diffusion providers (fal/Cloudflare/
-  // Recraft). The fraction adapts to tile size (tighter for small tiles) and to
-  // centered-blob/vignette compositions.
-  const source = CAPTION_PROVIDERS.has(decoded.meta.provider)
-    ? cropCenterRgba(decoded.data, decoded.width, decoded.height,
-        pickFalCropFraction(decoded.data, decoded.width, decoded.height, tileSize))
-    : decoded
+  const finalPrompt=buildTilePrompt({subject:prompt,role,tileSize,paletteHint,contextPrompt})
+  const decoded=await generateImage({prompt:finalPrompt,signal})
+  const source=decoded
   const processed = postprocessTilePixels(source.data, source.width, source.height, tileSize, { dither })
 
   return {
