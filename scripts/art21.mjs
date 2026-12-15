@@ -43,10 +43,11 @@ try{
     return {counts,ms:performance.now()-start,url:canvas.toDataURL()}
   },size)
   console.log(tag,size,result.counts,result.ms)
-  if(tag==='after'){
+  if(tag==='after'||tag==='phase3'){
+    const phase=tag==='phase3'
     assert.ok(result.counts.every(n=>n===192))
-    const old='data:image/png;base64,'+fs.readFileSync(dir+'art21-before'+size+'.png','base64')
-    const pair=await page.evaluate(async ({old,url,size})=>{
+    const old='data:image/png;base64,'+fs.readFileSync(dir+(phase?'art21-after':'art21-before')+size+'.png','base64')
+    const pair=await page.evaluate(async ({old,url,size,phase})=>{
       const c=document.createElement('canvas'),ctx=c.getContext('2d')
       const scale=Math.max(1,32/size),w=size*20*scale,h=w/2
       c.width=w*2+8;c.height=h+42
@@ -56,13 +57,13 @@ try{
         const img=new Image()
         img.src=src;await img.decode()
         const x=i*(w+8)
-        ctx.fillText((i?'Motor 2.1':'Antes')+'   /   '+size+' px',x+16,26)
+        ctx.fillText((phase?(i?'Fase 3':'Motor 2.1'):(i?'Motor 2.1':'Antes'))+'   /   '+size+' px',x+16,26)
         ctx.drawImage(img,x,42,w,h)
       }
       return c.toDataURL()
-    },{old,url:result.url,size})
-    fs.writeFileSync(dir+'art21-compare'+size+'.png',Buffer.from(pair.split(',')[1],'base64'))
+    },{old,url:result.url,size,phase})
+    fs.writeFileSync(dir+(phase?'phase3-variants':'art21-compare')+size+'.png',Buffer.from(pair.split(',')[1],'base64'))
   }
-  fs.writeFileSync(dir+'art21-'+tag+size+'.png',Buffer.from(result.url.split(',')[1],'base64'))
+  if(tag!=='phase3')fs.writeFileSync(dir+'art21-'+tag+size+'.png',Buffer.from(result.url.split(',')[1],'base64'))
  }
 }finally{await browser.close()}

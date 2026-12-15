@@ -20,11 +20,21 @@ export function structuralAtlas(source,pick){
     }
   }
   if(!sets.size)return source
+  // Even positions are anchors. Odd positions exclude both adjacent
+  // anchors, so consecutive offsets always differ modulo three.
+  function axis(i,seed){
+    const left=pick(i>>1,seed,3)
+    if(!(i&1))return left
+    const right=pick((i>>1)+1,seed,3)
+    return left===right?(left+1+pick(i,seed,2))%3:3-left-right
+  }
   const resolve=(id,x,y)=>{
     const info=sets.get(id)
-    if(!info||pick(x^info.seed,y+731,100)>=info.amount)return id
-    const offset=pick(Math.floor(x/2)^info.seed,y+178,info.count)
-    return info.start+((offset+(x&1)*(info.count/2|0)+2*y)%info.count+info.count)%info.count
+    if(!info)return id
+    const {amount,seed,start,count}=info
+    if(50*((x+y+seed)&1)+pick(x^seed,y+731,50)>=amount)return id
+    const group=(axis(x,seed)+axis(y,seed^731))%3
+    return start+group+(count===6?3*pick(x^seed,y+178,2):0)
   }
   const atlas={...source,tiles:blocks[0],frames:blocks.slice(1),resolve,origins}
   derived.set(source,atlas)

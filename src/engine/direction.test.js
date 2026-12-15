@@ -51,3 +51,15 @@ test('Material controls alter rendered pixels',()=>{
     assert.ok(draw({}).some((b,i)=>!b.equals(changed[i])),JSON.stringify(patch))
   }
 })
+
+test('directed structural variants avoid equal cardinal neighbours at 50 percent and above',()=>{
+  for(const variation of [50,85,100]){
+    const tiles=artTiles('grass',16,42,0,{art:{...art,variation}})
+    const {resolve}=variantAtlas({tiles,tileSize:16})
+    for(const id of [1,17,47])for(let x=0;x<48;x++)for(let y=0;y<24;y++){
+      const slot=resolve(id,x,y)
+      assert.notEqual(slot,resolve(id,x+1,y))
+      assert.notEqual(slot,resolve(id,x,y+1))
+    }
+  }
+})
