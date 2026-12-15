@@ -106,3 +106,56 @@ Misma geometría de 48 × 24 y 32 px por celda. La primera imagen documenta una 
 - node scripts/review.mjs regression y node scripts/review.mjs variants pasaron. Se mantuvieron las referencias visuales históricas de T02. Sin pruebas en Supabase, motores externos ni medición formal de latencia. Las interacciones visuales se probaron con Blob47. Los modos alternativos se comprobaron en el núcleo.
 
 Último ticket verificado T06. Sigue T07, reglas laterales de techo, fondo y pared, aparición, colisiones y salto alcanzable en Pradera.
+
+# Entrega 4 · T07 a T10 verificados
+
+Inicio limpio en 07e155e, rama feature/tileset-studio-v2. Sin fusión, publicación ni cambios de base de datos. El modo clásico sigue disponible. Los perfiles nuevos comparten capas, materiales, objetos, historial y formato de proyecto. La primera capa que contiene tileset.profile proporciona los parámetros de juego y acabado. Los recursos integrados se reconstruyen localmente a partir de sus identificadores studio.v1.
+
+## T07 · Plataformas (a7ae48a)
+
+Probar ahora ejecuta movimiento y colisiones con paso fijo de 1/120 s. La pradera 4242 usa aparición (11, 11), con búsqueda de un suelo válido si se edita el entorno. Las cavidades se distinguen del aire exterior por conectividad desde el perímetro. El fondo y las sombras de pared y techo son exclusivos de la prueba. Mover con WASD o flechas, saltar con espacio, C para entrar en la cueva de prueba, R para volver y Esc para salir. C cambia la aparición de prueba y no representa una ruta transitable desde la superficie.
+
+| Editor previo | Prueba lateral | Cueva |
+|---|---|---|
+| ![Edición](visual/after-level.png) | ![Superficie](visual/profiles-side.png) | ![Cueva](visual/profiles-cave.png) |
+
+[Salto verificado a la plataforma izquierda](visual/profiles-jump.png). Las pruebas comprueban aterrizaje a altura 8, techo y pared de la cueva.
+
+## T08 · Granja (e1d6728)
+
+Movimiento cenital, cultivos, camino, vallas, estanque y objetos editables. Usar Escena para colocar un roble. Solo la base es sólida y la copa puede ocultar al personaje cuando camina detrás. El agua bloquea el paso en vista cenital. La colisión de los objetos integrados usa la base horizontal de la huella, sin recalcular su forma para giros.
+
+| Granja | Prueba tras colocar un roble |
+|---|---|
+| ![Granja](visual/profiles-farm.png) | ![Copa](visual/profiles-canopy.png) |
+
+[PNG con objetos](visual/profiles-rural.png).
+
+## T09 · Pueblo (230bc86)
+
+Pueblo comienza con celdas de 16 px. Tierra permite trazar rutas y Hierba alta admite un trazo continuo que se deshace como una acción. La paleta admite tres propuestas y edición de tonos. La vista previa se puede cancelar. Aplicar paleta conserva los colores efectivos en el proyecto. El zoom retro usa múltiplos enteros. La cuantización conserva el canal alfa.
+
+| Huerto · 16 tonos | Bolsillo · 8 tonos |
+|---|---|
+| ![Huerto](visual/profiles-orchard.png) | ![Bolsillo](visual/profiles-retro.png) |
+
+[Previsualización](visual/profiles-preview.png), [prueba jugable](visual/profiles-village.png) y [atlas de Tiled](visual/profiles-atlas.png). Se decodificó el atlas PNG descargado en Chromium con cero píxeles visibles fuera de la paleta y 1536 píxeles transparentes.
+
+## T10 · Bosque (3bcadaf)
+
+Iluminación se puede activar también en Pradera. Los faroles crean focos y la hora cambia la luz ambiente. El agua usa el intervalo de animación existente. Económico suspende la composición y su temporizador. JSON conserva los ajustes. Los efectos de pantalla son exclusivos del editor y la prueba. Las descargas PNG y de motores mantienen el arte base. Los proyectos anteriores no adquieren iluminación automáticamente.
+
+| [Base](visual/profiles-base.png) | 12 h | 22 h |
+|---|---|---|
+| ![Base](visual/profiles-base.png) | ![Mediodía](visual/profiles-day.png) | ![Noche](visual/profiles-night.png) |
+
+[PNG base](visual/profiles-forest.png) y [bosque en prueba](visual/profiles-forest-play.png). Verificado que apagar la iluminación produce el mismo PNG y no cambia la cuadrícula ni la marca de colisión.
+
+## Reproducción y límites
+
+- npm test pasó 117/117. npm run build y git diff --check correctos.
+- Con npm run dev -- --host 127.0.0.1, ejecutar node scripts/review.mjs profiles. Chromium 151.0.7922.34, 1600 × 960, DPR 1, semilla 4242. Granja se probó a 32 px, Pueblo y Bosque a 16 px. Se comprobó reapertura JSON y exportación PNG. La animación de reflejos se verifica por avance de cuadro y puede variar entre capturas.
+- Pasaron node scripts/review.mjs regression, node scripts/review.mjs variants y node scripts/review.mjs materials. Se conservaron las referencias históricas de las entregas anteriores.
+- Sin pruebas de Supabase ni ejecución dentro de Tiled, Godot o Unity. Las descargas para motores aún no incluyen el atlas independiente de objetos. No se midió rendimiento formal.
+
+Último ticket verificado T10. Siguiente T11, paquete ZIP de nivel con manifiesto, atlas de objetos, animaciones, transformaciones, colisiones y avisos de recursos ausentes.
