@@ -1,4 +1,4 @@
-﻿import test from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
 import { meadowProject } from './meadow.js'
 import { readLevelLayers } from './materialGrid.js'
@@ -40,4 +40,3 @@ test('top-down walk under a crown, stop at trunk and water',()=>{
   assert.ok(p.y<=3 && p.y>2.9)
   assert.ok(!map.fits(4.5,1.75))
 })
-

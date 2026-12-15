@@ -1,5 +1,5 @@
 import { colorTile } from './palette.js'
-﻿import { tilesFromDefinition } from './tilesetDefinition.js'
+import { tilesFromDefinition } from './tilesetDefinition.js'
 import { MATERIAL_KEY, DUAL_KEY, GRAIN_STEP, priority } from './materialRules.js'
 import { ORIGINAL } from './materialGrid.js'
 import { pickVariant } from './tileVariants.js'

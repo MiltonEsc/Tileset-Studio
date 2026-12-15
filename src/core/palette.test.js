@@ -18,7 +18,7 @@ test('quantization preserves alpha, source data and exact palette membership',()
   }
 })
 
-for(const id of ['rural','retro']) test(id+' embeds reproducible terrain and known object references',()=>{
+for(const id of ['rural','retro','forest']) test(id+' embeds reproducible terrain and known object references',()=>{
   const row=sceneProject(id,16,4242)
   assert.deepEqual(row,sceneProject(id,16,4242))
   const layer=readLevelLayers(JSON.parse(JSON.stringify(row)))[0]

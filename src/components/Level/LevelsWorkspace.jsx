@@ -1,3 +1,4 @@
+import { LightControls } from './SceneLight.jsx'
 import { colorAtlas, recolor } from '../../core/palette.js'
 import { RetroPanel } from './RetroPanel.jsx'
 import { MaterialPanel, swatches } from './MaterialPanel.jsx'
@@ -819,7 +820,7 @@ export function LevelsWorkspace({
         </span>
         {lastSavedAt && <span className="level-status-pill level-last-save-pill">{t('lastSave')} {new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
         <span className="level-status-pill level-coordinate-pill">X {cursorCell.x} · Y {cursorCell.y}</span>
-        {activeLayer?.tileset?.profile?.profileId === 'meadow' && (
+        {activeLayer?.tileset?.profile?.seed != null && (
           <span className="level-status-pill">{language === 'es' ? 'Semilla' : 'Seed'} {activeLayer.tileset.profile.seed}</span>
         )}
         <span className="level-status-pill">Zoom {Math.round(cellPx / Math.max(1, tileSize) * 100)}%</span>
@@ -896,6 +897,8 @@ export function LevelsWorkspace({
             Shortcuts: Ctrl+Z/Y (Undo/Redo) · Right-click (Erase/Remove) · Del (Remove selected).
           </p>
 
+          {profile && <div className="profile-panel"><LightControls profile={profile} es={language==='es'}
+            apply={applyProfile} disabled={carrier.locked}/></div>}
           {profile?.palette && <div className="profile-panel"><RetroPanel es={language==='es'}
             profile={profile} draft={draft} preview={palette=>setPreview({profile,palette})}
             apply={applyProfile} disabled={carrier.locked}/></div>}
@@ -1359,7 +1362,7 @@ export function LevelsWorkspace({
             onPlacementCommit={(x, y) => commitPayload(placement.payload, x, y)}
             onCancelPlacement={() => setPlacement(null)}
             onCursorCell={(x, y) => setCursorCell(prev => prev.x === x && prev.y === y ? prev : { x, y })}
-            readOnly={playtestMode}
+            effects={profile?.effects} readOnly={playtestMode}
             terrainLocked={!!activeLayer?.locked}
             active={active}
             smooth={smooth}

@@ -1,4 +1,4 @@
-﻿import { generateProp } from './proceduralProps.js'
+import { generateProp } from './proceduralProps.js'
 import { pickVariant } from './tileVariants.js'
 
 const ink=0x32243a, bark=0x784039, sun=0xffdb79
@@ -86,9 +86,10 @@ export const sceneProps = [
     }
   }),
   asset('grass','Hierba alta',1,1,0,(box)=>{
-    for(let j=0;j<2;j++) for(let i=0;i<5;i++) {
-      const x=1+3*i, y=8+6*j
-      for(let k=0;k<7;k++) box(x+(k<3?1:0),y-7+k,2,2,k<2?0xc6db46:k<5?0x509434:0x23653d)
+    for(let i=0;i<12;i++) {
+      const x=1+pickVariant(i,10,14), y=7+pickVariant(i,3,9)
+      const dir=i%2?1:-1
+      for(let k=0;k<6;k++) box(x+dir*Math.floor((6-k)/3),y-6+k,2,2,k<2?0xc6db46:k<4?0x509434:0x23594b)
     }
   }),
   asset('fence','Valla',2,1,2,(_,__,data)=>data.set(generateProp('fence',32,16,
@@ -100,4 +101,3 @@ export const sceneProps = [
   }),
 ]
 export const propByKey=Object.fromEntries(sceneProps.map(a=>[a.id,a]))
-

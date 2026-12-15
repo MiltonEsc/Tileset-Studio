@@ -1,3 +1,4 @@
+import { SceneLight } from './SceneLight.jsx'
 import { Playtest } from './Playtest.jsx'
 import { MATERIAL_KEY } from '../../core/materialRules.js'
 import { materialTile } from '../../core/materialArt.js'
@@ -47,7 +48,7 @@ export function LevelCanvas({
   placement = null, pasteMode = 'overlay',
   onAreaSelect, onAreaMove, onAreaTransform, onAreaHover, onPlacementCommit, onCancelPlacement,
   onCursorCell, readOnly = false, terrainLocked = false,
-  active = true, smooth = false,
+  active = true, smooth = false, effects,
 }) {
   const wrapperRef = useRef(null)
   const pixiHostRef = useRef(null)
@@ -1072,6 +1073,8 @@ export function LevelCanvas({
       onPointerLeave={handleLeave}
       onContextMenu={e => e.preventDefault()}
     >
+      {active && effects?.lighting && !effects.economy &&
+        <SceneLight {...{effects,layers,placedProps,width,height}} />}
       {readOnly && active && <Playtest {...{layers,width,height,placedProps,assetsById,cellPx}} />}
       <div
         ref={pixiHostRef}

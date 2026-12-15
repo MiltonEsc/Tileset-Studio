@@ -96,6 +96,8 @@ export function Playtest({layers,width,height,placedProps,assetsById,cellPx}) {
       image.getContext('2d').putImageData(new ImageData(asset.pixels,image.width,image.height),0,0)
       return [{prop,asset,image}]
     })
+    const area=canvas.closest('.level-canvas-area')
+    let previous=''
     const loop=now=>{
       elapsed+=Math.min(.1,(now-last)/1000)
       last=now
@@ -103,9 +105,12 @@ export function Playtest({layers,width,height,placedProps,assetsById,cellPx}) {
       const dy=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'))
       while(elapsed>=STEP){advance(world,player,dx,dy,jump);jump=false;elapsed-=STEP}
       const {x,y}=player
+      const position=x.toFixed(2)+','+y.toFixed(2)
+      if(position===previous) { frame=requestAnimationFrame(loop);return }
+      previous=position
       const left=Math.round((x-.5)*cellPx), topPx=Math.round((y-1)*cellPx)
       canvas.style.transform='translate('+left+'px,'+topPx+'px)'
-      canvas.dataset.position=x.toFixed(2)+','+y.toFixed(2)
+      canvas.dataset.position=position
       ctx.clearRect(0,0,16,16)
       hero.forEach((line,row)=>[...line].forEach((c,i)=>{
         if(c==='.') return
@@ -122,7 +127,6 @@ export function Playtest({layers,width,height,placedProps,assetsById,cellPx}) {
         ctx.drawImage(image,-asset.cols*8,-asset.rows*8,asset.cols*16,asset.rows*16)
         ctx.restore()
       }
-      const area=canvas.closest('.level-canvas-area')
       if(area && (area.scrollWidth>area.clientWidth || area.scrollHeight>area.clientHeight)) {
         area.scrollLeft=left+24-area.clientWidth/2
         area.scrollTop=topPx+24-area.clientHeight/2

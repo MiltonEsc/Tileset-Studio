@@ -1,5 +1,5 @@
 import { colorAtlas, recolor } from '../../core/palette.js'
-﻿import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { useI18n } from '../../i18n.jsx'
 import { sceneProject, profiles } from '../../core/scenes.js'
 import { decodeGrid } from '../../core/materialGrid.js'

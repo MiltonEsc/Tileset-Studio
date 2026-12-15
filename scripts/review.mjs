@@ -61,7 +61,7 @@ if (process.argv[2] === 'profiles') {
 } else if (process.argv[2] === 'variants') {
   await select(4242)
   await create()
-  const panel=page.locator('.motifs')
+  const panel=page.locator('.motifs').filter({hasText:'Aplicar motivos'})
   const capture=async state=>{
     const png=await fs.readFile(await download('PNG image'))
     await fs.writeFile('docs/visual/'+state+'-1x.png',png)
