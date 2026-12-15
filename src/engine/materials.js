@@ -20,8 +20,9 @@ function paint(mask,material,s,seed,variant,custom,params){
   const stone=['stone','cobble','ice'].includes(material)
   const grass=custom||leaf
   const depth=Math.floor(s*(params.depth??.28))
-  const turf=material==='grass' && !(mask&BITS.T)
-  const colors=material==='grass'?(params.soil||earth):custom||(stone?slate:earth)
+  const meadow=params.meadow && material==='grass'
+  const turf=!meadow && material==='grass' && !(mask&BITS.T)
+  const colors=meadow?grass:material==='grass'?earth:custom||(stone?slate:earth)
   const u=Math.max(1,Math.floor(s/24))
   const random=(n,max)=>pickVariant(seed+n*137,variant+31,max)
   const dot=(x,y,c,p=colors)=>{
@@ -42,10 +43,20 @@ function paint(mask,material,s,seed,variant,custom,params){
     }
   }
   for(let y=0;y<s;y++)for(let x=0;x<s;x++)dot(x,y,stone?1:3)
-  if(material==='lava'||material==='ice'){
+  if(meadow){
+    for(let i=0;i<Math.max(1,Math.floor(s/5));i++){
+      const x=2+random(22+i,s-4),y=3+random(32+i,s-4)
+      for(let k=0;k<3*u;k++){
+        dot(x,y-k,4)
+        dot(x-1-Math.floor(k/2),y-k,2)
+        dot(x+1+Math.floor(k/2),y-k,4)
+      }
+      dot(x,y+1,2)
+    }
+  }else if(material==='lava'||material==='ice'){
     for(let y=0;y<s;y++)for(let x=0;x<s;x++){
-      const a=Math.abs(y-s*.46-u*Math.round(2*Math.sin(x*6.283/s)))
-      const b=Math.abs(x-s*.6-u*Math.round(2*Math.sin(y*6.283/s)))
+      const a=Math.abs(y-s*.46-u*Math.round(2*Math.sin(x*6.283/s+random(33,6))))
+      const b=Math.abs(x-s*.6-u*Math.round(2*Math.sin(y*6.283/s+random(61,6))))
       const d=Math.min(a,b)
       if(material==='lava')dot(x,y,d<u?6:d<2*u?5:d<3*u?3:d<4*u?2:0)
       else dot(x,y,d<1?1:d<2?5:x+y<s*.48?4:3)
@@ -54,7 +65,7 @@ function paint(mask,material,s,seed,variant,custom,params){
     const liquid=['water','swamp'].includes(material)
     const bands=liquid?3:2
     for(let n=0;n<bands;n++){
-      const start=random(n+18,s)
+      const start=random(n+18+mask,s)
       const y=Math.floor((n+.5)*s/bands)
       for(let j=0;j<s*(n%2?.38:.76);j++){
         const x=(start+j)%s

@@ -267,7 +267,9 @@ export function generateAllBiomeTiles(biome, tileSize, frameSeed = 0) {
 
   const p=biome.proceduralParams||{}
   const tiles=artTiles(p.patternFn||'dirt',tileSize,(p.seed??4242)+frameSeed,frameSeed,{
-    ...p,colors:biome.colors,depth:biome.id==='forest'?.43:biome.id==='grassland'?.22:.28,
+    ...p, colors:biome.colors,
+    meadow:biome.id==='g-grass'||biome.id==='grassland',
+    platform:biome.id==='forest', depth:biome.id==='forest' ? .43 : .28,
   })
 
   if (biomeTilesCache.size >= BIOME_CACHE_MAX) {

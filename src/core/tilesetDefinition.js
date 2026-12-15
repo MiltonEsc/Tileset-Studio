@@ -77,7 +77,7 @@ function baseTilesFromDefinition(def, tileSize) {
   if (def?.mode === 'textures') {
     const centerData = textureImageData(def.centerPixels, tileSize)
     const edgeData = def.edgePixels ? textureImageData(def.edgePixels, tileSize) : null
-    return generateTilesFromTextures(centerData, edgeData, tileSize, def.colors || {}, def.smooth || false)
+    return generateTilesFromTextures(centerData, edgeData, tileSize, def.colors || {}, def.smooth || false,def.proceduralParams)
   }
   const base = BIOME_MAP[def?.biomeId] || BIOMES[0]
   const biome = { ...base, proceduralParams:{...base.proceduralParams,...def?.proceduralParams}, colors: { ...base.colors, ...(def?.colors || {}) } }
