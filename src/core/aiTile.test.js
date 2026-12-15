@@ -405,7 +405,7 @@ test('inner (concave) corners are a defined notch, not a single pixel', async ()
   assert.ok(changed > 1, 'inner corner should mark several pixels, not just one')
 })
 
-test('cobble (Voronoi) pattern generates 48 opaque tiles', () => {
+test('stone atlas reserves transparent zero and 47 opaque terrain tiles.', () => {
   const biome = {
     colors: { primary: '#808088', secondary: '#606068', border: '#303038', highlight: '#a8a8b0', shadow: '#383840' },
     proceduralParams: { edgeWidth: 2, dither: false, cornerStyle: 'sharp', patternFn: 'cobble' },
@@ -413,7 +413,8 @@ test('cobble (Voronoi) pattern generates 48 opaque tiles', () => {
   const tiles = procedural.generateAllBiomeTiles(biome, 32)
   assert.equal(tiles.length, 48)
   assert.equal(tiles.filter(Boolean).length, 48)
-  for (const t of tiles) {
+  assert.ok(tiles[0].data.every(v=>!v))
+  for (const t of tiles.slice(1)) {
     assert.equal(t.width, 32)
     for (let i = 3; i < t.data.length; i += 4) assert.equal(t.data[i], 255) // opaque
   }

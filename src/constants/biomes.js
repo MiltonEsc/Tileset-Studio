@@ -1,5 +1,5 @@
 // Default biome tilesets. Tuned to read well as 32px procedural tiles: each has
-// a distinctive texture (`patternFn`, see proceduralGen.applyBiomePattern) plus a
+// a distinctive texture (`patternFn`, see engine/materials) plus a
 // light `dither` grain, and a cohesive 5-colour palette (primary fill, secondary
 // mottle, border edge, highlight, shadow).
 export const BIOMES = [

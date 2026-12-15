@@ -1,9 +1,7 @@
 import {artTiles} from './materials.js'
-﻿import {generateBiomeTiles} from '../core/proceduralGen.js'
-import {BIOME_MAP} from '../constants/biomes.js'
 import {computeIndexMap} from '../core/autotile.js'
 import {composeNativeSheet} from '../core/composeSheet.js'
-import {pickVariant,makeFillVariants,FILL_INDEX} from '../core/tileVariants.js'
+import {pickVariant} from '../core/tileVariants.js'
 import {BITMASK_TO_INDEX} from '../constants/bitmaskTable.js'
 
 const seed=4242,w=64,h=32,s=32
@@ -27,14 +25,10 @@ const el=id=>document.getElementById(id)
 const canvas=document.querySelector('canvas')
 const cache=new Map()
 function sheet(material,variant){
-  const key=[el('version').value,material,variant].join('/')
+  const key=[material,variant].join('/')
   if(!cache.has(key)){
-    const tiles=el('version').value==='old'?generateBiomeTiles(BIOME_MAP['g-'+material],s):artTiles(material,s,seed,variant)
-    if(el('version').value==='old' && variant){
-      const old=tiles.slice()
-      old[FILL_INDEX]=makeFillVariants(tiles[FILL_INDEX],s)[variant-1]
-      cache.set(key,composeNativeSheet(old,s))
-    }else cache.set(key,composeNativeSheet(tiles,s))
+    const tiles=artTiles(material,s,seed,variant)
+    cache.set(key,composeNativeSheet(tiles,s))
   }
   return cache.get(key)
 }

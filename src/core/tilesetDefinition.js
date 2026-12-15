@@ -80,7 +80,7 @@ function baseTilesFromDefinition(def, tileSize) {
     return generateTilesFromTextures(centerData, edgeData, tileSize, def.colors || {}, def.smooth || false)
   }
   const base = BIOME_MAP[def?.biomeId] || BIOMES[0]
-  const biome = { ...base, colors: { ...base.colors, ...(def?.colors || {}) } }
+  const biome = { ...base, proceduralParams:{...base.proceduralParams,...def?.proceduralParams}, colors: { ...base.colors, ...(def?.colors || {}) } }
   return generateBiomeTiles(biome, tileSize)
 }
 
@@ -122,7 +122,7 @@ function computeFramesFromDefinition(def, tileSize) {
   const count = Math.min(MAX_ANIM_FRAMES, def?.animationFrames | 0)
   if (!def || def.mode === 'draw' || def.mode === 'textures' || def.mode === 'manual-sheet' || count < 2) return null
   const base = BIOME_MAP[def.biomeId] || BIOMES[0]
-  const biome = { ...base, colors: { ...base.colors, ...(def.colors || {}) } }
+  const biome = { ...base, proceduralParams:{...base.proceduralParams,...def?.proceduralParams}, colors: { ...base.colors, ...(def.colors || {}) } }
   const overrides = decodeDefinitionOverrides(def)
   return Array.from({ length: count - 1 }, (_, f) => {
     const tiles = generateBiomeTiles(biome, tileSize, f + 1)

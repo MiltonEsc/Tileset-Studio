@@ -9,8 +9,7 @@ try{
  await page.goto('http://127.0.0.1:3000/art-lab.html')
  const canvas=page.locator('canvas')
  const dir='docs/art-engine/'
- for(const v of process.argv[2]?['old']:['old','new']){
-  await page.selectOption('#version',v)
+ for(const v of ['new']){
   for(const view of ['scene','atlas','tiles']){
    await page.selectOption('#view',view)
    for(const z of view==='tiles'?[1,4,8]:[1]){
@@ -30,9 +29,8 @@ try{
  }
  assert.deepEqual(errors,[])
  if(!process.argv[2]){
-  const stats={}
-  for(const v of ['old','new']){
-   await page.selectOption('#version',v)
+  const stats={old:JSON.parse(fs.readFileSync(dir+'stats.json')).old}
+  for(const v of ['new']){
    await page.selectOption('#view','tiles')
    stats[v]=await canvas.evaluate(c=>{
     const ctx=c.getContext('2d')
@@ -47,20 +45,6 @@ try{
    })
   }
   fs.writeFileSync(dir+'stats.json',JSON.stringify(stats,null,2))
-  for(const v of ['old','new']){
-    const result=await page.evaluate(async v=>{
-      const {artTiles}=await import('/src/engine/materials.js')
-      const {generateBiomeTiles}=await import('/src/core/proceduralGen.js')
-      const {BIOME_MAP}=await import('/src/constants/biomes.js')
-      const start=performance.now()
-      for(const m of ['grass','dirt','stone']){
-        if(v==='new')artTiles(m,32,4242)
-        else generateBiomeTiles(BIOME_MAP['g-'+m],32)
-      }
-      return performance.now()-start
-    },v)
-    console.log(v,'three sheets (warm)',result)
-  }
   const img=name=>'data:image/png;base64,'+fs.readFileSync(dir+name+'.png').toString('base64')
   const panels=['old','new'].map((v,i)=>'<section><h2>'+(i?'02 / Motor art\u00edstico':'01 / Motor anterior')+'</h2><img src="'+img(v+'-tiles8')+'"><div><img src="'+img(v+'-scene1')+'"></div></section>')
   await page.setContent('<style>body{display:flex;background:#101721;color:#8be2bd;gap:20px;margin:20px;font:16px system-ui}section{width:768px}h2{margin:0 0 14px}img{display:block}div{margin-top:16px;overflow:hidden;height:672px}div img{margin:-96px 0 0 -64px}</style>'+panels.join(''))

@@ -319,7 +319,7 @@ export default function App({ auth = null }) {
   const editorAnimFrames = useMemo(() => {
     if (animFrameCount < 2 || mode !== 'procedural' || aiTextures) return null
     const base = BIOME_MAP[editorTileset.biomeId] || BIOMES[0]
-    const biome = { ...base, colors: cloneColors(editorTileset.colors) }
+    const biome = { ...base, proceduralParams:{...base.proceduralParams,...editorTileset.proceduralParams}, colors: cloneColors(editorTileset.colors) }
     return Array.from({ length: animFrameCount - 1 }, (_, f) =>
       applyTileOverrides(generateBiomeTiles(biome, tileSize, f + 1), tileOverrides, tileSize))
   }, [animFrameCount, mode, aiTextures, editorTileset.biomeId, editorTileset.colors, tileSize, tileOverrides])

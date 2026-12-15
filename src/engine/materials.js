@@ -4,15 +4,24 @@ import {pickVariant} from '../core/tileVariants.js'
 // Ramps run from cool occlusion to sunlit upper faces.
 const ramp=values=>values.split(' ').map(hex=>[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)))
 const earth=ramp('301e30 48283a 623344 834336 a75a39 c87b49 e9ad66')
-const grass=ramp('173037 1d4d40 28704a 489743 81bf42 b7df52 f8ef87')
+const leaf=ramp('173037 1d4d40 28704a 489743 81bf42 b7df52 f8ef87')
 const slate=ramp('202137 313149 42405a 565573 717492 98a1b0 c6d2cd')
 
-function paint(mask,material,s,seed,variant){
+function palette(c){
+  if(!c) return null
+  const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+  const [edge,dark,mid,base,light]=[c.border,c.shadow,c.secondary,c.primary,c.highlight].map(rgb)
+  const mix=(a,b)=>a.map((v,i)=>Math.round((v+b[i])/2))
+  return [edge,dark,mid,base,mix(base,light),light,mix(light,[255,244,196])]
+}
+
+function paint(mask,material,s,seed,variant,custom,params){
   const data=new Uint8ClampedArray(s*s*4)
-  const stone=material==='stone'
-  const depth=Math.floor(s*.28)
+  const stone=['stone','cobble','ice'].includes(material)
+  const grass=custom||leaf
+  const depth=Math.floor(s*(params.depth??.28))
   const turf=material==='grass' && !(mask&BITS.T)
-  const colors=stone?slate:earth
+  const colors=material==='grass'?(params.soil||earth):custom||(stone?slate:earth)
   const u=Math.max(1,Math.floor(s/24))
   const random=(n,max)=>pickVariant(seed+n*137,variant+31,max)
   const dot=(x,y,c,p=colors)=>{
@@ -33,7 +42,37 @@ function paint(mask,material,s,seed,variant){
     }
   }
   for(let y=0;y<s;y++)for(let x=0;x<s;x++)dot(x,y,stone?1:3)
-  if(stone){
+  if(material==='lava'||material==='ice'){
+    for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+      const a=Math.abs(y-s*.46-u*Math.round(2*Math.sin(x*6.283/s)))
+      const b=Math.abs(x-s*.6-u*Math.round(2*Math.sin(y*6.283/s)))
+      const d=Math.min(a,b)
+      if(material==='lava')dot(x,y,d<u?6:d<2*u?5:d<3*u?3:d<4*u?2:0)
+      else dot(x,y,d<1?1:d<2?5:x+y<s*.48?4:3)
+    }
+  }else if(['sand','sandpebble','snow','water','swamp'].includes(material)){
+    const liquid=['water','swamp'].includes(material)
+    const bands=liquid?3:2
+    for(let n=0;n<bands;n++){
+      const start=random(n+18,s)
+      const y=Math.floor((n+.5)*s/bands)
+      for(let j=0;j<s*(n%2?.38:.76);j++){
+        const x=(start+j)%s
+        const py=y+Math.round(Math.sin(j*7/s)*u)
+        if(liquid)for(let k=1;k<=2*u;k++)dot(x,py+k,2)
+        dot(x,py,liquid?4:2)
+        if(j<s*.28)dot(x,py-1,5)
+      }
+      if(material==='sandpebble')slab(random(n+51,s-4),y,4,3,4,true)
+    }
+  }else if(material==='brick'){
+    const rows=s>=32?4:2
+    for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+      const row=Math.floor(y*rows/s)
+      const a=(x+row*Math.floor(s/4))%Math.floor(s/2),b=y%Math.floor(s/rows)
+      dot(x,y,!a||!b?0:b===1?5:a===1?4:random(row+Math.floor((x+row*s/4)/(s/2)),2)+2)
+    }
+  }else if(stone){
     const rows=s<=16?2:s<=32?(variant%4===2?1:2):3
     for(let r=0;r<rows;r++){
       const y=Math.floor(r*s/rows),h=Math.floor((r+1)*s/rows)-y
@@ -127,27 +166,28 @@ function paint(mask,material,s,seed,variant){
     const corner=Math.min(inner(T,L,TL)?x+y:s,inner(T,R,TR)?right+y:s,
       inner(B,L,BL)?x+bottom:s,inner(B,R,BR)?right+bottom:s)
     const lip=turf?Math.min(x+1,right+1,Math.round(u*(1.5+Math.sin(x*Math.PI*(3+variant%5)/(s-1))+.7*Math.sin(x*Math.PI*11/(s-1))))):0
-    if(dx+dy<2*u || (turf && y<Math.max(1,lip))){
+    if(params.platform && (dx+dy<2*u || (turf && y<Math.max(1,lip)))){
       data.fill(0,(y*s+x)*4,(y*s+x+1)*4)
       continue
     }
     // Common rim for all structural variants. Rock joints meet in shadow.
-    if(!x||!right||!y||!bottom)dot(x,y,stone?1:3)
+    if((!x||!right||!y||!bottom)&&!['lava','ice'].includes(material))dot(x,y,stone?1:3)
     if(turf && (x===0||right===0) && y<depth+4*u){
       const d=depth
       if(y>=d+2*u)dot(x,y,1)
       else dot(x,y,y<3*u?5:y<d*.65?4:y<d?3:y<d+u?2:1,grass)
     }
-    const green=turf&&y<s*.24
+    const green=turf&&y<depth
     if(dx===0||bottom===dy&&dy===0||corner<2*u)dot(x,y,0,green?grass:colors)
     else if(bottom===dy&&dy<3*u||dx===right&&dx<2*u||corner<3*u)dot(x,y,1,green?grass:colors)
-    else if(dy===y&&!turf&&y<2*u)dot(x,y,5)
+    else if(dy===y&&!turf&&y<(params.edgeWidth||2*u))dot(x,y,5)
     else if(dx===x&&x<2*u)dot(x,y,4,green?grass:colors)
   }
   return new ImageData(data,s,s)
 }
 
-export function artTiles(material,size,seed=4242,variant=0){
-  if(!['grass','dirt','stone'].includes(material)||![16,32,64].includes(size))throw RangeError('Unsupported artwork')
-  return INDEX_TO_BITMASK.map((mask,i)=>i?paint(mask,material,size,seed,variant):new ImageData(size,size))
+export function artTiles(material,size,seed=4242,variant=0,params={platform:true}){
+  if(!Number.isInteger(size)||size<8||size>512)throw RangeError('Unsupported size')
+  const custom=palette(params.colors)
+  return INDEX_TO_BITMASK.map((mask,i)=>i?paint(mask,material,size,seed,variant,custom,params):new ImageData(new Uint8ClampedArray(size*size*4),size,size))
 }
