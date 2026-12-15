@@ -1,3 +1,4 @@
+import {platformExample} from '../../core/platformExample.js'
 import {sceneSky} from '../../core/sceneSky.js'
 import {useEffect,useRef,useState} from 'react'
 import {useAIModel} from '../../hooks/useAIModel.js'
@@ -65,6 +66,13 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     }catch{setFailed(true)}
     finally{setSaving(false)}
   }
+  const createExample=async()=>{
+    const plan=platformExample
+    const data={bundle:buildScene(plan,size),request:{requestId:crypto.randomUUID(),plan,size}}
+    setDraft(data)
+    setSaved(null)
+    await persist(data)
+  }
   const generate=async()=>{
     if(!prompt.trim()||saving||loading)return
     clearError()
@@ -118,6 +126,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         {error&&<p role="alert">{error==='Invalid scene'?(es?'La escena no tiene un diseño válido o un punto de inicio libre. Prueba otra descripción.':'Invalid scene or no open spawn. Try another description.'):error}</p>}
         <Btn variant="primary" icon="spark" full disabled={!loading&&!prompt.trim()} onClick={loading?cancel:generate}>
           {loading?(es?'Cancelar generación':'Cancel generation'):(es?'Generar y guardar':'Generate and save')}
+        </Btn>
+        <Btn variant="solid" disabled={loading||saving} onClick={createExample}>
+          {es?'Crear bosque de plataformas (gratis)':'Create platform forest (free)'}
         </Btn>
         {recent.length>0&&<div className="scene-recent">
           <b>{es?'Mis escenas con IA':'My AI scenes'}</b>

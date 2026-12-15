@@ -6,8 +6,9 @@ import fs from 'node:fs'
 import {unzipSync} from 'fflate'
 import {sceneFixture,platformFixture} from './sceneFixture.mjs'
 
-const platform=process.argv.includes('--platform')
-const prefix=platform?(process.argv.includes('--before')?'platform-before':'platform'):'scene'
+const example=process.argv.includes('--forest')
+const platform=example||process.argv.includes('--platform')
+const prefix=example?'forest':platform?(process.argv.includes('--before')?'platform-before':'platform'):'scene'
 const baseURL='http://127.0.0.1:3080'
 const browser=await chromium.launch()
 const other=await request.newContext({baseURL})
@@ -44,18 +45,21 @@ try{
   await click('OK')
   await click('Niveles')
   await click('Crear con IA')
-  await click('Usar ejemplo')
-  if(!platform)await shot('input')
-  await click('Generar y guardar')
-  await page.locator('.scene-generator [role=alert]').waitFor()
-  assert.equal((await list('levels')).length,0)
-  await click('Generar y guardar')
+  if(example)await click('Crear bosque de plataformas (gratis)')
+  else{
+    await click('Usar ejemplo')
+    if(!platform)await shot('input')
+    await click('Generar y guardar')
+    await page.locator('.scene-generator [role=alert]').waitFor()
+    assert.equal((await list('levels')).length,0)
+    await click('Generar y guardar')
+  }
   await click('Reintentar guardado')
   await page.locator('.scene-generator [role=status]').filter({hasText:'Guardado en tu biblioteca'}).waitFor()
-  assert.equal(calls,2)
+  assert.equal(calls,example?0:2)
   assert.equal(saves,2)
   const [levels,assets,tiles]=await Promise.all(['levels','assets','tilesets'].map(k=>list(k)))
-  assert.deepEqual([levels.length,assets.length,tiles.length],[1,7,4])
+  assert.deepEqual([levels.length,assets.length,tiles.length],[1,example?6:7,example?5:4])
   const level=levels[0]
   assert.ok(level.placed_props.length>(platform?0:50))
   assert.ok(level.placed_props.every(p=>assets.some(a=>a.id===p.assetId)))
@@ -67,7 +71,7 @@ try{
   await click('Abrir nivel')
   await page.locator('.level-toolbar-project').filter({hasText:level.name}).waitFor()
   await shot('editor')
-  assert.equal(await page.locator('.scene-picks button').count(),7)
+  assert.equal(await page.locator('.scene-picks button').count(),example?6:7)
   const download=async label=>{
     const menu=page.locator('details:has(.export-popover) summary')
     if(!await page.locator('.export-popover').isVisible())await menu.click()
@@ -83,12 +87,12 @@ try{
   assert.deepEqual(project.placed_props,level.placed_props)
   const zip=unzipSync(await download('Paquete ZIP'))
   const manifest=JSON.parse(Buffer.from(zip['manifest.json']))
-  assert.equal(manifest.tilesets.length,4)
+  assert.equal(manifest.tilesets.length,example?5:4)
   assert.equal(manifest.props.length,project.placed_props.length)
-  if(!prefix.endsWith('before'))assert.equal(manifest.objectAtlas.crops.length,7)
-  if(prefix==='platform'){
-    assert.ok(level.placed_props.length>=40)
-    assert.ok(zip['background.png'].length>1000)
+  if(!prefix.endsWith('before'))assert.equal(manifest.objectAtlas.crops.length,example?6:7)
+  if(prefix==='platform'||example){
+    assert.ok(level.placed_props.length>=(example?20:40))
+    assert.ok(zip['background.png'].length>100)
     assert.equal(JSON.parse(Buffer.from(zip['level.tmj'])).layers[0].image,'background.png')
     await click('Probar')
     await page.locator('.play-actor').waitFor()

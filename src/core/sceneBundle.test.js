@@ -104,3 +104,26 @@ test('the upper route crosses the fixture lake using the actual playtest jump',(
   }
   assert.ok(p.x>=42)
 })
+
+test('the forest example is editable at every scale and its upper path reaches the clay blocks',async()=>{
+  const {platformExample}=await import('./platformExample.js')
+  for(const s of [8,16,32,64]){
+    const {level,assets,tilesets}=buildScene(platformExample,s)
+    assert.equal(level.placed_props.length,20)
+    assert.equal(assets.length,6)
+    assert.deepEqual(tilesets.map(t=>t.definition.proceduralParams.sideArt),['turf','turf','soil','pool','block'])
+    const world=playWorld({...level,layers:readLevelLayers(level)})
+    assert.equal(world.profile.backdrop,'night')
+    const p=spawn(world)
+    for(const [jumpAt,y] of [[6,15],[13,14],[21,14],[28,12],[34,17]]){
+      for(let i=0;i<160&&p.x<jumpAt-.05;i++)advance(world,p,1,0,false)
+      for(let i=0;i<200;i++){
+        advance(world,p,1,0,i===0)
+        if(p.grounded)break
+      }
+      assert.ok(p.grounded)
+      assert.equal(p.y,y)
+    }
+    assert.ok(p.x>=42)
+  }
+})
