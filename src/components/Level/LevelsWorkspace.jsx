@@ -304,7 +304,7 @@ export function LevelsWorkspace({
   recoveryDraft = null, onRestoreRecovery, onDiscardRecovery,
   snapshots = [], onCreateSnapshot, onRestoreSnapshot, onRemoveSnapshot,
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
   const levelToolOptions = [
     { value: 'terrain', label: t('terrain') },
     { value: 'props', label: t('props') },
@@ -794,6 +794,9 @@ export function LevelsWorkspace({
         </span>
         {lastSavedAt && <span className="level-status-pill level-last-save-pill">{t('lastSave')} {new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
         <span className="level-status-pill level-coordinate-pill">X {cursorCell.x} · Y {cursorCell.y}</span>
+        {activeLayer?.tileset?.profile?.profileId === 'meadow' && (
+          <span className="level-status-pill">{language === 'es' ? 'Semilla' : 'Seed'} {activeLayer.tileset.profile.seed}</span>
+        )}
         <span className="level-status-pill">Zoom {Math.round(cellPx / Math.max(1, tileSize) * 100)}%</span>
         {levelNotice && <span className="level-status-pill level-status-notice">{levelNotice}</span>}
       </div>

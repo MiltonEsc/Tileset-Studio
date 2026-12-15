@@ -16,7 +16,7 @@ function meadowSheet(size, seed) {
   tilesFromDefinition(base, size).forEach((tile, i) => {
     if (!i || (INDEX_TO_BITMASK[i] & BITS.T)) return
     const pixels = tile.data.slice()
-    const depth = Math.max(3, Math.round(size / 4))
+    const depth = Math.max(3, Math.round(size / 3))
     for (let x = 0; x < size; x++) {
       const cluster = Math.floor(x / Math.max(1, size / 16))
       const noise = Math.imul(cluster ^ seed, 0x45d9f3b) >>> 24
@@ -40,6 +40,11 @@ export function meadowProject(size, seed) {
   const grid = new Uint8Array(width * height)
   const sky = generatePlatforms(width, 14, { seed, rows:2, minWidth:4, maxWidth:9 })
   grid.set(sky.subarray(0, width * 12))
+  // Drop isolated remnants clipped by the right edge of the generator.
+  for (const row of [4,8]) {
+    const end = row * width + width - 2
+    if (grid[end] && !grid[end - 1]) grid[end] = grid[end + width] = 0
+  }
   for (let x = 0; x < width; x++) {
     const surface = 13 + Math.round(Math.sin((x + seed % 17) / 4))
     for (let y = surface; y < height; y++) grid[y * width + x] = 1
@@ -53,6 +58,6 @@ export function meadowProject(size, seed) {
   }
   const profile = { profileId:'meadow', profileVersion:1, generatorVersion:1, perspective:'side', seed }
   const tileset = { name:'Pradera', tileSize:size, definition:meadowSheet(size, seed), profile }
-  const layer = { id:'meadow', name:'Pradera', kind:'autotile', collision:true, tileset, gridB64:bytesToBase64(grid) }
+  const layer = { id:'meadow', name:'Pradera', kind:'autotile', collision:false, tileset, gridB64:bytesToBase64(grid) }
   return { width, height, tile_size:size, layers:[layer], placed_props:[], seamless_edges:false }
 }

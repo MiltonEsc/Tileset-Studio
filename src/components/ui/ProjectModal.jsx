@@ -1,45 +1,76 @@
-import { useState } from 'react'
+﻿import { useState, useMemo, useRef, useEffect } from 'react'
+import { useI18n } from '../../i18n.jsx'
+import { meadowProject } from '../../core/meadow.js'
+import { tilesFromDefinition } from '../../core/tilesetDefinition.js'
+import { computeIndexMap } from '../../core/autotile.js'
+import { base64ToBytes } from '../../lib/serialize.js'
 
-const SIZES = [8, 16, 32, 64]
+function Preview({ project }) {
+  const ref = useRef(null)
+  const { width, height, tile_size:size, layers:[layer] } = project
+  useEffect(() => {
+    const ctx = ref.current.getContext('2d')
+    const tiles = tilesFromDefinition(layer.tileset.definition, size)
+    const indices = computeIndexMap(base64ToBytes(layer.gridB64), width, height)
+    ctx.clearRect(0, 0, width * size, height * size)
+    indices.forEach((index, cell) => {
+      if (index) ctx.putImageData(tiles[index], cell % width * size, Math.floor(cell / width) * size)
+    })
+  }, [layer, size, width, height])
+  return <canvas ref={ref} className="project-preview" width={width * size} height={height * size} />
+}
 
-// Startup "New Project" dialog: pick the working tile size (grid) — and a name —
-// before generating, so the (expensive at 128/256 px) tileset regen happens once
-// up front instead of on every header toggle. The header GRID selector stays
-// available, so the size can still be changed later.
-export function ProjectModal({ initialName = 'Untitled', initialSize = 32, onConfirm }) {
+export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm, onCancel }) {
+  const { language } = useI18n()
+  const es = language === 'es'
   const [name, setName] = useState(initialName)
   const [size, setSize] = useState(initialSize)
+  const [meadow, setMeadow] = useState(false)
+  const [seed, setSeed] = useState(String(initialSeed ?? 4242))
+  const valid = /^\d+$/.test(seed) && Number(seed) <= 0xffffffff
+  const project = useMemo(() => meadow && valid ? meadowProject(size, Number(seed)) : null,
+    [meadow, valid, size, seed])
 
   return (
     <div className="project-modal-overlay">
-      <div className="project-modal">
-        <div className="project-modal-title">New Project</div>
-
+      <div className="project-modal" role="dialog" aria-modal="true" aria-labelledby="project-title"
+        onKeyDown={e => { if (e.key === 'Escape') onCancel() }}>
+        <div id="project-title" className="project-modal-title">{es ? 'Nuevo proyecto' : 'New project'}</div>
         <label className="project-field">
-          <span className="project-field-label">Name</span>
-          <input className="text-input" value={name} onChange={e => setName(e.target.value)} placeholder="Untitled" />
+          <span className="project-field-label">{es ? 'Nombre' : 'Name'}</span>
+          <input autoFocus className="text-input" value={name} onChange={e => setName(e.target.value)} />
         </label>
-
+        <label className="project-field">
+          <span className="project-field-label">{es ? 'Perfil' : 'Profile'}</span>
+          <select className="text-input" value={meadow ? 'meadow' : 'classic'} onChange={e => setMeadow(e.target.value === 'meadow')}>
+            <option value="classic">{es ? 'Clásico' : 'Classic'}</option>
+            <option value="meadow">{es ? 'Plataformas · Pradera' : 'Platforms · Meadow'}</option>
+          </select>
+        </label>
         <div className="project-field">
-          <span className="project-field-label">Tile size (grid)</span>
+          <span className="project-field-label">{es ? 'Tamaño de celda' : 'Tile size'}</span>
           <div className="project-size-grid">
-            {SIZES.map(s => (
-              <button
-                key={s}
-                type="button"
-                className={`project-size-btn ${size === s ? 'on' : ''}`}
-                onClick={() => setSize(s)}
-              >
-                {s}
-              </button>
+            {[8,16,32,64].map(s => (
+              <button key={s} aria-pressed={size === s} className={'project-size-btn' + (size === s ? ' on' : '')}
+                onClick={() => setSize(s)}>{s} px</button>
             ))}
           </div>
-          <div className="project-hint">Tamaños de grid soportados: 8px, 16px, 32px y 64px. Puedes cambiarlo luego desde la barra superior.</div>
         </div>
-
+        {meadow && <>
+          <label className="project-field">
+            <span className="project-field-label">{es ? 'Semilla' : 'Seed'} · 48 × 24</span>
+            <input className="text-input" inputMode="numeric" value={seed} aria-invalid={!valid}
+              onChange={e => setSeed(e.target.value)} />
+          </label>
+          {project ? <Preview project={project} /> : <span role="alert">0 – 4294967295</span>}
+          <div className="project-field-label">{es ? 'Al crear se reemplazarán el nivel y el tileset actuales. Guarda antes los cambios.' :
+            'Creating replaces the current level and tileset. Save your changes first.'}</div>
+        </>}
         <div className="project-modal-actions">
-          <button className="ai-generate-btn" onClick={() => onConfirm({ name: name.trim() || 'Untitled', size })}>
-            OK
+          <button className="project-size-btn" onClick={onCancel}>{es ? 'Cancelar' : 'Cancel'}</button>
+          <button className="ai-generate-btn" disabled={meadow && !valid}
+            onClick={() => onConfirm({ name:name.trim() || 'Untitled', size, project })}>
+            {meadow ? (es ? 'Crear pradera' : 'Create meadow') : 'OK'}
           </button>
         </div>
       </div>

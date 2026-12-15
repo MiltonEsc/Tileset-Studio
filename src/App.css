@@ -574,19 +574,21 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 /* New Project modal (startup grid picker). */
 .project-modal-overlay { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
   background: rgba(0, 0, 0, 0.45); backdrop-filter: blur(4px); }
-.project-modal { width: 340px; max-width: calc(100vw - 32px); background: var(--surface-1);
+.project-modal { width: 424px; max-height: 94vh; overflow-y: auto; max-width: calc(100vw - 32px); background: var(--surface-1);
   border: var(--bw) solid var(--line); border-radius: var(--r-panel); box-shadow: var(--panel-shadow);
   padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .project-modal-title { font-family: var(--ui); font-size: 13px; font-weight: 700; color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
 .project-field { display: flex; flex-direction: column; gap: 6px; }
 .project-field-label { font-size: 11px; font-weight: 600; color: var(--ink-dim); }
-.project-size-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.project-size-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .project-size-btn { padding: 9px 0; background: var(--surface-2); border: var(--bw) solid var(--line);
   border-radius: var(--r-btn); color: var(--ink-dim); font-family: var(--ui); font-size: 12px; font-weight: 600; cursor: pointer; transition: all .12s; }
 .project-size-btn:hover { border-color: var(--accent-line); color: var(--ink); }
 .project-size-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .project-hint { font-size: 11px; color: var(--ink-faint); }
-.project-modal-actions { display: flex; justify-content: flex-end; }
+.project-modal-actions { display: flex; gap: 10px; }
+.project-modal-actions .project-size-btn { padding: 0 14px; }
+.project-preview { width: 100%; image-rendering: pixelated; background: #142236; border-radius: 6px; }
 .project-new-btn { background: var(--surface-2); border: var(--bw) solid var(--line); border-radius: var(--r-btn);
   color: var(--ink-dim); font-family: var(--ui); font-size: 12px; font-weight: 600; padding: 6px 12px; cursor: pointer;
   max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: all .12s; }

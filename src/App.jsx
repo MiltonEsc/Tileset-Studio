@@ -497,7 +497,20 @@ export default function App({ auth = null }) {
 
   // Startup "New Project" dialog: set the chosen grid (regen happens here, once)
   // and name, then close. The header GRID selector stays free to change it later.
-  const handleProjectConfirm = ({ name, size }) => {
+  const handleProjectConfirm = ({ name, size, project }) => {
+    if (project) {
+      handleLoadLevel({ ...project, id: null, name })
+      level.markDirty()
+      setActiveView('level')
+      setLevelTool('terrain')
+      setTerrainTool('brush')
+      setTerrainBrushSize(1)
+      setLevelMode('autotile')
+      setTileVariation(false)
+      setCellPx(18)
+      setProjectModalOpen(false)
+      return
+    }
     if (name !== projectName && activeLevelId) level.markDirty()
     setProjectName(name)
     handleTileSizeChange(size) // no-ops if size is unchanged
@@ -1142,31 +1155,7 @@ export default function App({ auth = null }) {
 
   const handleExportLevel = useCallback(() => {
     if (!level.layers.length) return
-    const payload = {
-      name: projectName,
-      width: level.width,
-      height: level.height,
-      tile_size: tileSize, // export format matches DB format
-      layers: level.layers.map(layer => {
-        const manualOut = new Uint8ClampedArray(layer.manualTiles.length)
-        for (let i = 0; i < layer.manualTiles.length; i++) manualOut[i] = layer.manualTiles[i] + 1
-        return {
-          id: layer.id,
-          name: layer.name,
-          kind: layer.kind || 'autotile',
-          visible: layer.visible !== false,
-          locked: !!layer.locked,
-          opacity: layer.opacity ?? 1,
-          collision: !!layer.collision,
-          group: layer.group || '',
-          tileset: layer.tileset,
-          gridB64: bytesToBase64(layer.grid),
-          manualTilesB64: bytesToBase64(manualOut),
-        }
-      }),
-      placed_props: level.placedProps,
-      seamless_edges: level.seamlessEdges,
-    }
+    const payload = serializeCurrentLevel()
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -1176,7 +1165,7 @@ export default function App({ auth = null }) {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
-  }, [level, tileSize, projectName])
+  }, [level.layers, serializeCurrentLevel, projectName])
 
   const handleImportLevel = useCallback((e) => {
     const file = e.target.files[0]
@@ -1559,7 +1548,8 @@ export default function App({ auth = null }) {
       )}
 
       {projectModalOpen && (
-        <ProjectModal initialName={projectName} initialSize={tileSize} onConfirm={handleProjectConfirm} />
+        <ProjectModal initialSeed={level.layers[0]?.tileset?.profile?.seed}
+          onCancel={() => setProjectModalOpen(false)} initialName={projectName} initialSize={tileSize} onConfirm={handleProjectConfirm} />
       )}
     </div>
   )
