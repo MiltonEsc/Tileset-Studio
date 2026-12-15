@@ -1320,3 +1320,7 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .scene-recent small { white-space:nowrap; }
 .scene-picks button { overflow-wrap:anywhere; white-space:normal; min-width:0; }
 .scene-picks { grid-template-columns:repeat(4,minmax(0,1fr)); }
+
+.prop-repair {display:grid;grid-template-columns:52px auto 52px 1fr auto;align-items:center;gap:10px}
+.prop-repair canvas {image-rendering:pixelated;background:var(--surface-3)}
+.prop-repair span {overflow-wrap:anywhere}
