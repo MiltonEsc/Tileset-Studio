@@ -1,3 +1,4 @@
+import {compareTerrain} from './compareTerrain.mjs'
 import {chromium} from 'playwright'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -43,27 +44,15 @@ try{
     return {counts,ms:performance.now()-start,url:canvas.toDataURL()}
   },size)
   console.log(tag,size,result.counts,result.ms)
-  if(tag==='after'||tag==='phase3'){
-    const phase=tag==='phase3'
-    assert.ok(result.counts.every(n=>n===192))
-    const old='data:image/png;base64,'+fs.readFileSync(dir+(phase?'art21-after':'art21-before')+size+'.png','base64')
-    const pair=await page.evaluate(async ({old,url,size,phase})=>{
-      const c=document.createElement('canvas'),ctx=c.getContext('2d')
-      const scale=Math.max(1,32/size),w=size*20*scale,h=w/2
-      c.width=w*2+8;c.height=h+42
-      ctx.fillStyle='#0f1620';ctx.fillRect(0,0,c.width,c.height)
-      ctx.font='bold 16px Arial';ctx.fillStyle='#d7ebfd';ctx.imageSmoothingEnabled=false
-      for(const [i,src] of [old,url].entries()){
-        const img=new Image()
-        img.src=src;await img.decode()
-        const x=i*(w+8)
-        ctx.fillText((phase?(i?'Fase 3':'Motor 2.1'):(i?'Motor 2.1':'Antes'))+'   /   '+size+' px',x+16,26)
-        ctx.drawImage(img,x,42,w,h)
-      }
-      return c.toDataURL()
-    },{old,url:result.url,size,phase})
-    fs.writeFileSync(dir+(phase?'phase3-variants':'art21-compare')+size+'.png',Buffer.from(pair.split(',')[1],'base64'))
+  const comparisons={
+    after:['art21-before','art21-compare',['Antes','Motor 2.1']],
+    phase3:['art21-after','phase3-variants',['Motor 2.1','Fase 3']],
+    phase4:['art21-base4','phase4-platforms',['Fase 3','Fase 4']],
   }
-  if(tag!=='phase3')fs.writeFileSync(dir+'art21-'+tag+size+'.png',Buffer.from(result.url.split(',')[1],'base64'))
+  if(comparisons[tag]){
+    assert.ok(result.counts.every(n=>n===192))
+    await compareTerrain(page,size,result.url,...comparisons[tag])
+  }
+  if(!comparisons[tag]||tag==='after')fs.writeFileSync(dir+'art21-'+tag+size+'.png',Buffer.from(result.url.split(',')[1],'base64'),{flag:tag==='after'?'w':'wx'})
  }
 }finally{await browser.close()}
