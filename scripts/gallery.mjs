@@ -21,6 +21,7 @@ try{
    await p.waitForTimeout(1200)
    await lib.screenshot({path:'docs/art-engine/catalog.png'})
    assert.equal(await lib.locator('.lib-card img').count(),23)
+   assert.equal(await lib.locator('.lib-card img').evaluateAll(imgs=>new Set(imgs.map(i=>i.src)).size),23)
    await lib.locator('.lib-search').fill('forest')
    assert.equal(await lib.locator('.lib-card').count(),1)
    await lib.locator('.lib-card').first().press('Enter')

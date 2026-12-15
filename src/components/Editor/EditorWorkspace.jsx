@@ -1,3 +1,4 @@
+import {GptPalette} from './GptPalette.jsx'
 import { usePresets } from "../../hooks/usePresets.js"
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
@@ -14,7 +15,7 @@ import { ANIM_FRAME_MS } from '../../core/tilesetDefinition.js'
 import { spriteCookDefaultPadding } from '../../core/spritecookGen.js'
 import { useI18n } from '../../i18n.jsx'
 
-// AI panels pull in the Gemini/OpenAI request code; load them only when the
+// AI panels pull in the OpenAI request code; load them only when the
 // (collapsed-by-default) "AI textures" section is opened.
 const AITilePanel = lazy(() => import('../Generator/AITilePanel.jsx').then(m => ({ default: m.AITilePanel })))
 const AIProceduralPanel = lazy(() => import('../Generator/AIProceduralPanel.jsx').then(m => ({ default: m.AIProceduralPanel })))
@@ -138,7 +139,7 @@ const OVERRIDE_TOOLS = [
 
 export function EditorWorkspace({
   mode, setMode, tileSize, setTileSize, biome, onColorChange, onProceduralParamChange, onResetColors, onShuffleColors,
-  onLoadPreset,
+  onLoadPreset,onBrowseTemplates,
   drawing, tiles, onGenerate, onAITile, onAIProcedural, onAIRecolor, biomeId, savedCount,
   editingTile = null, overrideDraw, overriddenTiles = [],
   onEditTile, onApplyTileEdit, onCancelTileEdit, onResetTileOverride,
@@ -147,6 +148,8 @@ export function EditorWorkspace({
   active = true,
 }) {
   const { t,language } = useI18n()
+  const es=language==="es"
+  const [create,setCreate]=useState("")
   const { presets, savePreset, removePreset, importPreset } = usePresets()
   const [zoom, setZoom] = useState(() => fitSheetZoom(tileSize))
   const [exportScale, setExportScale] = useState(1)
@@ -187,13 +190,22 @@ export function EditorWorkspace({
 
           {mode === 'procedural' && (
             <>
+              <Section title={es?'Crear':'Create'} icon="spark">
+                <div className="art-create">
+                  <button aria-expanded={create==='gpt'} onClick={()=>setCreate(create==='gpt'?'':'gpt')}>{es?'Crear con GPT':'Create with GPT'}</button>
+                  <button onClick={()=>{setCreate('');onBrowseTemplates()}}>{es?'Explorar plantillas':'Browse templates'}</button>
+                  <button aria-expanded={create==='import'} onClick={()=>setCreate(create==='import'?'':'import')}>{es?'Importar imagen':'Import image'}</button>
+                </div>
+                {create==='gpt'&&<GptPalette key={tileSize} size={tileSize} onApply={onLoadPreset} locked={!!overriddenTiles.length||editingTile!=null}/>}
+                {create==='import'&&<Suspense fallback="..."><AIProceduralPanel importOnly tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAIProcedural} onRecolor={onAIRecolor} canRecolor={!!biomeId}/></Suspense>}
+              </Section>
               <Section
-                title={`Palette · ${biome.label || biome.name || 'Custom'}`}
+                title={`${es?"Paleta":"Palette"} · ${biome.label || biome.name || 'Custom'}`}
                 icon="brush"
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {PAL_KEYS.map(([k, label]) => (
-                    <ColorRow key={k} label={label} value={biome.colors[k]} onChange={(v) => onColorChange(k, v)} />
+                    <ColorRow key={k} label={es?({primary:"Principal",secondary:"Secundario",border:"Borde",highlight:"Luz",shadow:"Sombra"})[k]:label} value={biome.colors[k]} onChange={(v) => onColorChange(k, v)} />
                   ))}
                 </div>
                 <div className="row-btns">
@@ -202,7 +214,7 @@ export function EditorWorkspace({
                 </div>
               </Section>
               <Section title={t('generatorSettings')} defaultOpen={false} icon="grid">
-                <label className="field-label">Engine</label>
+                <label className="field-label">{es?'Acabado':'Finish'}</label>
                 <Segmented
                   full
                   size="sm"
@@ -230,7 +242,7 @@ export function EditorWorkspace({
                   </>
                 ) : (
                   <>
-                    <label className="field-label" style={{ marginTop: 12 }}>Edge Thickness</label>
+                    <label className="field-label" style={{ marginTop: 12 }}>{es?'Grosor del borde':'Edge thickness'}</label>
                     <input type="range" min="1" max={Math.max(4, Math.floor(tileSize / 2))} value={biome.proceduralParams?.edgeWidth ?? Math.max(2, Math.round(tileSize / 6))} onChange={e => onProceduralParamChange?.('edgeWidth', parseInt(e.target.value, 10))} className="slider" />
                     
                     <label className="field-label">{language==='es'?'Semilla':'Seed'}</label>
@@ -240,7 +252,7 @@ export function EditorWorkspace({
                 )}
               </Section>
 
-            <Section title={t('presetLibrary')} icon="folder">
+            <Section title={t('presetLibrary')} defaultOpen={false} icon="folder">
               <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
                 <Btn size="sm" variant="outline" full onClick={() => {
                   const name = prompt('Preset name:')
@@ -350,7 +362,7 @@ export function EditorWorkspace({
             </>
           )}
 
-          <Section title={t('aiGenerator')} icon="spark" defaultOpen={false}>
+          <Section title={es?'Imagen con OpenAI':'OpenAI image'} icon="spark" defaultOpen={false}>
             <Suspense fallback={<div className="ai-hint">Loading AI…</div>}>
               {mode === 'draw'
                 ? <AITilePanel tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAITile} />
@@ -466,11 +478,11 @@ export function EditorWorkspace({
           ) : (
             <>
               <Btn variant="primary" size="lg" icon="grid" onClick={onGenerate}>
-                {mode === 'draw' ? 'Generate from drawing' : 'Generate procedural'}
+                {es?(mode==='draw'?'Generar desde dibujo':'Generar tileset'):(mode==='draw'?'Generate from drawing':'Generate tileset')}
               </Btn>
               {mode === 'procedural' && onUseInLevel && (
                 <Btn variant="outline" size="lg" icon="layers" onClick={onUseInLevel}>
-                  Use in level editor
+                  {es?'Probar en nivel':'Test in level'}
                 </Btn>
               )}
             </>
@@ -485,16 +497,16 @@ export function EditorWorkspace({
               <SheetCanvas tiles={tiles} tileSize={tileSize} scale={3} className="preview-canvas"
                 onSelectTile={onEditTile} markedTiles={overriddenTiles} frames={animFrames} active={active} smooth={biome.smooth || false} />
             </div>
-            <p className="hint">Click a tile to edit it individually.</p>
+            <p className="hint">{es?'Elige una pieza para editarla.':'Select a tile to edit it.'}</p>
             <div className="mini-stats">
-              <div className="mini-stat"><b>{tileSize}px</b><span>Tile size</span></div>
+              <div className="mini-stat"><b>{tileSize}px</b><span>{es?'Tama\u00f1o':'Tile size'}</span></div>
               <div className="mini-stat"><b>{cols * rows}</b><span>Tiles</span></div>
-              <div className="mini-stat"><b>{savedCount}</b><span>Saved</span></div>
+              <div className="mini-stat"><b>{savedCount}</b><span>{es?'Guardados':'Saved'}</span></div>
             </div>
           </Section>
 
           <Section title={t('export')} icon="download">
-            <label className="field-label">Format</label>
+            <label className="field-label">{es?'Formato':'Format'}</label>
             <Segmented
               full
               size="sm"
@@ -502,7 +514,7 @@ export function EditorWorkspace({
               onChange={setExportFormat}
               options={[{ value: '48', label: '48-tile (Blob+Corners)' }, { value: '16', label: '16-tile (Blob)' }]}
             />
-            <label className="field-label" style={{ marginTop: 12 }}>Scale</label>
+            <label className="field-label" style={{ marginTop: 12 }}>{es?'Escala':'Scale'}</label>
             <Segmented
               full
               size="sm"
@@ -511,7 +523,7 @@ export function EditorWorkspace({
               options={[{ value: 1, label: '1×' }, { value: 2, label: '2×' }, { value: 4, label: '4×' }]}
             />
             <div className="export-info">
-              <span>Output</span>
+              <span>{es?'Salida':'Output'}</span>
               <b>{(exportFormat === '16' ? 4 : cols) * tileSize * exportScale} × {(exportFormat === '16' ? 4 : rows) * tileSize * exportScale}px</b>
             </div>
             <Btn variant="primary" icon="download" full style={{ marginTop: 10 }} onClick={handleExport}>{t('export')} PNG</Btn>

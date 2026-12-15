@@ -1188,3 +1188,10 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .light-options label { grid-template-columns:86px 1fr 26px; }
 .light-options input[type=checkbox] { width:16px; justify-self:end; grid-column:3; }
 .light-options small { line-height:1.4; }
+
+.art-create { display:grid; gap:6px; margin-bottom:10px }
+.art-create button { background:var(--surface-2); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:9px 12px; text-align:left; cursor:pointer; font:600 13px var(--ui) }
+.art-create button:hover,.art-create button[aria-expanded=true] { color:var(--accent); border-color:var(--accent-line); background:var(--accent-soft) }
+.lib-rail .lib-card:focus-visible { outline:2px solid var(--accent); outline-offset:-2px }
+.lib-smart-filters .lib-category-filter { max-width:140px }
+@media(max-width:1300px){ .library .lib-head {gap:6px} .library .lib-name{width:95px} .library .lib-search{width:150px} }

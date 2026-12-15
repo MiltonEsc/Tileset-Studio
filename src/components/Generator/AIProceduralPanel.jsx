@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n.jsx'
 import { useState } from 'react'
 import { generateBaseTileWithAI, processImageToTile, DITHER_OPTIONS } from '../../core/aiTile.js'
 import { fileToRgba } from '../../core/imageImport.js'
@@ -16,7 +17,8 @@ const TEXTURE_PRESETS = [
 // then hands it to the tilesheet to compose all 48 autotiles. Borders are
 // synthesized from the texture itself (darkened edges), so no second prompt is
 // needed — one image becomes a full autotiled set with edges and all.
-export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolor, canRecolor = false }) {
+export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onGenerated, onRecolor, canRecolor = false }) {
+  const es=useI18n().language==="es"
   const [prompt, setPrompt] = useState('')
   const [dither, setDither] = useState(DITHER_OPTIONS[0].value)
   const [preview, setPreview] = useState(null)
@@ -25,7 +27,7 @@ export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolo
   const [usePixelSnapper, setUsePixelSnapper] = useState(true)
   const [snapColors, setSnapColors] = useState(16)
   const [snapPixelSize, setSnapPixelSize] = useState('')
-  const { model, setModel, loading, error, run, models } = useAIModel()
+  const { cancel, loading, error, run } = useAIModel()
 
   // Shared sink for both AI generation and image import. `recolor` decides what
   // the image does to the active template:
@@ -44,9 +46,9 @@ export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolo
   //   • recolor=false: compose a full texture tileset from the AI center texture.
   //   • recolor=true: only repaint the active procedural form with the AI palette.
   const handleGenerate = async (recolor = false) => {
-    const result = await run(() => generateBaseTileWithAI({
+    const result = await run(signal => generateBaseTileWithAI({
       prompt,
-      model,
+      signal,
       tileSize,
       role: 'center',
       paletteHint,
@@ -82,7 +84,7 @@ export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolo
 
   return (
     <div className="ai-panel">
-      <div className="panel-label">AI textures</div>
+      {!importOnly && <>
       <div className="ai-hint" style={{ marginTop: 0 }}>
         {canRecolor
           ? 'Generate builds a new autotiled set. Recolor keeps the active shape and only repaints it.'
@@ -113,9 +115,7 @@ export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolo
         disabled={loading}
       />
 
-      <select className="ai-model" value={model} onChange={e => setModel(e.target.value)} disabled={loading}>
-        {models.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
+      {loading && <button type="button" className="filter-chip" onClick={cancel}>Cancel</button>}
       <select className="ai-model" value={dither} onChange={e => setDither(e.target.value)} disabled={loading} title="Dithering">
         {DITHER_OPTIONS.map(d => <option key={d.value} value={d.value}>Dither: {d.label}</option>)}
       </select>
@@ -134,21 +134,23 @@ export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolo
         </button>
       )}
 
-      <div className="ai-import">
+      </>}
+      {importOnly && <div className="ai-import">
         <div className="ai-hint" style={{ marginTop: 12 }}>
-          Import an image to turn it into a tileset.
+          PNG / JPG
         </div>
         <div className="ai-file">
-          <span className="ai-file-title">Texture image</span>
+          <span className="ai-file-title">{es?'Textura':'Texture'}</span>
           <div className="ai-file-row">
             <label className="ai-file-btn">
-              Choose image
+              {es?'Elegir imagen':'Choose image'}
               <input type="file" accept="image/*" disabled={loading}
                 onChange={e => setImageFile(e.target.files?.[0] || null)} />
             </label>
-            <span className="ai-file-name">{imageFile ? imageFile.name : 'No file selected'}</span>
+            <span className="ai-file-name">{imageFile ? imageFile.name : (es?'Sin archivo':'No file selected')}</span>
           </div>
         </div>
+        <details><summary>{es?'Ajustes avanzados':'Advanced settings'}</summary>
         <label className="ai-smooth-toggle" style={{ marginTop: 8 }}>
           <input type="checkbox" checked={usePixelSnapper && !smooth} disabled={loading || smooth}
             onChange={e => setUsePixelSnapper(e.target.checked)} />
@@ -182,8 +184,9 @@ export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolo
         {smooth && (
           <div className="ai-hint">Tip: Use 64px Grid for maximum crisp detail.</div>
         )}
+        </details>
         <button className="ai-generate-btn" onClick={() => handleImport(false)} disabled={loading || !imageFile}>
-          {loading ? 'Processing...' : 'Generate tileset from image'}
+          {loading ? 'Processing...' : (es?'Generar desde imagen':'Generate tileset from image')}
         </button>
         {canRecolor && (
           <>
@@ -193,13 +196,12 @@ export function AIProceduralPanel({ tileSize, paletteHint, onGenerated, onRecolo
               disabled={loading || !imageFile}
               title="Keep the active template's shape (cobblestone, bricks, cracks…) and only repaint it with the image's palette"
             >
-              {loading ? 'Processing...' : 'Recolor form from image'}
+              {loading ? 'Processing...' : (es?'Usar solo la paleta':'Recolor form from image')}
             </button>
-            <div className="ai-hint">Recolor keeps the active shape, repainting it with the image's colors.</div>
+            <div className="ai-hint">{es?'La paleta mantiene la forma actual.':'Recolor keeps the current shape.'}</div>
           </>
         )}
-      </div>
-
+      </div>}
       {error && <div className="ai-error">{error}</div>}
 
       <RawAIPreview

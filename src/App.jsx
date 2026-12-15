@@ -223,6 +223,7 @@ export default function App({ auth = null }) {
 
   // Restore the last navigation context so a reload doesn't always dump the user
   // back on Editor ▸ Tileset (persisted in the effect below).
+  const [templateRequest,setTemplateRequest]=useState(0)
   const [activeView, setActiveView] = useState(() => readUI('activeView', 'editor')) // 'editor' | 'level' | 'spritecook'
   const [editorKind, setEditorKind] = useState(() => readUI('editorKind', 'tileset')) // 'tileset' | 'prop'
   const [tileSize, setTileSize]     = useState(32)
@@ -322,7 +323,7 @@ export default function App({ auth = null }) {
     const biome = { ...base, proceduralParams:{...base.proceduralParams,...editorTileset.proceduralParams}, colors: cloneColors(editorTileset.colors) }
     return Array.from({ length: animFrameCount - 1 }, (_, f) =>
       applyTileOverrides(generateBiomeTiles(biome, tileSize, f + 1), tileOverrides, tileSize))
-  }, [animFrameCount, mode, aiTextures, editorTileset.biomeId, editorTileset.colors, tileSize, tileOverrides])
+  }, [animFrameCount, mode, aiTextures, editorTileset.biomeId, editorTileset.colors, editorTileset.proceduralParams, tileSize, tileOverrides])
   const editorLayerTile = useMemo(
     () => ({ tiles: displayTiles, overrides: tileOverrides, tileSize, frames: editorAnimFrames, smooth: editorTileset.smooth || false }),
     [displayTiles, tileOverrides, tileSize, editorAnimFrames, editorTileset.smooth]
@@ -1343,8 +1344,9 @@ export default function App({ auth = null }) {
     ? `Click applies to layer: ${activeLayer?.name || '—'}`
     : 'Click loads into the editor'
 
+
   const galleryDock = (
-    <GalleryDock
+    <GalleryDock templateRequest={templateRequest}
       biomes={BIOMES}
       groundTemplates={GROUND_TEMPLATES}
       context={galleryContext}
@@ -1466,7 +1468,7 @@ export default function App({ auth = null }) {
           mode={mode} setMode={setMode} tileSize={tileSize} setTileSize={setTileSize}
           biome={editorTileset} onColorChange={handleColorChange}
           onProceduralParamChange={handleProceduralParamChange}
-          onLoadPreset={handleLoadPreset}
+          onLoadPreset={handleLoadPreset} onBrowseTemplates={()=>setTemplateRequest(n=>n+1)}
           onResetColors={handleResetBiomeColors} onShuffleColors={handleShuffleBiomeColors}
           drawing={drawing} tiles={displayTiles}
           onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural}

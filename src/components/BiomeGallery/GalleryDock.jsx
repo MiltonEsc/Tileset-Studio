@@ -63,17 +63,21 @@ function PropThumb({ asset }) {
   return <canvas ref={ref} />
 }
 
-// The card only shows a tiny 12-tile preview at 18 px cells, so cap the generation
+// The card only shows a tiny 12-tile preview at 24 px cells, so cap the generation
 // size hard — composing 48 tiles at a saved 64/128/256 px is wasteful (cost scales
 // with the square of the size). 24 px native is already more than the thumbnail can
 // show. Bump THUMB_VERSION to invalidate every cached thumbnail (e.g. if the
 // generators or this layout change).
 const PREVIEW_MAX = 24
-const THUMB_VERSION = 3
+const THUMB_VERSION = 6
 const THUMB_COLS = 4
 const THUMB_ROWS = 3
 const THUMB_CELL = 24
-const sample=computeIndexMap(Uint8Array.of(1,1,0,0,1,1,1,1,1,1,1,1),4,3)
+const samples=['110011111111','011011111111','111111111111','111110011001','101111111111']
+  .map(bits=>computeIndexMap(Uint8Array.from(bits,Number),4,3))
+const layouts={forest:0,desert:1,snow:1,cave:3,ocean:2,lava:2,grassland:4,dungeon:3,
+  'g-grass':2,'g-sand':2,'g-ice':2,'g-lava':1,'g-moss':3,'g-brick':4,'g-stonebrick':3}
+
 
 // Compose the first 12 tiles into the mini-preview and return a PNG data-URL.
 function tilesToThumbDataURL(tiles, tileSize, smooth, example) {
@@ -85,7 +89,7 @@ function tilesToThumbDataURL(tiles, tileSize, smooth, example) {
   ctx.imageSmoothingEnabled = smooth
   const native = composeNativeSheet(tiles, tileSize)
   for (let i = 0; i < THUMB_COLS * THUMB_ROWS; i++) {
-    const tileIdx = example ? sample[i] : i+1 // skip the empty tile at 0
+    const tileIdx = example ? samples[layouts[example]??0][i] : i+1 // skip the empty tile at 0
     if (!tileIdx || !tiles[tileIdx]) continue
     const sx = (tileIdx % 8) * tileSize
     const sy = Math.floor(tileIdx / 8) * tileSize
@@ -118,7 +122,7 @@ function CachedTileThumb({ definition, tileSize, keyBase, smooth = false }) {
           // Draw-mode tiles ignore the requested size and render at their native
           // basePixels side, so use the tiles' actual width as the source size.
           const actualSize = tiles?.[1]?.width || previewSize
-          const dataUrl = tilesToThumbDataURL(tiles, actualSize, smooth, keyBase.startsWith("gt:"))
+          const dataUrl = tilesToThumbDataURL(tiles, actualSize, smooth, keyBase.startsWith("gt:")?definition.biomeId:null)
           if (cancelled || !dataUrl) return
           setUrl(dataUrl)
           setThumb(cacheKey, dataUrl)
@@ -258,7 +262,7 @@ const StampCard = memo(function StampCard({ stamp, onSelect, onRemove, meta, onF
 })
 
 // Bottom library drawer: Tilesets (biome presets + cloud-saved) and Props.
-export function GalleryDock({
+export function GalleryDock({templateRequest,
   biomes, groundTemplates = [], context = '', activeBiomeId, activeSavedTilesetId, onSelectBiome,
   tilesets, defaultName, onSaveTileset, onLoadTileset, onRemoveTileset,
   assets, selectedAssetId, onSelectAsset,
@@ -313,6 +317,17 @@ export function GalleryDock({
     for (const t of [...biomes,...groundTemplates]) valid.add(`gt:${t.id}:v${THUMB_VERSION}:${Math.min(32, PREVIEW_MAX)}`)
     pruneThumbs(valid)
   }, [tilesets, biomes, groundTemplates, tilesetsLoading, tilesetsError])
+
+  const searchRef=useRef(null)
+  useEffect(()=>{
+    if(!templateRequest)return
+    setTab('tilesets')
+    setScope('all')
+    setSearch('')
+    setLibraryFilter('all')
+    setCategoryFilter('all')
+    searchRef.current?.focus()
+  },[templateRequest])
 
   const q = search.trim().toLowerCase()
   const accepts = (key, text, defaultCategory = '') => {
@@ -372,7 +387,7 @@ export function GalleryDock({
           </select>
         </div>
         <div className="spacer" />
-        <input type="search" aria-label={t("search")} className="text-input lib-search" value={search} onChange={e => setSearch(e.target.value)}
+        <input ref={searchRef} type="search" aria-label={t("search")} className="text-input lib-search" value={search} onChange={e => setSearch(e.target.value)}
           placeholder={t('search')} />
         {tab === 'tilesets' && (
           <>
