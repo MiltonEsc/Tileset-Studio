@@ -1470,7 +1470,7 @@ export default function App({ auth = null }) {
           onProceduralParamChange={handleProceduralParamChange}
           onLoadPreset={handleLoadPreset} onBrowseTemplates={()=>setTemplateRequest(n=>n+1)}
           onResetColors={handleResetBiomeColors} onShuffleColors={handleShuffleBiomeColors}
-          drawing={drawing} tiles={displayTiles}
+          drawing={drawing} tiles={displayTiles} source={editorLayerTile}
           onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural}
           onAIRecolor={handleAIRecolor}
           biomeId={editorTileset.biomeId} savedCount={tilesets.tilesets.length}

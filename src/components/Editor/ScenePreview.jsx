@@ -1,0 +1,149 @@
+import {useEffect,useMemo,useRef,useState} from 'react'
+import {computeIndexMap} from '../../core/autotile.js'
+import {variantAtlas,visualIndex} from '../../core/tileVariants.js'
+import {ANIM_FRAME_MS} from '../../core/tilesetDefinition.js'
+import {composeExportSheet} from '../../core/exportSheet.js'
+import {Btn} from '../ui/Btn.jsx'
+
+const width=20,height=8
+const layouts=[
+  ['....................','..####........###...','..####..###...###...','.................###',
+   '###.........########','#######..######..###','###########.......##','####...####.......##'],
+  ['####################','##....###...###...##','##....###...###...##','###...............##',
+   '#####...####....####','##......####......##','##......####......##','####################'],
+  Array(height).fill('#'.repeat(width)),
+]
+const sample=id=>Uint8Array.from(layouts[id].join(''),v=>Number(v==='#'))
+
+export function useScene(){
+  const [layout,setLayout]=useState(0)
+  const [maps,setMaps]=useState(()=>layouts.map((_,i)=>sample(i)))
+  const [erase,setErase]=useState(false)
+  const [lines,setLines]=useState(false)
+  const replace=next=>setMaps(prev=>prev.map((map,i)=>i===layout?next(map):map))
+  const reset=()=>replace(()=>sample(layout))
+  function paint(from,to,value){
+    replace(map=>{
+      const result=map.slice()
+      const steps=Math.max(1,Math.abs(to.x-from.x),Math.abs(to.y-from.y))
+      for(let i=0;i<=steps;i++){
+        const x=Math.round(from.x+(to.x-from.x)*i/steps)
+        const y=Math.round(from.y+(to.y-from.y)*i/steps)
+        result[y*width+x]=value
+      }
+      return result
+    })
+  }
+  return {grid:maps[layout],layout,setLayout,erase,setErase,lines,setLines,reset,paint}
+}
+
+export function SceneOptions({scene,es}){
+  return <div className="flow-options">
+    <strong>{es?'Escena de prueba':'Test scene'}</strong>
+    {(es?['Plataformas','Cavernas','Superficie continua']:['Platforms','Caves','Solid surface']).map((name,i)=>
+      <button key={name} aria-pressed={scene.layout===i} onClick={()=>scene.setLayout(i)}>{name}</button>)}
+    <div className="row-btns">
+      <button aria-pressed={!scene.erase} onClick={()=>scene.setErase(false)}>{es?'Pintar':'Paint'}</button>
+      <button aria-pressed={scene.erase} onClick={()=>scene.setErase(true)}>{es?'Borrar':'Erase'}</button>
+    </div>
+    <label><input type="checkbox" checked={scene.lines} onChange={e=>scene.setLines(e.target.checked)}/> {es?'Mostrar cuadrícula':'Show grid'}</label>
+    <Btn icon="reset" variant="outline" onClick={scene.reset}>{es?'Restablecer escena':'Reset scene'}</Btn>
+    <small>{es?'Arrastra sobre la escena. Los cambios son temporales y se incluyen en el ZIP.':'Drag on the scene. Changes are temporary and included in the ZIP.'}</small>
+  </div>
+}
+
+export function ScenePreview({source,scene,interactive,active,es}){
+  const canvas=useRef(null),stroke=useRef(null)
+  const atlas=useMemo(()=>variantAtlas(source),[source])
+  const indices=useMemo(()=>computeIndexMap(scene.grid,width,height),[scene.grid])
+  useEffect(()=>{
+    if(!active||!atlas?.tiles)return
+    const ctx=canvas.current.getContext('2d')
+    const frames=[atlas.tiles,...(atlas.frames||[])]
+    const s=atlas.tileSize
+    let frame=0
+    const draw=()=>{
+      const tiles=frames[frame++%frames.length]
+      ctx.clearRect(0,0,width*s,height*s)
+      indices.forEach((id,i)=>{
+        if(!id)return
+        const x=i%width,y=Math.floor(i/width)
+        const tile=tiles[visualIndex(atlas,id,-1,x,y)]
+        if(tile)ctx.putImageData(tile,x*s,y*s)
+      })
+      if(interactive&&scene.lines){
+        ctx.strokeStyle='#93cef55c'
+        for(let x=0;x<width;x++)for(let y=0;y<height;y++)ctx.strokeRect(x*s+.5,y*s+.5,s,s)
+      }
+    }
+    draw()
+    if(frames.length>1){
+      const timer=setInterval(draw,ANIM_FRAME_MS)
+      return ()=>clearInterval(timer)
+    }
+  },[active,atlas,indices,interactive,scene.lines])
+  const point=e=>{
+    const rect=e.currentTarget.getBoundingClientRect()
+    const cell=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v*n)))
+    return {x:cell((e.clientX-rect.left)/rect.width,width),y:cell((e.clientY-rect.top)/rect.height,height)}
+  }
+  return <canvas className="flow-scene" ref={canvas} width={width*source.tileSize} height={height*source.tileSize}
+    aria-label={es?'Escena de terreno':'Terrain scene'} data-interactive={interactive}
+    onContextMenu={e=>interactive&&e.preventDefault()}
+    onPointerDown={e=>{
+      if(!interactive||!e.isPrimary||![0,2].includes(e.button))return
+      e.currentTarget.setPointerCapture(e.pointerId)
+      const p=point(e),value=Number(!(scene.erase||e.button===2))
+      stroke.current={p,value}
+      scene.paint(p,p,value)
+    }}
+    onPointerMove={e=>{
+      if(!interactive||!stroke.current||!e.currentTarget.hasPointerCapture(e.pointerId))return
+      const p=point(e),prev=stroke.current.p
+      if(p.x===prev.x&&p.y===prev.y)return
+      scene.paint(prev,p,stroke.current.value)
+      stroke.current.p=p
+    }}
+    onLostPointerCapture={()=>{stroke.current=null}}/>
+}
+
+export function OutputPreview({source,format}){
+  const ref=useRef(null)
+  useEffect(()=>{
+    if(!source.tiles)return
+    const sheet=composeExportSheet(source.tiles,source.tileSize,1,source.frames,format)
+    ref.current.width=sheet.width
+    ref.current.height=sheet.height
+    ref.current.getContext('2d').drawImage(sheet,0,0)
+  },[source,format])
+  return <canvas className="flow-output" ref={ref}/>
+}
+
+export function SceneDownload({source,scene,es}){
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState(false)
+  const download=async()=>{
+    setBusy(true)
+    setError(false)
+    try{
+      const {createPackage}=await import('../../core/levelPackage.js')
+      const layer={name:'Terrain',kind:'autotile',visible:true,opacity:1,collision:true,
+        grid:scene.grid,manualTiles:new Int16Array(width*height).fill(-1)}
+      const level={width,height,layers:[layer],placedProps:[]}
+      const bytes=await createPackage({level,tileSize:source.tileSize,layerTiles:[source],assetsById:{}})
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}))
+      a.download='tileset-scene.zip'
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+    }catch{setError(true)}finally{setBusy(false)}
+  }
+  return <div className="flow-options">
+    <strong>{es?'Escena de prueba':'Test scene'} · 20 × 8</strong>
+    <small>{es?'Terreno sólido, atlas e importadores para Godot, Unity y Tiled a escala 1×.':'Solid terrain, atlas and importers for Godot, Unity and Tiled at 1×.'}</small>
+    <Btn icon="download" variant="outline" disabled={busy||!source.tiles} onClick={download}>
+      {busy?'…':es?'Descargar escena ZIP':'Download scene ZIP'}
+    </Btn>
+    {error&&<small role="alert">{es?'No se pudo generar el ZIP.':'Could not create ZIP.'}</small>}
+  </div>
+}

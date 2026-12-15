@@ -12,7 +12,7 @@ const WANG_16 = [
 
 // `frames` (optional) = extra animation frames (each an ImageData[48]); they
 // stack below the base sheet as full 8×6 blocks, top to bottom.
-export function exportTilesheet(tiles, tileSize, filename = 'tileset.png', scale = 1, frames = null, format = '48') {
+export function composeExportSheet(tiles, tileSize, scale = 1, frames = null, format = '48') {
   const blocks = [tiles, ...(frames || [])]
   const is16 = format === '16'
   const cols = is16 ? 4 : 8
@@ -60,6 +60,11 @@ export function exportTilesheet(tiles, tileSize, filename = 'tileset.png', scale
     }
   })
 
+  return canvas
+}
+
+export function exportTilesheet(tiles, tileSize, filename = 'tileset.png', scale = 1, frames = null, format = '48') {
+  const canvas=composeExportSheet(tiles,tileSize,scale,frames,format)
   canvas.toBlob(blob => {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
