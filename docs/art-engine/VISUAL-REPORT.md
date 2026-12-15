@@ -27,3 +27,19 @@ Las raíces cambian de longitud y posición. Las rocas ya no forman hiladas hori
 Con Vite en el puerto 3000, ejecutar `node scripts/art21.mjs` para regenerar las comparativas. Una ejecución local tardó 46, 84 y 271 ms respectivamente para generar tres atlas, componerlos y dibujar el mapa. Los tiempos son orientativos y no miden el coste por fotograma.
 
 [Propuesta simulada en el editor](director-mock.png)
+
+## Fase 3 · Materiales contiguos
+
+La escena de 20 × 10 mantiene la geometría y la semilla 4242. La referencia de 513bacb usa el pincel Original con g-stone para representar la piedra. En la nueva captura se usa el pincel Piedra en las mismas celdas. Las demás zonas conservan sus identificadores. Los contornos de tierra, piedra y espuma varían con la posición y vuelven al mismo punto en ambos extremos de cada perfil.
+
+![Materiales a 16 px](phase3-compare16.png)
+![Materiales a 32 px](phase3-compare32.png)
+![Materiales a 64 px](phase3-compare64.png)
+
+La siguiente serie conserva el escenario de plataformas de la fase 2.1 y sus parámetros. Permite comparar únicamente el reparto de variantes. El corte entre franjas independientes se mantiene. Los contactos orgánicos requieren materiales vecinos en la misma cuadrícula.
+
+[Plataformas a 16 px](phase3-variants16.png) · [Plataformas a 32 px](phase3-variants32.png) · [Plataformas a 64 px](phase3-variants64.png)
+
+Con Vite en el puerto 3000, `node scripts/phase3.mjs` y `node scripts/art21.mjs phase3` regeneran ambas series sin sobrescribir las referencias. En una ejecución local, la composición de las 200 celdas de materiales junto con la preparación del atlas de exportación tardó 19, 33 y 64 ms respectivamente. Los tiempos dependen de la máquina y del estado de la caché.
+
+[Editor de niveles](../visual/materials-level.png) · [Playa exportada](../visual/materials-beach.png) · [Camino de tierra](../visual/materials-path.png)

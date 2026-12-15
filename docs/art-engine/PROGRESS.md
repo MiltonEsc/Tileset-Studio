@@ -31,3 +31,10 @@ Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwri
 - En Blob47 se conservan 48 posiciones de base. Hasta 64 px, con variación activa, se añaden tres variantes por máscara y seis para el relleno, hasta 192 posiciones en total. Las ediciones manuales quedan protegidas. Los ajustes explícitos de motivos de capa tienen prioridad.
 - Los documentos sin dirección mantienen sus valores originales. La sección Dirección de arte 2.1 permite activar los ajustes en Pixel Art. Los controles dependen del material.
 - [Comparativas y límites](VISUAL-REPORT.md). Pendiente la prueba con una respuesta real de OpenAI.
+
+## Fase 3 · Transiciones y variantes
+
+- Diez pares de césped, tierra, arena, agua y piedra. Blob47 evalúa también diagonales cóncavas, Cardinal-17 usa los cuatro lados y Dual Grid-15 interpola esquinas. Los perfiles conservan extremos comunes. Original queda reservado para el atlas del usuario.
+- La cuadrícula de materiales conserva los identificadores 0–5. Piedra usa el 6 y activa la versión 2 de la cuadrícula al guardar. Al retirar la última piedra se vuelve a escribir versión 1. La máscara binaria de ocupación acompaña ambas versiones.
+- Las texturas distribuyen doce variantes de superficie por posición. En Blob47 con dirección de arte, la selección estructural separa índices iguales entre vecinos horizontales y verticales de la misma máscara a partir del 50 % de variación. Una pieza manual mantiene prioridad.
+- Pasaron las pruebas de vecinos, parches incrementales, historial, guardado, PNG, referencias de atlas y animación del paquete. [Informe visual](VISUAL-REPORT.md).

@@ -227,3 +227,11 @@ GPT propone la paleta y los parámetros del renderizado local. El panel Direcci�
 Validación local en feature/art-engine-v2. Pasaron 138 de 138 pruebas y la compilación. Playwright verificó el reintento tras JSON inválido, la vista previa, la aplicación, la modificación y el contenido enviado al guardar con API simulada. Por separado se verificaron registro, persistencia y aislamiento con PostgreSQL en Docker. La regresión cubrió pintura, deshacer, recarga, PNG, animaciones, objetos, edición manual y autotiling. Sin llamadas facturables a OpenAI ni cambios en producción.
 
 [Comparativas a 16, 32 y 64 px y limitaciones](art-engine/VISUAL-REPORT.md).
+
+## Fase 3 · Materiales y variación espacial
+
+Se incorporó Piedra en Niveles → Materiales. Los cinco pinceles de terreno tienen transiciones dentro de una misma capa. Original conserva el atlas asignado y los contactos entre capas siguen separados. Cambia el aspecto de los terrenos pintados y la distribución de variantes procedurales. Se mantienen la ocupación y las ediciones manuales. Para abrir una cuadrícula con Piedra hace falta un lector compatible con materialGrid versión 2.
+
+Pasaron 147 pruebas, la compilación y las comprobaciones de Docker local. Playwright verificó migración con copia, pintura y borrado, historial, bloqueos, selección, guardado y recarga con el mismo PNG. También se validaron las referencias de Tiled y la animación del ZIP. Comandos de revisión con Vite en el puerto 3000, `node scripts/review.mjs materials`, `node scripts/review.mjs regression` y `node scripts/review.mjs package --stone`.
+
+[Comparativas de materiales y plataformas a 16, 32 y 64 px](art-engine/VISUAL-REPORT.md).
