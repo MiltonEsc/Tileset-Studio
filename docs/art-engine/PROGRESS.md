@@ -8,3 +8,13 @@ Ejecutar npm run dev y abrir http://127.0.0.1:3000/art-lab.html. Seleccionar Art
 - node scripts/art.mjs generó capturas y comprobó edición y restablecimiento en ambos motores. node scripts/review.mjs regression y package verificaron guardado, reapertura, deshacer, exportación PNG y ZIP.
 - Con el protocolo de scripts/bench.mjs after . y salida separada para conservar los históricos, p95 de pincel del editor estable de 34,2 / 34,4 / 34,1 ms para 64² / 256² / 512². [Resultados](bench-prod-after.json). El prototipo se midió aparte en una ejecución de tres atlas de 32 px, 30,8 ms sin caché propia. La lectura anterior ya estaba cacheada y no es comparable.
 - Queda pendiente la aprobación visual antes de integrar el motor, cambiar interfaces o migrar IA. No se modificó producción.
+
+## Sustitución del motor y UX · 15 de diciembre de 2026
+
+La decisión posterior del usuario sustituye el alcance del prototipo. Se retiró el generador procedural anterior del código y del laboratorio. Las referencias históricas quedan como PNG. El editor, los niveles y la galería reconstruyen definiciones procedurales con el motor artístico. Un proyecto antiguo puede cambiar de aspecto al abrirse. Se mantienen dibujo manual, texturas importadas, overrides y máscaras específicas de SpriteCook.
+
+[Antes](gallery-before.png) · [Después](gallery-after.png) · [23 ejemplos](catalog.png) · [Vista del editor con respuesta GPT simulada](editor-gpt-mock.png)
+
+La sección Crear ofrece GPT, plantillas e importación. La propuesta GPT valida identificador, cinco colores y semilla antes de dibujar el atlas local. Requiere confirmación para aplicar y se bloquea con ediciones manuales. Edición conversacional continua y navegación global de cuatro pasos quedan pendientes. [Configuración y límites del servidor](OPENAI.md).
+
+npm test pasó 130/130. Se sustituyeron cinco pruebas obsoletas de adaptadores y se añadieron seis para la integración nueva. Build correcto. Playwright pasó gallery, gpt, regression, package y materials. La captura ampliada de catálogo expande el panel para mostrar todas las tarjetas. Los controles del editor se probaron sin sesión y con una respuesta simulada. No se realizó una llamada facturable. El benchmark de producción del editor dio 34,2 / 34,3 / 34,1 ms de p95 para 64² / 256² / 512² con terreno estático. [Mediciones](openai-bench-prod-after.json).

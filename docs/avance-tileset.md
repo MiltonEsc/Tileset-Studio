@@ -205,3 +205,7 @@ npm test 120/120 y build correctos. Playwright pasó package, regression, materi
 ## Revisión artística · 2026-12-15
 
 T14 en pausa. La rama feature/art-engine-v2 parte de 9661c9a. Se realizó limpieza acotada, auditoría y una prueba de concepto separada de césped, tierra y piedra. [Avance y pruebas](art-engine/PROGRESS.md) · [Comparativa](art-engine/VISUAL-REPORT.md). El editor estable sigue cargando el motor anterior.
+
+## Motor artístico activo y OpenAI · 2026-12-15
+
+En feature/art-engine-v2 se sustituyó el motor procedural, se rediseñaron los 23 ejemplos y se integró Crear con GPT, plantillas e importación. [Resultados](art-engine/PROGRESS.md) · [OpenAI](art-engine/OPENAI.md). Las pruebas se hicieron localmente. La función y su migración quedan sin desplegar.
