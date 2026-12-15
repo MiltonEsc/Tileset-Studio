@@ -143,4 +143,3 @@ test('Tiled cycles extension slots with the same stride as the editor', () => {
   assert.deepEqual(anim.map(a=>a.tileid),[id,id+stride,id+stride*2])
   assert.ok(anim.every(a=>a.tileid<model.tilesets[0].tileCount))
 })
-

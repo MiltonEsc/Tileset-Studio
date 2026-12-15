@@ -66,4 +66,3 @@ Pradera dio 0 errores y 0 avisos. La simulación modificó la primera fila de la
 - Pruebas unitarias de transparencia y franjas en cuadros de 8/16/32/64 px, índices, piezas ausentes, paleta, pesos, arte manual y estructura de animación Tiled. No se ejecutaron motores externos, servicios remotos ni mediciones de rendimiento. El inspector trabaja sobre un mapa de prueba Blob47. La paleta de referencia admite los tonos del original, incluidos los retoques existentes.
 
 Último ticket verificado T03. Sigue T04, modelo multiterreno y migración con copia de seguridad, validación de versiones y adaptador para cuadrículas binarias.
-

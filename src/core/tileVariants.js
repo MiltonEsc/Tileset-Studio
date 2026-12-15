@@ -194,4 +194,3 @@ export function variantAtlas(source, legacy = false) {
 export function visualIndex(atlas, idx, manualIdx, x, y) {
   return manualIdx >= 0 || !atlas.resolve ? idx : atlas.resolve(idx, x, y)
 }
-

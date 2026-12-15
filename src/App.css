@@ -1159,4 +1159,3 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .tile-report p { color:var(--ink-dim); line-height:1.5; margin:0; }
 .tile-findings { display:grid; gap:5px; max-height:210px; overflow:auto; }
 @media(max-width:650px) { .tile-report-body { grid-template-columns: 1fr; } }
-

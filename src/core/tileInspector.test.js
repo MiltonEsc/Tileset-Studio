@@ -50,4 +50,3 @@ test('Inspect even unused variants against their source without changing the sou
   assert.ok(issues.some(i=>i.slot===last && i.code==='seam'))
   assert.equal(source.tiles[47].data[0],255)
 })
-

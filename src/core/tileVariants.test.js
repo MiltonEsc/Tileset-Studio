@@ -155,4 +155,3 @@ test('The legacy fill switch keeps alpha and can be turned off again', () => {
   }
   assert.equal(variantAtlas(source,false),source)
 })
-
