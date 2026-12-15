@@ -1,3 +1,4 @@
+import {sceneSky} from '../../core/sceneSky.js'
 import {useEffect,useRef,useState} from 'react'
 import {useAIModel} from '../../hooks/useAIModel.js'
 import {generateText} from '../../core/aiText.js'
@@ -21,6 +22,8 @@ function SceneImage({bundle}){
     ctx.canvas.width=width*s
     ctx.canvas.height=height*s
     ctx.imageSmoothingEnabled=false
+    const sky=sceneSky(level.layers[0].tileset.profile,width,height)
+    if(sky)ctx.drawImage(sky,0,0,width*s,height*s)
     for(const layer of readLevelLayers(level)){
       const atlas=variantAtlas({tileSize:s,tiles:tilesFromDefinition(layer.tileset.definition,s)})
       const sheet=composeNativeSheet(atlas.tiles,s)

@@ -1,3 +1,4 @@
+import {sceneSky} from './sceneSky.js'
 import { GODOT_ANIMATION } from './runtimeImporter.js'
 import { zipSync, strToU8 } from 'fflate'
 import { buildLevelModel, tiledMap, genericJson, GODOT_IMPORTER, UNITY_IMPORTER } from './exportLevel.js'
@@ -106,6 +107,14 @@ export async function createPackage(ctx) {
   const layout=objectLayout(assets)
   const {data,map}=packageMaps(model,layout,collisionRuns(ctx.level,ctx.assetsById))
   const files={}
+  const profile=ctx.level.layers.find(l=>l.tileset?.profile)?.tileset.profile
+  const sky=sceneSky(profile,model.width,model.height,model.tileSize)
+  if(sky){
+    data.background='background.png'
+    files[data.background]=await pixels(sky)
+    map.layers.unshift({id:map.nextlayerid++,type:'imagelayer',name:'Sky',image:data.background,
+      x:0,y:0,opacity:1,visible:true})
+  }
   const json=obj=>strToU8(JSON.stringify(obj))
   for(const ts of model.tilesets) {
     files[data.tilesets[ts.id].image]=await pixels(ts.canvas)

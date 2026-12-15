@@ -1,3 +1,4 @@
+import {sceneSky} from '../../core/sceneSky.js'
 import { SceneLight } from './SceneLight.jsx'
 import { Playtest } from './Playtest.jsx'
 import { MATERIAL_KEY } from '../../core/materialRules.js'
@@ -154,6 +155,16 @@ export function LevelCanvas({
 
   const appRef = useRef(null)
   const appReadyRef = useRef(false)
+  const skyHost=useRef(null)
+  const skyProfile=layers.find(l=>l.tileset?.profile)?.tileset.profile
+  useEffect(()=>{
+    const sky=sceneSky(skyProfile,width,height)
+    if(!sky)return
+    const el=skyHost.current
+    sky.style.cssText='display:block;width:100%;height:100%;image-rendering:pixelated'
+    el.appendChild(sky)
+    return ()=>sky.remove()
+  },[skyProfile?.seed,skyProfile?.backdrop,width,height])
   const terrainContainerRef = useRef(null)
   const propsContainerRef = useRef(null)
   const layerStateCacheRef = useRef(new Map())
@@ -1119,6 +1130,7 @@ export function LevelCanvas({
       onPointerLeave={handleLeave}
       onContextMenu={e => e.preventDefault()}
     >
+      <div ref={skyHost} style={{position:"absolute",inset:0,pointerEvents:"none"}}/>
       {active && effects?.lighting && !effects.economy &&
         <SceneLight {...{effects,layers,placedProps,width,height}} />}
       {readOnly && active && <Playtest {...{layers,width,height,placedProps,assetsById,cellPx}} />}

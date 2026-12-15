@@ -1,3 +1,4 @@
+import {sceneSky} from '../../core/sceneSky.js'
 ﻿import { useEffect, useRef } from 'react'
 import { playWorld, spawn, advance, STEP } from '../../core/playtest.js'
 import { useI18n } from '../../i18n.jsx'
@@ -72,7 +73,7 @@ export function Playtest({layers,width,height,placedProps,assetsById,cellPx}) {
   const top=layers.find(l=>l.tileset?.profile)?.tileset.profile.perspective==='topdown'
   useEffect(()=>{
     const world=playWorld({layers,width,height,placedProps},assetsById)
-    if (!world.top) backdrop(sky.current,world)
+    if (!world.top && !world.profile?.backdrop) backdrop(sky.current,world)
     const canvas=actor.current, ctx=canvas.getContext('2d')
     let player=spawn(world), jump=false, frame, last=performance.now(), elapsed=0
     if(!player) { hint.current.textContent=es?'No hay espacio libre':'No free space'; return }
@@ -145,7 +146,7 @@ export function Playtest({layers,width,height,placedProps,assetsById,cellPx}) {
     }
   },[layers,width,height,placedProps,assetsById,cellPx,es])
   return <>
-    {!top && <canvas className="play-back" ref={sky} />}
+    {!top && !layers.some(l=>l.tileset?.profile?.backdrop) && <canvas className="play-back" ref={sky} />}
     <canvas className="play-actor" ref={actor} width="16" height="16" style={{width:cellPx,height:cellPx}}/>
     <div className="play-hint" ref={hint}>WASD · ↑ ↓ ← → {top?'':es?' · Espacio para saltar · C cueva':' · Space to jump · C cave'} · R {es?'reiniciar':'reset'} · Esc</div>
   </>
