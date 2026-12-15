@@ -1,3 +1,4 @@
+import {deposits} from './relief.js'
 import {BITS} from '../constants/bitmaskTable.js'
 
 // Two coordinated ramps and an accent. All pixels select an existing swatch.
@@ -45,7 +46,8 @@ export function rockField(s,art,roll,stable){
       if(dist<best){
         second=best;best=dist
         const slope=dy*1.2+(art.light==='left'?dx:-dx)*.6
-        face=slope< -s*.115? .58+tint*.09 : slope>s*.105?.27:.38+tint*.08
+        const tintShift=(tint-1)*warp
+        face=slope< -s*(.12+tintShift*.04)? .67+tintShift*.13 : slope>s*.105?.23:.45+tintShift*.105
       }else if(dist<second)second=dist
     }
     if(outcrop&&warp>.1){
@@ -58,12 +60,12 @@ export function rockField(s,art,roll,stable){
       }else second=Math.min(second,distance)
     }
     const gap=second-best
-    field[y*s+x]=gap<Math.max(.75,s*.022)?.09:gap<s*.052&&face>.65?.84:face
+    field[y*s+x]=gap<Math.max(.75,s*.022)?.09:gap<s*.048&&face>.6?.84:gap<s*.07&&face<.38?.15:face
   }
   return field
 }
 
-export function detail(data,s,mask,type,art,inks,roll,field){
+export function detail(data,s,mask,type,art,inks,roll,field,canopy){
   const {ground,main,accent,shine}=inks
   const unit=Math.max(1,Math.floor(s/24))
   const tone=(p,n)=>p[Math.round(n*(p.length-1))]
@@ -75,7 +77,7 @@ export function detail(data,s,mask,type,art,inks,roll,field){
   const top=!(mask&BITS.T)
   const meadow=type==='meadow'
   const crown=top&&type==='grass'
-  const depth=Math.round(s*(.18+.23*art.height/100))
+  const depth=Math.floor(s*(.18+.23*art.height/100))
   const light=art.light==='left'?-1:1
   const edge=Math.max(1,Math.round(s/20))
   const dark=tone(ground,.1)
@@ -92,6 +94,7 @@ export function detail(data,s,mask,type,art,inks,roll,field){
     }
   }
   if(!field&&!meadow&&['grass','dirt','mud','gravel','ash'].includes(type)){
+    deposits(s,roll,light,put,[tone(ground,.19),tone(ground,.37),tone(ground,.76)])
     for(let i=0;i<Math.ceil(s/8);i++){
       if(roll(710+i,100)>=art.stones)continue
       const w=Math.max(3,Math.round(s*(.09+.17*art.rockSize/100)*(1+roll(720+i,50)/100)))
@@ -106,12 +109,12 @@ export function detail(data,s,mask,type,art,inks,roll,field){
     if(crown || type==='dirt'&&top){
       for(let i=0;i<Math.round(art.roots*s/850);i++){
         let x=2+roll(760+i,s-4)
-        const start=crown?depth:1
-        const len=Math.floor(s*(.24+roll(770+i,38)/100))
+        const start=crown?canopy.roots[x]:1
+        const len=Math.floor(s*(.18+roll(770+i,32)/100))
         for(let j=0;j<len;j++){
           if(j%(unit*2)===0)x+=roll(800+i*80+j,3)-1
           put(x,start+j,dark)
-          if(j<len*.7)put(x+light,start+j,tone(ground,.77))
+          if(j<len*.64)put(x+light,start+j,tone(ground,.64))
           if(j===Math.floor(len*.5))for(let d=1;d<4*unit;d++)put(x-light*d,start+j+d,dark)
         }
       }
@@ -119,15 +122,23 @@ export function detail(data,s,mask,type,art,inks,roll,field){
   }
   if(crown){
     for(let x=1;x<s-1;x++){
-      const d=depth+Math.round(unit*Math.sin(x*.46+roll(91,7))+unit*Math.sin(x*.8))
-      for(let y=1;y<=d+2*unit;y++)
-        put(x,y,y>d?dark:tone(main,y<3*unit?.95:y<d*.6?.72:y<d-unit?.5:.24))
+      const d=canopy.roots[x],tip=canopy.tips[x]
+      const slope=canopy.roots[x+light]-d
+      const lit=slope<0?.08:slope>0?-.09:0
+      for(let y=1;y<=d+3*unit;y++){
+        if(y>d){
+          put(x,y,y<=d+unit?dark:tone(ground,.28))
+          continue
+        }
+        const f=(y-tip)/Math.max(1,d-tip)
+        put(x,y,tone(main,y<tip+unit?.96:f<.36?.74+lit:f<.77?.52+lit:.22))
+      }
     }
   }
   if(crown||meadow){
     for(let i=0;i<Math.round(art.vegetation*s/350);i++){
       const x=2+roll(900+i,s-4)
-      const y=meadow?3+roll(970+i,s-4):Math.max(3,depth-1-roll(970+i,3))
+      const y=meadow?3+roll(970+i,s-4):Math.max(3,canopy.roots[x]-1-roll(970+i,3))
       const h=2+Math.round((1+roll(1000+i,5))*unit*art.height/100)
       for(let k=0;k<h;k++){
         const bend=Math.floor(k/2)

@@ -1,3 +1,4 @@
+import {turfProfile} from './relief.js'
 import {readDirection} from '../core/direction.js'
 import {inks,rockField,detail} from './directed.js'
 import {shapes} from './structural.js'
@@ -18,7 +19,7 @@ function palette(c){
   return [edge,dark,mid,base,mix(base,light),light,mix(light,[255,244,196])]
 }
 
-function paint(mask,material,s,seed,variant,custom,params){
+function paint(mask,material,s,variant,custom,params,random,canopy){
   const data=new Uint8ClampedArray(s*s*4)
   const stone=['stone','cobble','ice'].includes(material)
   const grass=custom||leaf
@@ -27,7 +28,6 @@ function paint(mask,material,s,seed,variant,custom,params){
   const turf=!meadow && material==='grass' && !(mask&BITS.T)
   const colors=meadow?grass:material==='grass'?(params.soil||earth):custom||(stone?slate:earth)
   const u=Math.max(1,Math.floor(s/24))
-  const random=(n,max)=>pickVariant(seed+n*137,variant+31,max)
   const dot=(x,y,c,p=colors)=>{
     if(x<0||x>=s||y<0||y>=s)return
     const i=(y*s+x)*4
@@ -121,11 +121,11 @@ function paint(mask,material,s,seed,variant,custom,params){
     }
   }else{
     // Keep a quiet perimeter. Only silhouettes and occlusion touch the seam.
-    const count=Math.max(2,Math.floor(s/8))
+    const count=params.directed&&['grass','dirt','mud','gravel','ash'].includes(material)?0:Math.max(2,Math.floor(s/8))
     for(let n=0;n<count;n++){
       const w=4+random(n+41,Math.floor(s*.36)),h=3+random(n+21,4*u)
       const x=2+random(n+1,s-w-3),y=2+random(n+12,s-h-3)
-      slab(x,y,w,h,params.directed?.budget===8?(n%2?5:1):(n%2?4:2),false)
+      slab(x,y,w,h,n%2?4:2,false)
       if(!params.directed&&(n===1 || (n===3 && variant%3===1))){
         const size=Math.min(w,4+random(20,5*u))
         slab(x,y,size,Math.min(h,5*u),4,true)
@@ -139,9 +139,9 @@ function paint(mask,material,s,seed,variant,custom,params){
       for(let k=1;k<w-1;k++)dot(x+k,y+h-1,2)
       if(s>=32)slab(Math.max(1,x-4*u),y+u,3*u,2*u,5,false)
     }
-    if(turf){
+    if(turf&&!canopy){
 
-      for(let i=0;!params.directed&&i<1+variant%3;i++){
+      for(let i=0;i<1+variant%3;i++){
         let x=3+random(i+70,s-7)
         const len=Math.floor(s*.41)+random(i+77,Math.floor(s*.25))
         for(let j=0;j<len;j++){
@@ -161,7 +161,7 @@ function paint(mask,material,s,seed,variant,custom,params){
           else dot(x,y,y<u?6:y<3*u?5:y<d*.65?4:y<d?3:y<d+u?2:1,grass)
         }
       }
-      for(let i=0;!params.directed&&i<Math.floor(s/5);i++){
+      for(let i=0;i<Math.floor(s/5);i++){
         const x=2+random(80+i,s-5),y=3+random(91+i,Math.max(1,depth-2))
         for(let k=0;k<3*u;k++){
           dot(x,y-k,5,grass)
@@ -181,7 +181,7 @@ function paint(mask,material,s,seed,variant,custom,params){
 
     const corner=Math.min(inner(T,L,TL)?x+y:s,inner(T,R,TR)?right+y:s,
       inner(B,L,BL)?x+bottom:s,inner(B,R,BR)?right+bottom:s)
-    const lip=turf?Math.min(x+1,right+1,Math.round(u*(1.5+Math.sin(x*Math.PI*(3+variant%5)/(s-1))+.7*Math.sin(x*Math.PI*11/(s-1))))):0
+    const lip=canopy?canopy.tips[x]:turf?Math.min(x+1,right+1,Math.round(u*(1.5+Math.sin(x*Math.PI*(3+variant%5)/(s-1))+.7*Math.sin(x*Math.PI*11/(s-1))))):0
     if(params.platform && (dx+dy<2*u || (turf && y<Math.max(1,lip)))){
       data.fill(0,(y*s+x)*4,(y*s+x+1)*4)
       continue
@@ -217,12 +217,13 @@ export function artTiles(material,size,seed=4242,variant=0,params={platform:true
     params={...params,directed:art,soil:seven(tones.ground),depth:.18+.23*art.height/100}
   }
   function render(mask,v,base){
-    const tile=paint(mask,material,size,seed,v,custom,params)
-    if(!art)return tile
     const roll=(n,max)=>pickVariant(seed+n*137,v+31,max)
+    const canopy=art&&forest&&!(mask&BITS.T)?turfProfile(size,roll,art.height):null
+    const tile=paint(mask,material,size,v,custom,params,roll,canopy)
+    if(!art)return tile
     const stable=(n,max)=>pickVariant(seed+n*137,31,max)
     if(rock&&!fields.has(v))fields.set(v,rockField(size,art,roll,stable))
-    detail(tile.data,size,mask,params.meadow?'meadow':material,art,tones,roll,fields.get(v))
+    detail(tile.data,size,mask,params.meadow?'meadow':material,art,tones,roll,fields.get(v),canopy)
     if(base){
       const a=new Uint32Array(tile.data.buffer),b=new Uint32Array(base.data.buffer)
       for(let i=0;i<size;i++)for(const k of [i,a.length-1-i,i*size,(i+1)*size-1])a[k]=b[k]
