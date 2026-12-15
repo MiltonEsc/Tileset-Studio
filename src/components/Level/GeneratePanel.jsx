@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useI18n } from '../../i18n.jsx'
+import { useEffect, useRef, useState } from 'react'
 import { Btn } from '../ui/Btn.jsx'
 import { GridThumb } from './GridThumb.jsx'
 import {
@@ -14,11 +15,26 @@ export function GeneratePanel({ level, onSurprise }) {
   const [seedLocked, setSeedLocked] = useState(false)
   const [variations, setVariations] = useState(null)
 
+  const es=useI18n().language==='es'
+  const worker=useRef(null)
+  const [status,setStatus]=useState('')
+  const cancel=()=>{
+    worker.current?.terminate()
+    worker.current=null
+  }
+  useEffect(()=>{
+    setStatus('')
+    setVariations(null)
+    return cancel
+  },[params,genType,seed,level.width,level.height,level.activeLayerIdx])
+
   const specs = GENERATOR_PARAMS[genType] || []
 
   // Each apply is one level.generate call → one undo entry. Sliders only stage
   // params; nothing regenerates until an explicit action.
   const apply = (type, p, s) => {
+    cancel()
+    setStatus('')
     level.generate(type, { ...sanitizeParams(type, p), seed: s })
     setVariations(null)
   }
@@ -45,6 +61,31 @@ export function GeneratePanel({ level, onSurprise }) {
   const showVariations = () => {
     const w = level.width, h = level.height
     const base = sanitizeParams(genType, params)
+    if(w*h>=65536 && typeof Worker!=='undefined'){
+      cancel()
+      setVariations(null)
+      setStatus('busy')
+      try{
+        const job=new Worker(new URL('../../core/variations.worker.js',import.meta.url),{type:'module'})
+        worker.current=job
+        job.onmessage=({data})=>{
+          if(worker.current!==job) return
+          cancel()
+          setVariations(data)
+          setStatus('')
+        }
+        job.onerror=()=>{
+          if(worker.current!==job) return
+          cancel()
+          setStatus('error')
+        }
+        job.postMessage({type:genType,w,h,base,seeds:Array.from({length:VARIATION_COUNT},()=>randomSeed())})
+      }catch{
+        cancel()
+        setStatus('error')
+      }
+      return
+    }
     setVariations(Array.from({ length: VARIATION_COUNT }, () => {
       const s = randomSeed()
       return { seed: s, w, h, grid: GENERATORS[genType].fn(w, h, { ...base, seed: s }) }
@@ -110,9 +151,13 @@ export function GeneratePanel({ level, onSurprise }) {
 
       <div className="row-btns">
         <Btn size="sm" variant="primary" icon="spark" full onClick={regenerate}>Generate</Btn>
-        <Btn size="sm" variant="outline" icon="grid" full onClick={showVariations}>Variations</Btn>
+        <Btn size="sm" variant="outline" icon="grid" full onClick={showVariations}>{es?'Variaciones':'Variations'}</Btn>
       </div>
 
+      {status==='busy' && <button className="gen-mini-btn" onClick={()=>{cancel();setStatus('')}}>
+        {es?'Cancelar variaciones':'Cancel variations'}
+      </button>}
+      {status==='error' && <small role="alert">{es?'Error al generar variaciones':'Variation generation failed'}</small>}
       {variations && (
         <div className="gen-variations">
           {variations.map((v, i) => (

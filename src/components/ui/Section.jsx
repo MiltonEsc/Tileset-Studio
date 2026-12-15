@@ -7,6 +7,15 @@ export function Section({ title, icon, right, children, defaultOpen = true, dens
   return (
     <div style={{ borderBottom: '1px solid var(--line-soft)' }}>
       <div
+        role="button" tabIndex={0} aria-expanded={open}
+        onKeyDown={event=>{
+          if(event.target!==event.currentTarget) return
+          if(event.key==='Escape') setOpen(false)
+          if(event.key===' ' || event.key==='Enter'){
+            event.preventDefault()
+            setOpen(value=>!value)
+          }
+        }}
         onClick={() => setOpen(!open)}
         style={{ display: 'flex', alignItems: 'center', gap: 8, padding: dense ? '11px 18px' : '14px 18px', cursor: 'pointer', userSelect: 'none' }}
       >
