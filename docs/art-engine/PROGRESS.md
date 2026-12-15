@@ -24,3 +24,10 @@ npm test pasó 130/130. Se sustituyeron cinco pruebas obsoletas de adaptadores y
 La [instalación local]( ../DOCKER.md ) reemplaza Supabase y sus funciones. El servidor Node sirve la web en 127.0.0.1:3080 y centraliza las cuentas, documentos y OpenAI. Se archivó el esquema anterior sin acceder a datos remotos. La aplicación utiliza un volumen nuevo.
 
 Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwright verificó alta, guardado, recarga, aislamiento, cuotas, recuperación, cierre de sesión y persistencia del nivel y la sesión al reiniciar ambos servicios. Sin solicitudes facturables. Falta la clave privada para usar OpenAI en vivo.
+
+## 01 y 02 · Dirección de arte y variación estructural
+
+- El esquema de GPT incorpora controles validados. El editor presenta un terreno conectado y permite ajustar la propuesta localmente. La definición conserva `proceduralParams.art` con versión 1.
+- En Blob47 se conservan 48 posiciones de base. Hasta 64 px, con variación activa, se añaden tres variantes por máscara y seis para el relleno, hasta 192 posiciones en total. Las ediciones manuales quedan protegidas. Los ajustes explícitos de motivos de capa tienen prioridad.
+- Los documentos sin dirección mantienen sus valores originales. La sección Dirección de arte 2.1 permite activar los ajustes en Pixel Art. Los controles dependen del material.
+- [Comparativas y límites](VISUAL-REPORT.md). Pendiente la prueba con una respuesta real de OpenAI.

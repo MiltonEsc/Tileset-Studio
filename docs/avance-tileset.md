@@ -219,3 +219,11 @@ Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwri
 ## Crear con GPT · JSON de paletas
 
 Se solicita un esquema estricto para paletas y se admiten respuestas JSON dentro de un único bloque Markdown. Pruebas 132/132. node scripts/check-palette.mjs verificó el error recuperable y la vista previa de bosque magico en Docker con respuestas simuladas.
+
+## Entregas 01 y 02 · Dirección artística y motor 2.1
+
+GPT propone la paleta y los parámetros del renderizado local. El panel Dirección de arte 2.1 permite editar la luz, el contraste, el límite de colores, los detalles y la variación, con opciones de vegetación, raíces y roca según el material. El editor admite propuestas anteriores y mantiene las definiciones antiguas sin cambios automáticos.
+
+Validación local en feature/art-engine-v2. Pasaron 138 de 138 pruebas y la compilación. Playwright verificó el reintento tras JSON inválido, la vista previa, la aplicación, la modificación y el contenido enviado al guardar con API simulada. Por separado se verificaron registro, persistencia y aislamiento con PostgreSQL en Docker. La regresión cubrió pintura, deshacer, recarga, PNG, animaciones, objetos, edición manual y autotiling. Sin llamadas facturables a OpenAI ni cambios en producción.
+
+[Comparativas a 16, 32 y 64 px y limitaciones](art-engine/VISUAL-REPORT.md).
