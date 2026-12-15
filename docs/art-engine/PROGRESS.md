@@ -18,3 +18,9 @@ La decisión posterior del usuario sustituye el alcance del prototipo. Se retir�
 La sección Crear ofrece GPT, plantillas e importación. La propuesta GPT valida identificador, cinco colores y semilla antes de dibujar el atlas local. Requiere confirmación para aplicar y se bloquea con ediciones manuales. Edición conversacional continua y navegación global de cuatro pasos quedan pendientes. [Configuración y límites del servidor](OPENAI.md).
 
 npm test pasó 130/130. Se sustituyeron cinco pruebas obsoletas de adaptadores y se añadieron seis para la integración nueva. Build correcto. Playwright pasó gallery, gpt, regression, package y materials. La captura ampliada de catálogo expande el panel para mostrar todas las tarjetas. Los controles del editor se probaron sin sesión y con una respuesta simulada. No se realizó una llamada facturable. El benchmark de producción del editor dio 34,2 / 34,3 / 34,1 ms de p95 para 64² / 256² / 512² con terreno estático. [Mediciones](openai-bench-prod-after.json).
+
+## PostgreSQL 17 y Docker Compose · 15 de diciembre de 2026
+
+La [instalación local]( ../DOCKER.md ) reemplaza Supabase y sus funciones. El servidor Node sirve la web en 127.0.0.1:3080 y centraliza las cuentas, documentos y OpenAI. Se archivó el esquema anterior sin acceder a datos remotos. La aplicación utiliza un volumen nuevo.
+
+Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwright verificó alta, guardado, recarga, aislamiento, cuotas, recuperación, cierre de sesión y persistencia del nivel y la sesión al reiniciar ambos servicios. Sin solicitudes facturables. Falta la clave privada para usar OpenAI en vivo.

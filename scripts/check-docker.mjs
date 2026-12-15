@@ -41,6 +41,14 @@ try{
    const data={name:'record',layers:[{id:'a'}],width:1,height:1}
    const row=await (await api.post(path,{data})).json()
    assert.ok(row.id)
+   if(kind==='levels'&&process.argv.includes('--restart')){
+     execFileSync('docker',['compose','stop','app','db'])
+     execFileSync('docker',['compose','up','-d','--wait','db','app'])
+     await page.waitForTimeout(2000)
+     const stored=await (await api.get(path)).json()
+     assert.deepEqual(stored.find(item=>item.id===row.id).layers,data.layers)
+     console.log('Level and session persisted across service restart')
+   }
    assert.deepEqual(await (await other.get(path)).json(),[])
    assert.equal((await other.post(path,{data:row})).status(),404)
    assert.equal((await other.delete(path+'/'+row.id,{headers:{'Content-Type':'application/json'}})).status(),404)
