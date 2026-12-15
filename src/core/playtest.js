@@ -8,6 +8,7 @@ export function playWorld({layers,width,height,placedProps=[]},assets={}) {
   const top=profile?.perspective==='topdown'
   const solid=new Uint8Array(width*height)
   for (const layer of layers) {
+    if (!top && layer.tileset?.liquid && !layer.collision) continue
     if (!layer.visible && layer.visible!==undefined && !layer.collision) continue
     for (let i=0;i<solid.length;i++) {
       const value=layer.grid[i]

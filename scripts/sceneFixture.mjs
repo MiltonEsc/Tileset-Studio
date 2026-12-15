@@ -28,3 +28,22 @@ export const sceneFixture={
     ],16,26,2,22,21,blue),
   ],
 }
+
+export const platformFixture={
+  name:'Bosque al atardecer',seed:492,perspective:'platforms',startX:1,startY:19,
+  layers:[
+    layer('Tierra','g-dirt',true,[box(0,21,48,3),box(42,17,6,4)]),
+    layer('Césped','g-grass',true,[box(0,20,48,1)]),
+    layer('Musgo','g-moss',true,[box(10,15,5,2),box(18,14,4,2),box(27,14,4,2),box(32,12,4,2)]),
+    layer('Lago','ocean',true,[box(18,21,14,2)]),
+  ],
+  props:[
+    prop('Pino','fir',6,0,17,46,4,green),
+    prop('Roble','oak',3,3,18,44,3,green),
+    prop('Farol','lamp',5,0,19,47,2,amber),
+    {...sceneFixture.props[6],count:8,x:8,y:15,w:37,h:6},
+    prop('Hierba','grass',16,0,20,48,1,green),
+    prop('Flores','crop',6,0,20,48,1,amber),
+    prop('Valla','fence',2,1,20,45,1,amber),
+  ],
+}

@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sceneFixture as sample} from '../../scripts/sceneFixture.mjs'
+import {platformFixture,sceneFixture as sample} from '../../scripts/sceneFixture.mjs'
 import {buildScene} from './sceneBundle.js'
 import {parseScene} from './sceneSpec.js'
 import {readLevelLayers} from './materialGrid.js'
-import {playWorld,spawn} from './playtest.js'
+import {playWorld,spawn,advance} from './playtest.js'
 
 test('scene data is deterministic and props are reusable with bounded footprints',()=>{
   const plan=parseScene('```json\n'+JSON.stringify(sample)+'\n```')
@@ -56,4 +56,51 @@ test('invalid scenes never become gallery records',()=>{
   }
   assert.throws(()=>buildScene(sample,1024))
   assert.throws(()=>parseScene('bad JSON'))
+})
+
+test('platform lakes cut through turf, preserve the bed and support intermediate steps',()=>{
+  const {level}=buildScene(platformFixture,32)
+  const layers=readLevelLayers(level)
+  const world=playWorld({...level,layers})
+  assert.equal(world.profile.backdrop,'woodland')
+  for(let x=18;x<32;x++){
+    for(let y=20;y<=22;y++)assert.equal(world.blocked(x,y),false)
+    assert.equal(world.blocked(x,23),true)
+  }
+  assert.ok(world.blocked(20,18)&&world.blocked(25,18))
+  assert.ok(world.blocked(17,20)&&world.blocked(32,20))
+  assert.ok(spawn(world))
+})
+
+test('platform items requested inside dirt find the exposed floor without overlapping',()=>{
+  const {level,assets}=buildScene(platformFixture,32)
+  const world=playWorld({...level,layers:readLevelLayers(level)})
+  assert.ok(level.placed_props.length>=40)
+  assert.equal(new Set(level.placed_props.map(p=>p.assetId)).size,assets.length)
+  const occupied=new Set()
+  for(const {assetId,x,y} of level.placed_props){
+    const {cols,rows}=assets[assetId]
+    assert.ok(world.blocked(x+Math.floor(cols/2),y+rows))
+    for(let j=y;j<y+rows;j++)for(let i=x;i<x+cols;i++){
+      assert.ok(!world.blocked(i,j)&&!occupied.has(j*48+i))
+      occupied.add(j*48+i)
+    }
+  }
+})
+
+test('the upper route crosses the fixture lake using the actual playtest jump',()=>{
+  const {level}=buildScene(platformFixture,32)
+  const world=playWorld({...level,layers:readLevelLayers(level)})
+  const p=spawn(world)
+  for(const [takeoff,landing] of [[7,15],[13,14],[21,14],[28,12],[34,17]]){
+    for(let i=0;i<160&&p.x<takeoff-.05;i++)advance(world,p,1,0,false)
+    assert.ok(p.grounded)
+    for(let i=0;i<200;i++){
+      advance(world,p,1,0,i===0)
+      if(p.grounded)break
+    }
+    assert.ok(p.grounded)
+    assert.equal(p.y,landing)
+  }
+  assert.ok(p.x>=42)
 })
