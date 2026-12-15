@@ -1,14 +1,24 @@
-import {sceneFormat,sceneInstructions} from '../src/core/sceneSpec.js'
+import {buildScene} from '../src/core/sceneBundle.js'
+import {sceneFormat,sceneInstructions,parseScene} from '../src/core/sceneSpec.js'
 import {paletteFormat,revisionFormat,revisionInstructions} from '../src/core/artSpec.js'
 const headers={'Cache-Control':'no-store'}
 const reply=(status,data={})=>Response.json(data,{status,headers})
 const png=s=>typeof s==='string' && s.startsWith('iVBORw0KGgo') && s.length<=12000000 && /^[A-Za-z0-9+/]+=*$/.test(s)
-export async function handle(req,{auth,charge,key,send=fetch}){
+export async function handle(req,{auth,charge,refund,key,send=fetch}){
   if(req.method==='OPTIONS')return reply(200)
   if(req.method!=='POST')return reply(405)
   if(!key)return reply(503)
   const token=req.headers.get('authorization')
   if(!token?.startsWith('Bearer '))return reply(401)
+  let reservation,operation,requestId
+  async function fail(status,code,upstream){
+    let restored=false
+    if(reservation&&refund&&code!=='cancelled'){
+      try{restored=await refund(...reservation)}catch{console.warn('art refund failed',requestId)}
+    }
+    console.warn('art failure',{operation,code,status,upstream,requestId,restored})
+    return reply(status,{code,requestId,restored})
+  }
   try{
     const user=await auth(token.slice(7))
     if(!user?.id||user.is_anonymous)return reply(401)
@@ -31,6 +41,7 @@ export async function handle(req,{auth,charge,key,send=fetch}){
     const text=kind==='text'
     const scene=text&&input.scene===true
     const revision=text&&input.revision===true
+    operation=scene?"scene":revision?"revision":kind
     const format=scene?sceneFormat:revision?revisionFormat:input.palette===true?paletteFormat:null
     const model=text?'gpt-4.1-mini':'gpt-image-2'
     const options={model,prompt,quality,size:'1024x1024',n:1}
@@ -47,25 +58,45 @@ export async function handle(req,{auth,charge,key,send=fetch}){
       path='images/edits'
     }else{
       requestHeaders['Content-Type']='application/json'
-      body=JSON.stringify(text?{model,instructions:scene?sceneInstructions:revision?revisionInstructions:system,input:prompt,...(format?{text:{format}}:{}),max_output_tokens:scene?8000:4096,store:false}:options)
+      body=JSON.stringify(text?{model,instructions:scene?sceneInstructions:revision?revisionInstructions:system,input:prompt,...(format?{text:{format}}:{}),max_output_tokens:scene?12000:4096,store:false}:options)
       path=text?'responses':'images/generations'
     }
-    if(!await charge(user.id,text?1:({low:5,medium:10,high:20})[quality]))return reply(429)
+    const units=text?1:({low:5,medium:10,high:20})[quality]
+    const bucket=await charge(user.id,units)
+    if(!bucket)return reply(429,{code:'local_limit'})
+    reservation=[user.id,units,bucket]
     const res=await send('https://api.openai.com/v1/'+path,{method:'POST',headers:requestHeaders,body,
-      signal:AbortSignal.any([req.signal,AbortSignal.timeout(110000)])})
+      signal:AbortSignal.any([req.signal,AbortSignal.timeout(text?150000:210000)])})
+    requestId=res.headers.get('x-request-id')||undefined
     if(!res.ok){
-      console.warn('art upstream',res.status,res.headers.get('x-request-id'))
-      return reply(res.status===429?429:502)
+      const reason=await res.json().then(data=>data?.error?.code).catch(()=>null)
+      const code=reason==='insufficient_quota'||reason==='billing_hard_limit_reached'?'api_quota':
+        reason==='content_policy_violation'?'refusal':
+        reason==='model_not_found'?'model':
+        res.status===429?'api_rate':res.status===401?'api_key':res.status===403?'access':
+        res.status===400?'invalid_request':'upstream'
+      return fail(res.status===429?429:502,code,res.status)
     }
     const json=await res.json()
     if(text){
       const output=json.output?.flatMap(o=>o.content||[]).filter(c=>c.type==='output_text').map(c=>c.text).join('')
-      return output?.trim()&&json.status==='completed'?reply(200,{text:output,model}):reply(502)
+      if(json.incomplete_details?.reason==='max_output_tokens')return fail(502,'output_limit')
+      if(json.incomplete_details?.reason==='content_filter'||json.output?.some(o=>o.content?.some(c=>c.type==='refusal')))
+        return fail(422,'refusal')
+      if(json.status!=='completed'||!output?.trim())return fail(502,'incomplete')
+      if(scene){
+        try{
+          const plan=parseScene(output)
+          buildScene(plan,16)
+        }catch{return fail(422,'invalid_scene')}
+      }
+      return reply(200,{text:output,model})
     }
     const result=json.data?.[0]?.b64_json
-    return png(result)?reply(200,{image:result,model}):reply(502)
+    return png(result)?reply(200,{image:result,model}):fail(502,'invalid_image')
   }catch(e){
-    console.warn('art request',e.name)
-    return reply(e.name==='TimeoutError'?504:502)
+    if(req.signal.aborted)return fail(499,'cancelled')
+    if(e.name==='TimeoutError')return fail(504,'timeout')
+    return fail(502,!reservation?'internal':e instanceof SyntaxError?'invalid_response':'network')
   }
 }

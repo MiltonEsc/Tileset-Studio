@@ -1,3 +1,4 @@
+import {platformExample} from '../src/core/platformExample.js'
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
 import {handle} from './art.js'
@@ -110,11 +111,46 @@ test('scene generation uses the server scene schema and one text quota unit',asy
       assert.equal(body.text.format.name,'studio_scene')
       assert.equal(body.text.format.strict,true)
       assert.equal(body.text.format.schema.properties.layers.maxItems,5)
+      assert.equal(body.max_output_tokens,12000)
       assert.equal(body.store,false)
       assert.notEqual(body.instructions,'ignore')
-      return Response.json({status:'completed',output:[{content:[{type:'output_text',text:'{}'}]}]})
+      return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(platformExample)}]}]})
     },
   })
   assert.equal(result.status,200)
   assert.equal(charge,1)
+})
+
+test('scene failures return a safe diagnosis and refund the same local reservation once',async()=>{
+  for(const [code,send] of [
+    ['api_quota',async()=>Response.json({error:{code:'insufficient_quota',message:'private'}},{status:429})],
+    ['api_rate',async()=>new Response('',{status:429})],
+    ['api_key',async()=>new Response('',{status:401})],
+    ['upstream',async()=>new Response('',{status:503})],
+    ['network',async()=>{throw TypeError('private')}],
+    ['timeout',async()=>{throw new DOMException('private','TimeoutError')}],
+    ['output_limit',async()=>Response.json({status:'incomplete',incomplete_details:{reason:'max_output_tokens'}})],
+    ['refusal',async()=>Response.json({output:[{content:[{type:'refusal'}]}]})],
+    ['invalid_scene',async()=>Response.json({status:'completed',output:[{content:[{type:'output_text',text:'{}'}]}]})],
+  ]){
+    const refunds=[]
+    const result=await call({kind:'text',scene:true,prompt:'Bosque fluorescente'},{
+      send,charge:async()=> '2026-12-15',refund:async(...args)=>{refunds.push(args);return true},
+    })
+    assert.equal(result.ok,false)
+    assert.deepEqual(await result.json(),{code,restored:true})
+    assert.deepEqual(refunds,[['u',1,'2026-12-15']])
+  }
+})
+
+test('local rejection and successful requests never refund',async()=>{
+  let refunds=0
+  for(const accepted of [true,false]){
+    const result=await call({kind:'text',prompt:'a'},{
+      charge:async()=>accepted,refund:()=>{refunds++},
+      send:async()=>Response.json({status:'completed',output:[{content:[{type:'output_text',text:'ok'}]}]}),
+    })
+    assert.equal(result.status,accepted?200:429)
+  }
+  assert.equal(refunds,0)
 })

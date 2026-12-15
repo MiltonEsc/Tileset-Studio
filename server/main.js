@@ -1,3 +1,4 @@
+import {artQuota} from './artQuota.js'
 import {saveScene} from './scenes.js'
 import express from 'express'
 import {rateLimit} from 'express-rate-limit'
@@ -82,7 +83,7 @@ app.post('/api/art',async(req,res)=>{
   const request=new Request('http://localhost/art',{method:'POST',body:req,duplex:'half',
     headers:{Authorization:'Bearer '+req.digest},signal:job.signal})
   const result=await handle(request,{key:process.env.OPENAI_API_KEY,auth:()=>req.user,
-    charge:async(id,n)=>(await one('select reserve_art_units($1,$2) as ok',[id,n])).ok})
+    ...artQuota(db)})
   res.status(result.status).json(await result.json())
 })
 const fields='content,id,created_at,updated_at'
