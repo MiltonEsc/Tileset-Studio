@@ -35,6 +35,92 @@ function assetToCanvas(asset) {
   return c
 }
 
+function updateCells(state,layer,layerTile,width,height,border) {
+  const expected = width*height
+  const autotileMode = autotileModeForDefinition(layer.tileset?.definition)
+  const usesNegativeEmpty = autotileMode === 'dual-grid-15' || autotileMode === 'cardinal-17'
+  const fullRebuild = !state.indexMap
+    || state.tileRef !== layerTile
+    || state.grid?.constructor !== layer.grid.constructor
+    || state.border !== border
+    || state.autotileMode !== autotileMode
+
+    || state.collision !== !!layer.collision
+
+  let indexMap = state.indexMap
+  let dirtyCells = []
+
+  if (fullRebuild) {
+    indexMap = computeIndexMap(layer.grid, width, height, border, autotileMode)
+    dirtyCells = Array.from({ length: expected }, (_, cell) => cell)
+  } else if (state.grid !== layer.grid) {
+    const dirty = []
+    const terrainDirty = Array.isArray(layer._dirtyTerrain) ? layer._dirtyTerrain : null
+    indexMap = terrainDirty?.length
+      ? patchIndexMapFromCells(state.indexMap, layer.grid, terrainDirty, width, height, border, dirty, autotileMode).map
+      : patchIndexMap(state.indexMap, state.grid, layer.grid, width, height, border, dirty, autotileMode).map
+    dirtyCells = dirty
+  }
+
+  if (state.manualTiles !== layer.manualTiles) {
+    const manualDirty = Array.isArray(layer._dirtyManual) ? layer._dirtyManual : null
+    if (manualDirty?.length) {
+      const merged = new Set(dirtyCells)
+      for (const cell of manualDirty) merged.add(cell)
+      dirtyCells = [...merged]
+    } else if (!fullRebuild) {
+      const merged = new Set(dirtyCells)
+      for (let cell = 0; cell < layer.manualTiles.length; cell++) {
+        if (state.manualTiles?.[cell] !== layer.manualTiles[cell]) merged.add(cell)
+      }
+      dirtyCells = [...merged]
+    }
+  }
+
+  Object.assign(state,{indexMap,grid:layer.grid,manualTiles:layer.manualTiles,tileRef:layerTile,
+    border,autotileMode,collision:!!layer.collision})
+  return {dirtyCells,indexMap,usesNegativeEmpty}
+}
+
+// Static terrain has no ticker. Keep the last raster and patch only dirty neighbourhoods.
+function TerrainRaster({layer,atlas,width,height,border,px}) {
+  const canvas = useRef(null)
+  const cache = useRef({})
+  useLayoutEffect(()=>{
+    const ctx=canvas.current.getContext('2d')
+    const state=cache.current
+    if(state.width!==width || state.height!==height || state.px!==px || state.tileRef!==atlas || state.kind!==layer.kind){
+      Object.assign(state,{width,height,px,kind:layer.kind,indexMap:null,images:new Map()})
+      ctx.clearRect(0,0,width*px,height*px)
+    }
+    const {dirtyCells,indexMap,usesNegativeEmpty}=updateCells(state,layer,atlas,width,height,border)
+    ctx.imageSmoothingEnabled=false
+    for(const i of dirtyCells){
+      const x=i%width,y=Math.floor(i/width)
+      ctx.clearRect(x*px,y*px,px,px)
+      const manual=layer.manualTiles[i]
+      const idx=layer.kind==='manual'||manual>=0 ? manual : indexMap[i]
+      if(layer.kind==='manual'||usesNegativeEmpty ? idx<0 : !idx) continue
+      const id=visualIndex(atlas,idx,manual,x,y)
+      let image=state.images.get(id)
+      if(!image){
+        const tile=id>=MATERIAL_KEY ? materialTile(atlas,id) : atlas.tiles[id]
+        if(!tile) continue
+        image=document.createElement('canvas')
+        image.width=tile.width
+        image.height=tile.height
+        image.getContext('2d').putImageData(tile,0,0)
+        if(state.images.size>=512) state.images.delete(state.images.keys().next().value)
+        state.images.set(id,image)
+      }
+      ctx.drawImage(image,x*px,y*px,px,px)
+    }
+  },[layer,atlas,width,height,border,px])
+  return <canvas ref={canvas} width={width*px} height={height*px}
+    style={{position:'absolute',inset:0,width:'100%',height:'100%',imageRendering:'pixelated',
+      display:layer.visible===false?'none':'block',opacity:layer.opacity??1,pointerEvents:'none'}} />
+}
+
 export function LevelCanvas({
   layers = [], layerTiles = [],
   width, height, tileSize, cellPx, setCellPx, seamlessEdges, showGrid,
@@ -85,6 +171,9 @@ export function LevelCanvas({
   // project's export grid. This keeps 8–64 px projects equally responsive,
   // while avoiding a visibly low-resolution intermediate canvas.
   const viewCellPx = layerTiles.some(a=>a?.palette) ? tileSize : Math.max(8, Math.min(32, Math.ceil(cellPx)))
+  const raster = width*height>=4096 && levelTool==='terrain' && !placedProps.length && !smooth
+    && layers.every((l,i)=>!l.collision && layerTiles[i]?.tiles && !layerTiles[i].frames?.length)
+    && Math.max(width,height)*viewCellPx<=8192
   const cursor = panning ? 'grabbing' : spacePan ? 'grab' : readOnly ? 'default' : levelTool === 'props'
     ? (selectedAssetId != null ? 'copy' : 'not-allowed')
     : levelTool === 'select' && selectMode === 'area'
@@ -194,6 +283,7 @@ export function LevelCanvas({
   }, [tileSize])
 
   useEffect(() => {
+    if(raster) return
     let cancelled = false
     const app = new Application()
 
@@ -208,12 +298,13 @@ export function LevelCanvas({
         preference: 'webgl',
         powerPreference: 'high-performance',
       })
-      appReadyRef.current = true
+
       if (cancelled) {
         app.destroy()
         return
       }
 
+      appReadyRef.current = true
       app.canvas.style.width = '100%'
       app.canvas.style.height = '100%'
       app.canvas.style.display = 'block'
@@ -237,6 +328,7 @@ export function LevelCanvas({
     init()
 
     return () => {
+      const initialized = appRef.current === app
       cancelled = true
       setPixiReady(false)
       appReadyRef.current = false
@@ -247,9 +339,9 @@ export function LevelCanvas({
       appRef.current = null
       terrainContainerRef.current = null
       propsContainerRef.current = null
-      if (app.renderer) app.destroy()
+      if (initialized) app.destroy({ removeView: true })
     }
-  }, [])
+  }, [raster])
 
   useEffect(() => {
     const app = appRef.current
@@ -355,46 +447,7 @@ export function LevelCanvas({
       if (!textureEntry) return
       const state = ensureLayerState(layer, layerIdx)
       const textures = textureEntry.textures
-      const autotileMode = autotileModeForDefinition(layer.tileset?.definition)
-      const usesNegativeEmpty = autotileMode === 'dual-grid-15' || autotileMode === 'cardinal-17'
-      const fullRebuild = !state.indexMap
-        || state.tileRef !== layerTile
-        || state.grid?.constructor !== layer.grid.constructor
-        || state.border !== border
-        || state.autotileMode !== autotileMode
-
-        || state.collision !== !!layer.collision
-
-      let indexMap = state.indexMap
-      let dirtyCells = []
-
-      if (fullRebuild) {
-        indexMap = computeIndexMap(layer.grid, width, height, border, autotileMode)
-        dirtyCells = Array.from({ length: expected }, (_, cell) => cell)
-      } else if (state.grid !== layer.grid) {
-        const dirty = []
-        const terrainDirty = Array.isArray(layer._dirtyTerrain) ? layer._dirtyTerrain : null
-        indexMap = terrainDirty?.length
-          ? patchIndexMapFromCells(state.indexMap, layer.grid, terrainDirty, width, height, border, dirty, autotileMode).map
-          : patchIndexMap(state.indexMap, state.grid, layer.grid, width, height, border, dirty, autotileMode).map
-        dirtyCells = dirty
-      }
-
-      if (state.manualTiles !== layer.manualTiles) {
-        const manualDirty = Array.isArray(layer._dirtyManual) ? layer._dirtyManual : null
-        if (manualDirty?.length) {
-          const merged = new Set(dirtyCells)
-          for (const cell of manualDirty) merged.add(cell)
-          dirtyCells = [...merged]
-        } else if (!fullRebuild) {
-          const merged = new Set(dirtyCells)
-          for (let cell = 0; cell < layer.manualTiles.length; cell++) {
-            if (state.manualTiles?.[cell] !== layer.manualTiles[cell]) merged.add(cell)
-          }
-          dirtyCells = [...merged]
-        }
-      }
-
+      const {dirtyCells,indexMap,usesNegativeEmpty}=updateCells(state,layer,layerTile,width,height,border)
       for (const cell of dirtyCells) {
         const sprite = state.sprites[cell]
         const manualIdx = layer.manualTiles[cell]
@@ -430,13 +483,6 @@ export function LevelCanvas({
       }
 
 
-      state.collision = !!layer.collision
-      state.indexMap = indexMap
-      state.grid = layer.grid
-      state.manualTiles = layer.manualTiles
-      state.tileRef = layerTile
-      state.border = border
-      state.autotileMode = autotileMode
       state.texEntry = textureEntry
     })
   }, [pixiReady, layers, layerTiles, width, height, tileSize, viewCellPx, seamlessEdges, getTerrainTextures])
@@ -1076,6 +1122,8 @@ export function LevelCanvas({
       {active && effects?.lighting && !effects.economy &&
         <SceneLight {...{effects,layers,placedProps,width,height}} />}
       {readOnly && active && <Playtest {...{layers,width,height,placedProps,assetsById,cellPx}} />}
+      {raster && <div style={{position:"absolute",inset:0,pointerEvents:"none"}}>{layers.map((layer,i)=><TerrainRaster key={layer.id} {...{layer,width,height}}
+        px={viewCellPx} atlas={layerTiles[i]} border={seamlessEdges?1:0} />)}</div>}
       <div
         ref={pixiHostRef}
         style={{ position: 'absolute', inset: 0, width: displayW, height: displayH, overflow: 'hidden' }}

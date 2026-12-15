@@ -231,6 +231,30 @@ function LevelMinimap({ layers, placedProps, width, height, cellPx, containerRef
       if (layer.visible === false) return
       ctx.fillStyle = colors[layerIndex % colors.length]
       ctx.globalAlpha = .68
+      if(width*height>=4096){
+        // One batched upload, independent of the number of occupied cells.
+        const mask=document.createElement('canvas')
+        mask.width=width
+        mask.height=height
+        const target=mask.getContext('2d')
+        const image=target.createImageData(width,height)
+        const rgb=hex=>parseInt(hex.slice(1),16)
+        const fallback=rgb(colors[layerIndex%colors.length])
+        const palette=layer.grid instanceof Uint16Array ? swatches.map(rgb) : []
+        for(let i=0;i<width*height;i++){
+          const id=layer.grid[i]
+          if(!id && layer.manualTiles[i]<0) continue
+          const color=palette[id-1]??fallback
+          const p=i*4
+          image.data[p]=color>>16
+          image.data[p+1]=(color>>8)&255
+          image.data[p+2]=color&255
+          image.data[p+3]=255
+        }
+        target.putImageData(image,0,0)
+        ctx.drawImage(mask,0,0,miniWidth,miniHeight)
+        return
+      }
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const i = y * width + x
         if (layer.grid?.[i] || layer.manualTiles?.[i] >= 0) {
