@@ -1,6 +1,7 @@
+import {moonForest} from './moonForest.js'
 // One low-resolution illustration per scene, independent of camera zoom.
 export function sceneSky(profile,w,h,size=12){
-  if(!['woodland','hills','night'].includes(profile?.backdrop))return null
+  if(!['woodland','hills','night','moonforest'].includes(profile?.backdrop))return null
   const trees=profile.backdrop==='woodland'
   const c=document.createElement('canvas')
   const W=c.width=w*12,H=c.height=h*12
@@ -13,7 +14,8 @@ export function sceneSky(profile,w,h,size=12){
   }
   const sky=ctx.createLinearGradient(0,0,0,H*.62)
   ;['#27214e','#664282','#c26691','#fc9c78','#ffda91'].forEach((color,i)=>sky.addColorStop(i/4,color))
-  if(profile.backdrop==='night'){
+  if(profile.backdrop==='moonforest')moonForest(ctx,W,H,rand)
+  else if(profile.backdrop==='night'){
     const dark=ctx.createLinearGradient(0,0,0,H)
     dark.addColorStop(0,'#050e1e')
     dark.addColorStop(1,'#0b1b31')

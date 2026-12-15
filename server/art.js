@@ -1,3 +1,4 @@
+import {directScene} from '../src/core/sceneDirection.js'
 import {buildScene} from '../src/core/sceneBundle.js'
 import {sceneFormat,sceneInstructions,parseScene} from '../src/core/sceneSpec.js'
 import {paletteFormat,revisionFormat,revisionInstructions} from '../src/core/artSpec.js'
@@ -86,8 +87,9 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
       if(json.status!=='completed'||!output?.trim())return fail(502,'incomplete')
       if(scene){
         try{
-          const plan=parseScene(output)
+          const plan=directScene(parseScene(output),prompt)
           buildScene(plan,16)
+          return reply(200,{text:JSON.stringify(plan),model})
         }catch{return fail(422,'invalid_scene')}
       }
       return reply(200,{text:output,model})

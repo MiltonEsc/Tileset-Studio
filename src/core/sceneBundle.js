@@ -1,3 +1,4 @@
+import {moonProp,moonTint} from './moonProps.js'
 import {platformSprite} from './platformSprites.js'
 import {woodlandType,woodlandKeys,woodlandPixels,usableSprite} from './sceneProps.js'
 import {validateScene} from './sceneSpec.js'
@@ -25,8 +26,11 @@ function makeGrid(regions,fill){
   return grid
 }
 
-function makeAsset(group,size,side=false){
-  const detailed=side||group.design==='rock'?platformSprite(Array.isArray(group.design)?woodlandType(group.name):group.design,size,group.count>1):null
+function makeAsset(group,size,side=false,moon=false){
+  const design=Array.isArray(group.design)?woodlandType(group.name):group.design
+  const native=moonProp(design,size)
+  const detailed=native||((side||design==='rock')?platformSprite(design,size,group.count>1):null)
+  if(moon&&detailed&&!native)moonTint(detailed)
   if(detailed)return {name:group.name,cols:detailed.cols,rows:detailed.rows,base:0,tile_size:size,pixels:bytesToBase64(detailed.pixels)}
 
   const colors=group.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))
@@ -102,10 +106,18 @@ function populatePlatforms(plan,assets,terrain,props){
     const {cols,rows}=assets[id]
     const left=Math.min(group.x,width-cols),right=Math.min(width-cols,left+Math.max(0,group.w-cols))
     const candidates=[]
-    for(let x=left;x<=right;x++)for(let y=0;y<height-rows;y++){
+    for(let x=0;x<=width-cols;x++)for(let y=0;y<height-rows;y++){
+      if(group.design==='cascade'){
+        if(y>0&&terrain[(y-1)*width+x]===2&&terrain[(y+rows)*width+x]===1)
+          candidates.push({x,y,score:Math.abs(group.x-x)+Math.abs(group.y-y)})
+        continue
+      }
       if(terrain[(y+rows)*width+x+Math.floor(cols/2)]!==2)continue
       const distance=Math.max(group.y-y,0,y-group.y-Math.max(0,group.h-rows))
-      const score=distance+pickVariant(plan.seed+id,y*width+x,65536)/65536
+      const landmark=group.design==='portal'||group.design==='ancient'
+      const feet=(y+rows)*width+x
+      const unsupported=landmark&&(terrain[feet]!==2||terrain[feet+cols-1]!==2)
+      const score=(unsupported?2000:0)+(group.design==='ancient'?x*.6:0)+30*Math.max(left-x,0,x-right)+distance+pickVariant(plan.seed+id,y*width+x,65536)/65536
       candidates.push({x,y,score})
     }
     return {id,cols,rows,count:group.count,candidates:candidates.sort((a,b)=>b.score-a.score)}
@@ -131,7 +143,9 @@ export function buildScene(plan,size){
   const top=plan.perspective==='topdown'
   const terrain=new Uint8Array(width*height)
   const tilesets=[],layers=[],assets=[],props=[]
-  const forest=!top&&plan.layers.some(l=>['forest','g-moss','g-grass','grassland'].includes(l.biome))
+  const moon=!top&&plan.sky==='moonforest'
+  const forest=moon||!top&&plan.layers.some(l=>['forest','g-moss','g-grass','grassland'].includes(l.biome))
+  const pad=moon?3:0
   const surfaces={forest:'turf','g-grass':'turf',grassland:'turf','g-moss':'turf','g-dirt':'soil',ocean:'pool','g-stonebrick':'block'}
   const grids=plan.layers.map((l,i)=>makeGrid(l.regions,top&&i===0))
   if(!top)openLakes(plan.layers,grids)
@@ -142,18 +156,21 @@ export function buildScene(plan,size){
     const definition={mode:'procedural',biomeId:biome,label:name,colors,proceduralParams:{
       ...BIOME_MAP[biome].proceduralParams,seed:(plan.seed+i)>>>0,
       ...(forest&&surfaces[biome]?{sideArt:surfaces[biome]}:{}),
+      ...(moon?{moonlit:true}:{}),
       art:{...directionDefaults,variation:85},
     }}
     tilesets.push({name,tile_size:size,definition})
     const tileset={name,tileSize:size,definition,blocks:top&&i>0&&layer.blocks}
     if(!top&&biome==='ocean')tileset.liquid=true
     if(!i)tileset.profile={profileId:'ai',profileVersion:1,generatorVersion:1,
-      seed:plan.seed,perspective:plan.perspective,spawn:[plan.startX,plan.startY]}
-    layers.push({id:'terrain-'+i,kind:'autotile',name,tileset,...encodeGrid(grid)})
+      seed:plan.seed,perspective:plan.perspective,spawn:[plan.startX,plan.startY+pad]}
+    const pixels=pad?new Uint8Array(width*(height+pad)):grid
+    if(pad)pixels.set(grid,pad*width)
+    layers.push({id:'terrain-'+i,kind:'autotile',name,tileset,...encodeGrid(pixels)})
   }
   if(!top){
-    layers[0].tileset.profile.backdrop=plan.sky==='night'?'night':forest?'woodland':'hills'
-    assets.push(...plan.props.map(g=>makeAsset(g,size,true)))
+    layers[0].tileset.profile.backdrop=moon?'moonforest':plan.sky==='night'?'night':forest?'woodland':'hills'
+    assets.push(...plan.props.map(g=>makeAsset(g,size,true,moon)))
     populatePlatforms(plan,assets,terrain,props)
   }
   const used=new Uint8Array(width*height)
@@ -183,8 +200,9 @@ export function buildScene(plan,size){
   }
   if(!props.length)throw Error('Invalid scene')
   props.sort((a,b)=>(a.y+assets[a.assetId].rows)-(b.y+assets[b.assetId].rows))
-  const level={name:plan.name,width,height,tile_size:size,layers,placed_props:props,seamless_edges:false,grid:''}
-  const world=playWorld({width,height,layers:readLevelLayers(level),placedProps:props},assets)
+  if(pad)for(const p of props)p.y+=pad
+  const level={name:plan.name,width,height:height+pad,tile_size:size,layers,placed_props:props,seamless_edges:false,grid:''}
+  const world=playWorld({width,height:level.height,layers:readLevelLayers(level),placedProps:props},assets)
   const start=spawn(world)
   if(!start)throw Error('Invalid scene')
   layers[0].tileset.profile.spawn=[Math.floor(start.x),Math.ceil(start.y)-1]

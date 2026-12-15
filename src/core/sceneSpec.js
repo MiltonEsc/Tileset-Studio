@@ -14,12 +14,12 @@ const terrain=object({
   blocks: {type:'boolean'},regions:array(object({shape:choice('box','oval'),...area}),1,16),
 })
 const prop=object({
-  name,design:{anyOf:[choice('oak','fir','farm','inn','fence','lamp','crop','grass','rock',...woodlandKeys),
+  name,design:{anyOf:[choice('oak','fir','farm','inn','fence','lamp','crop','grass','rock','portal','ancient','cascade',...woodlandKeys),
     array({type:'string',pattern:'^[.1234]{16}$'},16,16)]},
   palette:array(color,4,4),count:integer(1,40),...area,
 })
 export const sceneFormat={type:'json_schema',name:'studio_scene',strict:true,schema:object({
-  name,sky:choice('night','sunset'),seed:integer(0,2147483647),perspective:choice('topdown','platforms'),
+  name,sky:choice('night','sunset','moonforest'),seed:integer(0,2147483647),perspective:choice('topdown','platforms'),
   startX:integer(0,47),startY:integer(0,23),layers:array(terrain,1,5),props:array(prop,1,10),
 })}
 
@@ -27,7 +27,7 @@ export const sceneInstructions=[
   'Design a complete, playable pixel art game scene based on the user request. Use the language of the user for all names.',
   'The editable grid is 48 columns by 24 rows. Origin top left. Coordinates are cells. Keep x+w<=48 and y+h<=24.',
   'For topdown, the first layer fills the whole map as a walkable floor. Add separate layers for winding connected paths, water, cliffs or plazas. Use many joined boxes and ovals. Set blocks true for water and obstacles. Leave routes open from spawn.',
-  'For platforms use night for a quiet dark navy backdrop unless sunset or scenery is requested. For woodland scenes use forest terrain and g-moss islands with grass and earth in one layer each, ocean pools over a g-dirt bed, g-stonebrick for clay blocks. For platforms design a side-scrolling route from left to right. Vary ground height between rows 17 and 21. Leave gaps for lakes, use ocean for water only, with a shallow solid bed underneath. Use stepped ledges 3-6 cells wide, 1-2 thick, rise at most 3 cells, horizontal gaps at most 3, clear headroom for jumps. Include a higher route and a distinct end landmark. Use broad prop boxes spanning the platforms, several trees, clusters of small details and custom sprites for requested features.',
+  'For fluorescent or bioluminescent forest platforms use moonforest, ancient trees (5x7), portal (4x5) and cascade (2x4 hanging below a ledge above water); leave room. For other platforms use night for a quiet dark navy backdrop unless sunset or scenery is requested. For woodland scenes use forest terrain and g-moss islands with grass and earth in one layer each, ocean pools over a g-dirt bed, g-stonebrick for clay blocks. For platforms design a side-scrolling route from left to right. Vary ground height between rows 17 and 21. Leave gaps for lakes, use ocean for water only, with a shallow solid bed underneath. Use stepped ledges 3-6 cells wide, 1-2 thick, rise at most 3 cells, horizontal gaps at most 3, clear headroom for jumps. Include a higher route and a distinct end landmark. Use broad prop boxes spanning the platforms, several trees, clusters of small details and custom sprites for requested features.',
   'Choose a coherent palette per layer, border darkest, shadow dark, secondary midtone, primary main hue, highlight bright. Use 2-4 distinct layers and 4-8 prop types unless user requests otherwise.',
   'Each prop design is reused count times inside its box. For one object specify top-left x,y. Oak/fir occupy 3x4, inn/farm 5x4, lamp 1x2, fence 2x1, grass/crop 1x1. On side-view platforms instead fir is 4x6, lamp 2x3, rock 2x1. Put landmarks first, scatter smaller objects last. Use boxes to frame terrain without blocking paths.',
   'Each prop palette has 4 colors from outline to highlight. For mushrooms, crystals, flowers, bushes and fallen logs ALWAYS use mushroom, crystal, flowers, bush and log respectively. Each is 1x1. Set the third palette color to the accent (cap, gem or petals). Use the named designs for all variations, even luminous or enchanted ones. Keep the entire plan compact, at most 24 regions in total and at most two custom sprites. Only for items without a named design draw a custom original 16x16 pixel sprite as 16 strings of exactly 16 characters, dot transparent and digits 1-4 indexing the palette. Keep at least 36 transparent pixels, a distinct outline, shadows and highlights. These sprites occupy one cell. Prefer built-in designs where suitable.',

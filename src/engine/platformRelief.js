@@ -1,10 +1,13 @@
 import {BITS} from '../constants/bitmaskTable.js'
 
 // Side-view materials use the same Blob-47 masks and seeded variants as other biomes.
-const soil=[0x231b32,0x3c2032,0x5b2831,0x77372e,0x92452b,0xaf592d,0xd27a36,0xfca64c,0xffda72]
-const leaf=[0x122238,0x123a3c,0x0b603e,0x118342,0x36ab32,0x6fce26,0xa9e831,0xe1ff57,0xfffe9c]
-const pool=[0x122047,0x123675,0x09548f,0x006db2,0x0085cd,0x05a2e2,0x20caf8,0x87f8fa,0xf2ffff]
-export function platformRelief(mask,size,kind,roll,frame,colors){
+const daySoil=[0x231b32,0x3c2032,0x5b2831,0x77372e,0x92452b,0xaf592d,0xd27a36,0xfca64c,0xffda72]
+const dayLeaf=[0x122238,0x123a3c,0x0b603e,0x118342,0x36ab32,0x6fce26,0xa9e831,0xe1ff57,0xfffe9c]
+const dayPool=[0x122047,0x123675,0x09548f,0x006db2,0x0085cd,0x05a2e2,0x20caf8,0x87f8fa,0xf2ffff]
+export function platformRelief(mask,size,kind,roll,frame,colors,moonlit=false){
+  const soil=moonlit?[0x0b0922,0x180d33,0x24114a,0x321653,0x451e70,0x622b89,0x934bba,0xe76ef6,0xffbafe]:daySoil
+  const leaf=moonlit?[0x110d39,0x10204b,0x103268,0x105b74,0x008c93,0x00d0bd,0x16fce4,0x69ffff,0xe2ffff]:dayLeaf
+  const pool=moonlit?[0x090c32,0x131750,0x142478,0x183caa,0x164fc3,0x1c8cdd,0x18dfee,0x89fffc,0xf2ffff]:dayPool
   // Carry the chosen hue through the midtones without tinting shadows and glints.
   const tint=parseInt(colors?.primary?.slice(1),16)
   const hue=Number.isFinite(tint)?[tint>>16,tint>>8&255,tint&255]:null
@@ -42,7 +45,7 @@ export function platformRelief(mask,size,kind,roll,frame,colors){
     const turf=kind==='turf'&&top
     if(edge+Math.min(d,top?y:32)<3)return null
     if(turf){
-      const tip=15+Math.round(2*Math.cos(x*Math.PI/4))+noise(x>>1,48,4)
+      const tip=(moonlit&&noise(x>>1,51,7)===1?22:15)+Math.round(2*Math.cos(x*Math.PI/4))+noise(x>>1,48,4)
       if(y<=tip+2){
         if(y>tip)return soil[1]
         if(y===tip||!edge)return leaf[1]
