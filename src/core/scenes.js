@@ -1,0 +1,46 @@
+﻿import { encodeGrid } from './materialGrid.js'
+import { meadowProject } from './meadow.js'
+import { pickVariant } from './tileVariants.js'
+
+export const profiles = {
+  meadow:['Plataformas · Pradera','Platforms · Meadow'],
+  rural:['RPG rural · Granja','Rural RPG · Farm'],
+}
+
+export function sceneProject(id,size,seed) {
+  if(id==='meadow') return meadowProject(size,seed)
+  const width=48,height=24,grid=new Uint16Array(width*height).fill(1)
+  const props=[]
+  const place=(key,x,y)=>props.push({id:'p'+props.length,assetId:'studio.v1.'+key,x,y})
+  const plot=(x,y,w,h,value)=>{
+    for(let j=y;j<y+h;j++) grid.fill(value,j*width+x,j*width+x+w)
+  }
+  const pond=(cx,cy,rx,ry)=>{
+    for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+      const d=Math.hypot((x-cx)/rx,(y-cy)/ry)
+      if(d<1+.048*Math.sin(x*2+y)) grid[y*width+x]=4
+    }
+  }
+  const profile={profileId:id,profileVersion:1,generatorVersion:1,seed,perspective:'topdown',spawn:[22,12]}
+  plot(21,0,3,height,2)
+  plot(0,11,width,3,2)
+  if(id==='rural') {
+    pond(36,6,7,4)
+    plot(11,7,2,5,2)
+    place('farm',9,4)
+    for(const x of [4,13,29,37]) {
+      plot(x,16,6,5,2)
+      for(let j=0;j<5;j+=2) for(let i=0;i<6;i++) place('crop',x+i,16+j)
+      for(let i=0;i<6;i+=2) place('fence',x+i,15)
+    }
+    for(const [x,y] of [[2,1],[5,4],[15,1],[17,6],[25,3],[26,7],[43,1],[44,6],[1,18],[44,18],[25,17]]) place('oak',x,y)
+    place('lamp',19,10); place('lamp',24,12)
+  }
+  for(let x=0;x<46;x+=4) {
+    if(x>=18 && x<=24) continue
+    if(pickVariant(seed,x,3) && (x<3 || x>=44)) place('fir',x,20)
+  }
+  const tileset={name:profiles[id][0],tileSize:size,definition:{mode:'procedural',biomeId:'g-grass'},profile}
+  return {width,height,tile_size:size,layers:[{id:'ground',kind:'autotile',name:'Terreno',tileset,...encodeGrid(grid)}],
+    placed_props:props.sort((a,b)=>a.y-b.y),seamless_edges:false}
+}

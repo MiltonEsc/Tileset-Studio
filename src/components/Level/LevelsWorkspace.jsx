@@ -287,7 +287,7 @@ function LevelMinimap({ layers, placedProps, width, height, cellPx, containerRef
 export function LevelsWorkspace({
   levelMode, level, tiles, tileSize,
   cellPx, setCellPx, showGrid, setShowGrid, onFit, levelCanvasAreaRef,
-  levelTool, setLevelTool, assets, assetsById, selectedAssetId,
+  levelTool, setLevelTool, assets, assetsById, selectedAssetId, onSelectAsset,
   terrainTool, setTerrainTool, terrainBrushSize, setTerrainBrushSize,
   manualSelectedTile, setManualSelectedTile,
   propTransform, setPropTransform,
@@ -868,6 +868,15 @@ export function LevelsWorkspace({
             Shortcuts: Ctrl+Z/Y (Undo/Redo) · Right-click (Erase/Remove) · Del (Remove selected).
           </p>
 
+          {level.layers.some(l=>l.tileset?.profile?.perspective==='topdown') && <Section title={language==='es'?'Escena':'Scene'} icon="image">
+            <div className="scene-picks">
+              {assets.filter(a=>String(a.id).startsWith('studio.v1.')).map(a=>
+                <button key={a.id} className={'project-size-btn'+(levelTool==='props' && selectedAssetId===a.id?' on':'')}
+                  onClick={()=>{onSelectAsset(a.id);setLevelTool('props');setPropTransform({flipX:false,flipY:false,rotation:0})}}>
+                  <PropMini asset={a}/>{a.name}
+                </button>)}
+            </div>
+          </Section>}
           {activeLayer?.kind === 'autotile' && <Section title={language === 'es' ? 'Materiales' : 'Materials'} icon="grid">
             <MaterialPanel es={language === 'es'} layer={activeLayer} level={level} enable={onEnableMaterials}
               askSafety={askSafety} select={id=>{

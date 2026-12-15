@@ -1173,3 +1173,8 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .play-actor { z-index:2; }
 .play-hint { position:fixed; top:114px; left:50%; transform:translateX(-50%); padding:6px 14px; border-radius:6px; background:#0a1429ed; color:white; font:12px var(--ui); z-index:6; pointer-events:none; }
 
+
+.scene-picks { display:grid;grid-template-columns:repeat(4,1fr);gap:4px }
+.scene-picks button { display:grid;justify-items:center;align-items:center;font-size:10px;gap:4px;padding:5px 1px; }
+.scene-picks canvas { width:30px; height:32px; object-fit:contain; image-rendering:pixelated; }
+

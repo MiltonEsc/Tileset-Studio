@@ -1,3 +1,4 @@
+import { sceneProps } from './core/profileArt.js'
 import { encodeGrid, migrateGrid, readLevelLayers } from './core/materialGrid.js'
 /* @refresh reset */
 import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } from 'react'
@@ -293,9 +294,12 @@ export default function App({ auth = null }) {
   }, [])
   const levelCanvasAreaRef = useRef(null)
 
+  const profile = level.layers.find(l=>l.tileset?.profile)?.tileset.profile
+  const levelAssets = useMemo(()=>profile?.perspective==='topdown' || level.placedProps.some(p=>String(p.assetId).startsWith('studio.v1.'))
+    ? [...assets.assets,...sceneProps] : assets.assets,[assets.assets,profile,level.placedProps])
   const assetsById = useMemo(
-    () => Object.fromEntries(assets.assets.map(a => [a.id, a])),
-    [assets.assets]
+    () => Object.fromEntries(levelAssets.map(a => [a.id, a])),
+    [levelAssets]
   )
   // Layer tiles: each layer resolves to actual ImageData[48].
   // null tileset = use current editor tileset; otherwise computed from definition.
@@ -1508,7 +1512,7 @@ export default function App({ auth = null }) {
               terrainBrushSize={terrainBrushSize} setTerrainBrushSize={setTerrainBrushSize}
               manualSelectedTile={manualSelectedTile} setManualSelectedTile={setManualSelectedTile}
               layerTiles={layerTiles}
-              assets={assets.assets} assetsById={assetsById}
+              assets={levelAssets} assetsById={assetsById}
               selectedAssetId={assets.selectedId} onSelectAsset={assets.select}
               propTransform={propTransform} setPropTransform={setPropTransform}
               onPlaceProp={handlePlaceProp} onRemovePropAt={handleRemovePropAt}

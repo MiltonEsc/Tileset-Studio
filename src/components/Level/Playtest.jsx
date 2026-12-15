@@ -30,11 +30,25 @@ function backdrop(canvas,world) {
       ctx.fillRect(x,y,2,h*s-y)
     }
   }
+  // Flood outside air from the map perimeter. A short tunnel roof and
+  // several stacked floating platforms cannot be classified by thickness.
+  const outside=new Uint8Array(w*h)
+  const queue=[]
+  function visit(x,y) {
+    if(blocked(x,y) || outside[y*w+x]) return
+    outside[y*w+x]=1
+    queue.push(y*w+x)
+  }
+  for(let x=0;x<w;x++) {visit(x,0);visit(x,h-1)}
+  for(let y=0;y<h;y++) {visit(0,y);visit(w-1,y)}
+  while(queue.length){
+    const i=queue.pop(), x=i%w, y=Math.floor(i/w)
+    visit(x+1,y);visit(x-1,y);visit(x,y+1);visit(x,y-1)
+  }
   for(let x=0;x<w;x++) {
-    let mass=0
     for(let y=0;y<h;y++) {
-      if(blocked(x,y)){mass++;continue}
-      const cave=mass>=3
+      if(blocked(x,y)) continue
+      const cave=!outside[y*w+x]
       if(cave) {
         ctx.fillStyle='#302642'
         ctx.fillRect(x*s,y*s,s,s)

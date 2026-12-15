@@ -1,22 +1,34 @@
 ﻿import { useState, useMemo, useRef, useEffect } from 'react'
 import { useI18n } from '../../i18n.jsx'
-import { meadowProject } from '../../core/meadow.js'
+import { sceneProject, profiles } from '../../core/scenes.js'
+import { decodeGrid } from '../../core/materialGrid.js'
+import { bakeMaterials } from '../../core/materialArt.js'
+import { propByKey } from '../../core/profileArt.js'
 import { tilesFromDefinition } from '../../core/tilesetDefinition.js'
 import { computeIndexMap } from '../../core/autotile.js'
-import { base64ToBytes } from '../../lib/serialize.js'
+
 
 function Preview({ project }) {
   const ref = useRef(null)
   const { width, height, tile_size:size, layers:[layer] } = project
   useEffect(() => {
     const ctx = ref.current.getContext('2d')
-    const tiles = tilesFromDefinition(layer.tileset.definition, size)
-    const indices = computeIndexMap(base64ToBytes(layer.gridB64), width, height)
+    const source = {tiles:tilesFromDefinition(layer.tileset.definition, size),tileSize:size}
+    const {indices,atlas} = bakeMaterials(source,computeIndexMap(decodeGrid(layer,width*height),width,height))
     ctx.clearRect(0, 0, width * size, height * size)
     indices.forEach((index, cell) => {
-      if (index) ctx.putImageData(tiles[index], cell % width * size, Math.floor(cell / width) * size)
+      if (index) ctx.putImageData(atlas.tiles[index], cell % width * size, Math.floor(cell / width) * size)
     })
-  }, [layer, size, width, height])
+    ctx.imageSmoothingEnabled=false
+    for (const p of project.placed_props) {
+      const a=propByKey[p.assetId]
+      const sprite=document.createElement('canvas')
+      sprite.width=a.cols*a.tileSize
+      sprite.height=a.rows*a.tileSize
+      sprite.getContext('2d').putImageData(new ImageData(a.pixels,sprite.width,sprite.height),0,0)
+      ctx.drawImage(sprite,p.x*size,p.y*size,a.cols*size,a.rows*size)
+    }
+  }, [project, layer, size, width, height])
   return <canvas ref={ref} className="project-preview" width={width * size} height={height * size} />
 }
 
@@ -25,11 +37,12 @@ export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm,
   const es = language === 'es'
   const [name, setName] = useState(initialName)
   const [size, setSize] = useState(initialSize)
-  const [meadow, setMeadow] = useState(false)
+  const [id,setId] = useState('classic')
+  const template=id!=='classic'
   const [seed, setSeed] = useState(String(initialSeed ?? 4242))
   const valid = /^\d+$/.test(seed) && Number(seed) <= 0xffffffff
-  const project = useMemo(() => meadow && valid ? meadowProject(size, Number(seed)) : null,
-    [meadow, valid, size, seed])
+  const project = useMemo(() => template && valid ? sceneProject(id,size, Number(seed)) : null,
+    [id, template, valid, size, seed])
 
   return (
     <div className="project-modal-overlay">
@@ -42,9 +55,9 @@ export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm,
         </label>
         <label className="project-field">
           <span className="project-field-label">{es ? 'Perfil' : 'Profile'}</span>
-          <select className="text-input" value={meadow ? 'meadow' : 'classic'} onChange={e => setMeadow(e.target.value === 'meadow')}>
+          <select className="text-input" value={id} onChange={e => setId(e.target.value)}>
             <option value="classic">{es ? 'Clásico' : 'Classic'}</option>
-            <option value="meadow">{es ? 'Plataformas · Pradera' : 'Platforms · Meadow'}</option>
+            {Object.entries(profiles).map(([key,labels])=><option key={key} value={key}>{labels[es?0:1]}</option>)}
           </select>
         </label>
         <div className="project-field">
@@ -56,7 +69,7 @@ export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm,
             ))}
           </div>
         </div>
-        {meadow && <>
+        {template && <>
           <label className="project-field">
             <span className="project-field-label">{es ? 'Semilla' : 'Seed'} · 48 × 24</span>
             <input className="text-input" inputMode="numeric" value={seed} aria-invalid={!valid}
@@ -68,9 +81,9 @@ export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm,
         </>}
         <div className="project-modal-actions">
           <button className="project-size-btn" onClick={onCancel}>{es ? 'Cancelar' : 'Cancel'}</button>
-          <button className="ai-generate-btn" disabled={meadow && !valid}
+          <button className="ai-generate-btn" disabled={template && !valid}
             onClick={() => onConfirm({ name:name.trim() || 'Untitled', size, project })}>
-            {meadow ? (es ? 'Crear pradera' : 'Create meadow') : 'OK'}
+            {id==='meadow' ? (es ? 'Crear pradera' : 'Create meadow') : template ? (es ? 'Crear escena' : 'Create scene') : 'OK'}
           </button>
         </div>
       </div>
