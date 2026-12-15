@@ -127,3 +127,38 @@ test('the forest example is editable at every scale and its upper path reaches t
     assert.ok(p.x>=42)
   }
 })
+
+test('moonlit forest keeps the route, distributes missing props and anchors the portal',async()=>{
+  const {moonPlan}=await import('../../scripts/moonFixture.mjs')
+  const {level,assets}=buildScene(moonPlan,32)
+  const layers=readLevelLayers(level)
+  assert.equal(level.width/level.height,16/9)
+  assert.equal(layers[0].tileset.profile.backdrop,'moonforest')
+  assert.equal(level.placed_props.length,29)
+  assert.equal(new Set(level.placed_props.map(p=>p.assetId)).size,assets.length)
+  const portal=level.placed_props.find(p=>assets[p.assetId].name==='portal')
+  assert.equal(portal.x,40)
+  const world=playWorld({...level,layers})
+  for(let x=40;x<44;x++)assert.ok(world.blocked(x,20))
+  const fall=level.placed_props.find(p=>assets[p.assetId].name==='Cascada lunar')
+  assert.ok(world.blocked(fall.x,fall.y-1))
+  assert.ok(layers[1].grid[(fall.y+4)*48+fall.x])
+  assert.ok(spawn(world))
+})
+
+test('the moon forest player reaches the portal in six jumps',async()=>{
+  const {moonPlan}=await import('../../scripts/moonFixture.mjs')
+  const {level}=buildScene(moonPlan,32)
+  const world=playWorld({...level,layers:readLevelLayers(level)})
+  const player=spawn(world)
+  for(const x of [2,9,14,21,26,32]){
+    for(let i=0;i<150&&player.x<x-.05&&player.grounded;i++)advance(world,player,1,0,false)
+    for(let i=0;i<200;i++){
+      advance(world,player,player.x>=42?0:1,0,i===0)
+      if(player.grounded)break
+    }
+    assert.ok(player.grounded)
+  }
+  assert.ok(player.x>=42&&player.x<43)
+  assert.equal(player.y,20)
+})

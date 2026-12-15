@@ -113,3 +113,11 @@ Comparación en la biblioteca real con patrones defectuosos reconstruidos a part
 La composición también cambia. Se usa un ejemplo local reproducible en lugar de una respuesta en vivo. Ejecutar node scripts/check-scenes.mjs --forest con Docker local. La prueba verifica que se persisten todas las referencias sin llamadas a OpenAI, que reintentar conserva el nivel y que el ZIP contiene las cinco capas de terreno, el fondo y el atlas de objetos.
 
 ![Bosque de plataformas](forest-map.png)
+
+## Santuario de la luna turquesa
+
+El nivel de referencia tenía 2 terrenos y 4 objetos colocados de 10 recursos. El nuevo ejemplo conserva la disposición de las cinco terrazas y las tres pozas, añade islas de musgo y usa 29 instancias. La prueba se reproduce con node scripts/check-scenes.mjs --moon. La composición de un plan nuevo de GPT puede variar.
+
+![Bosque nocturno](moon-map.png)
+
+[Vista previa](moon-saved.png) · [Editor](moon-editor.png) · [Prueba de juego](moon-play.png)

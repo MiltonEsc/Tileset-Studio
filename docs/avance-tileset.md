@@ -287,3 +287,9 @@ Pasaron 178 pruebas, compilación de Docker y Playwright con PostgreSQL local. S
 Se diferenciaron los fallos de cuota local, acceso, proveedor, conexión, tiempo de espera, rechazo, plano inválido y límite de salida. La descripción admite 8.000 caracteres. La salida del plano tiene un máximo de 12.000 tokens. Los fallos detectados por el servidor tras reservar intentan devolver las unidades locales, salvo cancelación.
 
 180 pruebas superadas. Playwright verificó el mensaje y una descripción larga con node scripts/check-art-errors.mjs. Se comprobó en Docker local la devolución de una reserva en una transacción temporal con rollback. Sin solicitudes facturables. El registro anterior no permite identificar la causa exacta del incidente.
+
+## Bosque bioluminiscente
+
+El generador reconoce un bosque lateral fluorescente en la descripción o el campo sky del plan. La dirección moonforest aplica una paleta de tierra violeta y césped turquesa, dibuja un fondo lunar por planos y amplía el lienzo a 48 × 27. Los diseños incluyen portal, árboles y cascada. La colocación busca ubicaciones próximas si la zona pedida está ocupada. El portal prefiere una superficie que sostenga toda su base. La iluminación del fondo, el portal y la cascada son estáticos.
+
+Se reconstruyeron las terrazas y las pozas de la escena de prueba con semilla 9724. El nuevo ejemplo tiene 3 tilesets y 29 instancias de 10 assets. Pasaron 183 pruebas. Playwright comprobó la recarga, el reintento sin duplicados y la exportación con PostgreSQL local. Las pruebas usan un plano reconstruido sin llamar al proveedor. [Mapa](art-engine/moon-map.png) · [Editor](art-engine/moon-editor.png) · [Prueba](art-engine/moon-play.png).

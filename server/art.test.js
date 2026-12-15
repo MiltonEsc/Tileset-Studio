@@ -154,3 +154,17 @@ test('local rejection and successful requests never refund',async()=>{
   }
   assert.equal(refunds,0)
 })
+
+test('a fluorescent forest description survives a generic night response without another request',async()=>{
+  const {nightPlan,description,moonPlan}=await import('../scripts/moonFixture.mjs')
+  let calls=0
+  const result=await call({kind:'text',scene:true,prompt:description},{
+    send:async()=>{
+      calls++
+      return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(nightPlan)}]}]})
+    },
+  })
+  assert.equal(calls,1)
+  assert.equal(result.status,200)
+  assert.deepEqual(JSON.parse((await result.json()).text),moonPlan)
+})

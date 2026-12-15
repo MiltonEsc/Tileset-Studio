@@ -1,3 +1,4 @@
+import {moonPlan} from './moonFixture.mjs'
 import {chromium,request} from 'playwright'
 import {execFileSync} from 'node:child_process'
 import {randomUUID} from 'node:crypto'
@@ -7,8 +8,9 @@ import {unzipSync} from 'fflate'
 import {sceneFixture,platformFixture} from './sceneFixture.mjs'
 
 const example=process.argv.includes('--forest')
-const platform=example||process.argv.includes('--platform')
-const prefix=example?'forest':platform?(process.argv.includes('--before')?'platform-before':'platform'):'scene'
+const moon=process.argv.includes('--moon')
+const platform=moon||example||process.argv.includes('--platform')
+const prefix=moon?'moon':example?'forest':platform?(process.argv.includes('--before')?'platform-before':'platform'):'scene'
 const baseURL='http://127.0.0.1:3080'
 const browser=await chromium.launch()
 const other=await request.newContext({baseURL})
@@ -23,7 +25,7 @@ try{
     const body=route.request().postDataJSON()
     assert.equal(body.scene,true)
     assert.equal(body.kind,'text')
-    return route.fulfill({json:{text:++calls===1?'{}':JSON.stringify(platform?platformFixture:sceneFixture)}})
+    return route.fulfill({json:{text:++calls===1?'{}':JSON.stringify(moon?moonPlan:platform?platformFixture:sceneFixture)}})
   })
   await page.route('**/api/scenes',async route=>{
     const res=await route.fetch()
@@ -59,19 +61,19 @@ try{
   assert.equal(calls,example?0:2)
   assert.equal(saves,2)
   const [levels,assets,tiles]=await Promise.all(['levels','assets','tilesets'].map(k=>list(k)))
-  assert.deepEqual([levels.length,assets.length,tiles.length],[1,example?6:7,example?5:4])
+  assert.deepEqual([levels.length,assets.length,tiles.length],[1,moon?10:example?6:7,moon?3:example?5:4])
   const level=levels[0]
   assert.ok(level.placed_props.length>(platform?0:50))
   assert.ok(level.placed_props.every(p=>assets.some(a=>a.id===p.assetId)))
   assert.ok(level.layers.every(l=>tiles.some(t=>t.id===l.tileset.savedId)))
   for(const kind of ['levels','assets','tilesets'])assert.equal((await list(kind,other)).length,0)
-  if(!platform)await shot('saved')
+  if(!platform||moon)await shot('saved')
   const preview=await page.locator('.scene-image').evaluate(el=>el.toDataURL())
   fs.writeFileSync('docs/art-engine/'+prefix+'-map.png',Buffer.from(preview.split(',')[1],'base64'))
   await click('Abrir nivel')
   await page.locator('.level-toolbar-project').filter({hasText:level.name}).waitFor()
   await shot('editor')
-  assert.equal(await page.locator('.scene-picks button').count(),example?6:7)
+  assert.equal(await page.locator('.scene-picks button').count(),moon?10:example?6:7)
   const download=async label=>{
     const menu=page.locator('details:has(.export-popover) summary')
     if(!await page.locator('.export-popover').isVisible())await menu.click()
@@ -87,11 +89,11 @@ try{
   assert.deepEqual(project.placed_props,level.placed_props)
   const zip=unzipSync(await download('Paquete ZIP'))
   const manifest=JSON.parse(Buffer.from(zip['manifest.json']))
-  assert.equal(manifest.tilesets.length,example?5:4)
+  assert.equal(manifest.tilesets.length,moon?3:example?5:4)
   assert.equal(manifest.props.length,project.placed_props.length)
-  if(!prefix.endsWith('before'))assert.equal(manifest.objectAtlas.crops.length,example?6:7)
-  if(prefix==='platform'||example){
-    assert.ok(level.placed_props.length>=(example?20:40))
+  if(!prefix.endsWith('before'))assert.equal(manifest.objectAtlas.crops.length,moon?10:example?6:7)
+  if(platform&&!prefix.endsWith('before')){
+    assert.ok(level.placed_props.length>=(moon?24:example?20:40))
     assert.ok(zip['background.png'].length>100)
     assert.equal(JSON.parse(Buffer.from(zip['level.tmj'])).layers[0].image,'background.png')
     await click('Probar')
