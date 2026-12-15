@@ -48,7 +48,7 @@ export function GptPalette({onApply,locked,size}){
       <img style={{width:'100%',imageRendering:'pixelated'}} src={draft.url} alt={BIOME_MAP[draft.spec.biomeId].label}/>
       <small>{BIOME_MAP[draft.spec.biomeId].label} · {draft.spec.proceduralParams.seed}</small>
       {draft.spec.proceduralParams.art&&<small>
-        {es·'Hasta':'Up to'} {draft.spec.proceduralParams.art.budget} {es?'colores':'colors'} ?
+        {es?'Hasta':'Up to'} {draft.spec.proceduralParams.art.budget} {es?'colores':'colors'} &middot;
         {es?' Variación':' Variation'} {draft.spec.proceduralParams.art.variation}%
       </small>}
       {locked&&<small>{es?'Hay ediciones manuales protegidas.':'Manual edits protected.'}</small>}
