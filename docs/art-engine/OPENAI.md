@@ -15,3 +15,15 @@ Cada propuesta o refinamiento consume una unidad de texto. Se envían el identif
 El historial local conserva hasta diez aplicaciones. Revertir GPT y Rehacer GPT funcionan en el panel, también mediante Ctrl+Z y Ctrl+Mayús+Z o sus equivalentes con Cmd. Cambiar de plantilla, editar manualmente la configuración o recargar termina la cadena. Se guardan los ajustes aplicados. Los textos y el historial quedan fuera del archivo del proyecto.
 
 Disponible para el modo procedural Pixel Art. Los dibujos, las imágenes importadas y SpriteCook usan sus controles propios. Cambiar parámetros artísticos en un diseño sin dirección de arte activa los ajustes 2.1 y puede modificar formas. La opción Solo paleta mantiene los parámetros actuales.
+
+## Generar un nivel desde una descripción
+
+1. En Niveles, pulsa **Crear con IA**. Puedes elegir **Usar ejemplo** o describir la perspectiva, los terrenos, los objetos y su posición.
+2. Elige el tamaño del tile en píxeles (8, 16, 32 o 64) y pulsa **Generar y guardar**. Cada solicitud de generación utiliza una unidad de texto.
+3. Revisa la vista previa del nivel ya guardado. **Abrir nivel** lo carga para editarlo. También puedes cerrar la ventana y recuperarlo en **Mis escenas con IA**.
+
+> Bosque mágico visto desde arriba, con un lago al este, senderos de tierra, una posada al norte, pinos y cristales azules. Deja libre la entrada al sur.
+
+El modelo recibe la descripción junto con las instrucciones y el esquema del servidor. Define la composición, las paletas, los objetos y el punto de inicio. El motor local construye el pixel art editable. La cuadrícula mide 48 × 24 celdas. Admite vista superior o plataformas, hasta cinco capas de terreno y diez grupos de objetos. Los sprites personalizados usan una matriz de 16 × 16 con cuatro colores y transparencia. El motor puede omitir instancias que no quepan. Conviene probar el recorrido en **Probar**.
+
+Cada generación crea un nivel nuevo. Los tilesets y assets quedan en las bibliotecas del usuario. Las copias de cada objeto comparten un asset. Si falla el guardado, reintenta desde la misma ventana para reutilizar el diseño y el identificador de la operación sin volver a pedir una propuesta a GPT.

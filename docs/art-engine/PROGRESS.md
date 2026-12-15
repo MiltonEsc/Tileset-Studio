@@ -55,3 +55,9 @@ Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwri
 ## Fase 6 · Revisión conversacional
 
 Editar con GPT admite propuestas parciales, refinamiento, comparación previa y diez aplicaciones reversibles. El servidor fija el esquema de revisión. El cliente valida los campos y mantiene los valores sin cambios, el bioma, la semilla y los retoques de píxeles. El historial se limita a la sesión de edición. [Uso y privacidad](OPENAI.md) · [Evidencia visual](VISUAL-REPORT.md).
+
+## Escenas completas en Niveles
+
+El cliente y el servidor comparten sceneSpec y sceneBundle. POST /api/scenes valida y reconstruye el nivel para el usuario autenticado. Una transacción enlaza los documentos con sus IDs definitivos y serializa reintentos del mismo identificador. No requiere migraciones.
+
+Verificación local con npm test (171), npm run build, node scripts/check-scenes.mjs, node scripts/check-docker.mjs, node scripts/phase6.mjs, node scripts/review.mjs regression y node scripts/review.mjs package --stone. La prueba de escenas necesita Docker local en el puerto 3080 y crea cuentas temporales. Simula GPT, usa PostgreSQL real y comprueba guardado, reintento, aislamiento, recarga y exportación. [Resultados visuales](VISUAL-REPORT.md).

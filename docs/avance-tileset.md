@@ -255,3 +255,11 @@ Pasaron 160 pruebas y la compilación. Playwright validó el recorrido de la fas
 Se agregó Editar → Editar con GPT para tilesets procedurales Pixel Art. Se pueden refinar propuestas sobre la misma escena, limitar una petición a la paleta, aplicar, descartar, revertir y rehacer. El proyecto conserva solo los ajustes aceptados. La sesión de edición admite diez aplicaciones reversibles. La comparación muestra el primer fotograma.
 
 Pasaron 165 pruebas y la compilación. Playwright verificó las fases 5 y 6, la creación con GPT, la regresión de niveles y el guardado en Docker local. Las respuestas de OpenAI se simularon sin consumir créditos. [Guía](art-engine/OPENAI.md) · [Comparativa visual](art-engine/phase6-pixels.png).
+
+## Niveles completos con IA
+
+Niveles → Crear con IA genera un nivel nuevo de 48 × 24 celdas. Guarda en PostgreSQL las capas con sus tilesets, los assets y las instancias de props en una sola transacción. El nivel abierto se conserva hasta elegir Abrir nivel.
+
+Pasaron 171 pruebas, la compilación y las verificaciones Playwright de escenas, regresión, exportación, edición conversacional y Docker local. Con una respuesta simulada de GPT se guardaron 4 tilesets, 7 assets y 83 instancias en un nivel. Se verificó la recuperación tras perder la respuesta del guardado, sin duplicados. Queda pendiente probar la calidad de propuestas del proveedor real.
+
+[Guía](art-engine/OPENAI.md) · [Antes](art-engine/scene-before.png) · [Después](art-engine/scene-editor.png) · [Mapa completo](art-engine/scene-map.png)

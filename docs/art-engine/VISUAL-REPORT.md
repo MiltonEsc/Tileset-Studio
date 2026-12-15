@@ -79,3 +79,11 @@ Forest, 32 px, semilla 4242, una pieza retocada a mano. Playwright interceptó /
 [Primera comparación](phase6-compare.png) · [Refinamiento](phase6-refine.png) · [Resultado aplicado](phase6-applied.png)
 
 Con la aplicación local en el puerto 3080, `node scripts/phase6.mjs` verifica igualdad de píxeles al aplicar, revertir y rehacer. También revisa la definición enviada al guardar, la recuperación tras JSON inválido, el bloqueo de geometría en Solo paleta y una respuesta tardía al cambiar de plantilla. La prueba no evalúa la interpretación de instrucciones por el modelo en vivo.
+
+## Escenas completas con IA
+
+[Editor anterior](scene-before.png) · [Descripción y tamaño](scene-input.png) · [Vista previa guardada](scene-saved.png) · [Nivel abierto y recursos](scene-editor.png)
+
+Bosque de los luceros usa la propuesta fija de scripts/sceneFixture.mjs para reproducir la composición sin consumir créditos. En 48 × 24 celdas de 32 px se combinaron cuatro terrenos y siete tipos de objetos con 83 instancias. La orilla sigue el contorno escalonado de la cuadrícula. Las capturas verifican el renderizado y la integración en el editor. La composición del modelo en vivo puede variar.
+
+![Mapa de Bosque de los luceros](scene-map.png)
