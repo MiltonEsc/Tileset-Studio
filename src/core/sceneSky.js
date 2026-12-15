@@ -65,3 +65,26 @@ export function sceneSky(profile,w,h,size=12){
   target.drawImage(c,0,0,out.width,out.height)
   return out
 }
+
+export function snapshotSky(level){
+  const profile=level.layers[0]?.tileset?.profile
+  const sky=sceneSky(profile,level.width,level.height)
+  if(!sky)return undefined
+  const background=sky.toDataURL('image/png').split(',')[1]
+  profile.backgroundPng=background
+  return background
+}
+
+export async function loadSky(profile,width,height,size=12){
+  if(!profile?.backgroundPng)return sceneSky(profile,width,height,size)
+  const image=new Image()
+  image.src='data:image/png;base64,'+profile.backgroundPng
+  try{await image.decode()}catch{return sceneSky(profile,width,height,size)}
+  const c=document.createElement('canvas')
+  c.width=width*size
+  c.height=height*size
+  const ctx=c.getContext('2d')
+  ctx.imageSmoothingEnabled=false
+  ctx.drawImage(image,0,0,c.width,c.height)
+  return c
+}

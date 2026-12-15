@@ -6,11 +6,21 @@ const format=({content,...row})=>({...content,...row})
 
 // A retry with the same request id returns the original resources, even
 // when a first response was lost after COMMIT. Never update a user level.
-export async function saveScene(db,owner,{requestId,plan,size}={}){
+export async function saveScene(db,owner,{requestId,plan,size,background}={}){
   let bundle
   try{
     if(typeof requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId))throw Error()
     bundle=buildScene(plan,size)
+    if(background!==undefined){
+      const {layers,width,height}=bundle.level
+      const profile=layers[0].tileset.profile
+      if(!profile.backdrop||typeof background!=='string'||background.length>900000||
+        !/^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(background))throw Error()
+      const bytes=Buffer.from(background,'base64')
+      if(bytes.readUInt32BE(16)!==width*12||bytes.readUInt32BE(20)!==height*12||
+        bytes.toString('ascii',bytes.length-8,bytes.length-4)!=='IEND')throw Error()
+      profile.backgroundPng=background
+    }
   }catch{throw Object.assign(Error('Invalid scene'),{status:400})}
   const client=await db.connect()
   try{

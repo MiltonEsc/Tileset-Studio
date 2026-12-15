@@ -1,3 +1,4 @@
+import {BackgroundPanel} from './BackgroundPanel.jsx'
 import {SceneGenerator} from './SceneGenerator.jsx'
 import { LightControls } from './SceneLight.jsx'
 import { colorAtlas, recolor } from '../../core/palette.js'
@@ -919,6 +920,9 @@ export function LevelsWorkspace({
             profile={profile} draft={draft} preview={palette=>setPreview({profile,palette})}
             apply={applyProfile} disabled={carrier.locked}/></div>}
           {(profile?.profileId==='ai'||level.layers.some(l=>l.tileset?.profile?.perspective==='topdown')) && <Section title={language==='es'?'Escena':'Scene'} icon="image">
+            {profile?.profileId==='ai'&&profile.backdrop&&
+              <BackgroundPanel levels={levels} profile={profile} apply={applyProfile} es={language==='es'}
+                width={level.width} height={level.height} size={tileSize} locked={carrier.locked||playtestMode}/>}
             <div className="scene-picks">
               {assets.filter(a=>profile?.profileId==='ai'?profile.assetIds?.includes(a.id):String(a.id).startsWith('studio.v1.')).map(a=>
                 <button key={a.id} title={a.name} className={'project-size-btn'+(levelTool==='props' && selectedAssetId===a.id?' on':'')}

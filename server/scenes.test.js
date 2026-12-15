@@ -25,3 +25,11 @@ test('the server rejects invalid plans before opening a transaction',async()=>{
   const db={connect:()=>assert.fail('unexpected connection')}
   await assert.rejects(saveScene(db,randomUUID(),{requestId:randomUUID(),plan:{},size:32}),{status:400})
 })
+
+test('a scene rejects an invalid background before reserving any documents',async()=>{
+  const {platformExample}=await import('../src/core/platformExample.js')
+  const db={connect:()=>assert.fail('unexpected connection')}
+  for(const background of ['not-png','iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=']){
+    await assert.rejects(saveScene(db,randomUUID(),{requestId:randomUUID(),plan:platformExample,size:32,background}),{status:400})
+  }
+})
