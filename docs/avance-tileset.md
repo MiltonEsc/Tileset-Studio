@@ -30,3 +30,40 @@ La referencia usa plataformas del generador original con Tierra. Ambas escenas u
 | Exportación | ![Menú original](visual/before-export.png) | ![Menú de pradera](visual/after-export.png) |
 
 Siguiente ticket T02. Usar la escena 4242 para reducir la repetición visible de la tierra con variantes interiores, preservando las uniones y retoques. T07 cubrirá techos, paredes y validación de saltos y colisiones.
+
+# Entrega 2 · T02 y T03 verificados
+
+Inicio limpio en feature/tileset-studio-v2, 8c2b4cd. T02 en c5c7392, T03 en 7394c52, compatibilidad en eb5516c. Sin cambios de esquema, producción ni rama principal.
+
+## T02 · Motivos por capa
+
+En Niveles, crear Pradera a 32 px con semilla 4242. Abrir **Motivos e inspector** en el panel derecho. Pulsar **Aplicar motivos**. La configuración inicial usa densidad 64, intensidad 80 y pesos 55/20/25 para piedras, mechones y grietas. Cada aplicación se puede deshacer. Desactivar motivos recupera el comportamiento previo de la capa, incluido el interruptor clásico si estaba encendido.
+
+La configuración opcional versionada viaja en layers[].tileset.variation con una semilla independiente y un valor derivado de capa y bioma. La selección por coordenadas usa el mismo índice visual en Pixi, PNG y exportación de nivel. El atlas derivado se conserva en una caché por referencia y se extiende desde la posición 48. Cada cuadro conserva los mismos índices de motivos. Las piezas con overrides se excluyen completas, incluidas las cubiertas de césped de T01. Los motivos están destinados a Blob47 de 8 a 64 px. Se mantienen las capas manuales y los modos alternativos sin aplicarles motivos.
+
+| Escala | Desactivados | Activados |
+|---|---|---|
+| 1× · 1536 × 768 | ![Base](visual/off-1x.png) | ![Motivos](visual/on-1x.png) |
+| 4× · 8 × 5 celdas desde (16, 13) | ![Detalle base](visual/off-4x.png) | ![Detalle con motivos](visual/on-4x.png) |
+
+El recorte usa vecino más cercano. Se modificaron 42 253 píxeles del mapa completo. Ningún cambio en alfa ni en la franja de cuatro píxeles de cada celda. La imagen desactivada coincide en RGBA con T01. [Controles en el editor](visual/variants-panel.png).
+
+## T03 · Inspector de uniones
+
+Pulsar **Inspeccionar uniones**. El patrón de 32 × 32 incluye los 47 vecindarios válidos, rectas, esquinas, islas, huecos, cruces y pasos de una celda. El análisis recorre las extensiones y sus cuadros, incluso variantes sin uso en el patrón. Compara con la hoja de origen y su paleta de colores generados y declarados. No juzga la continuidad artística del color entre piezas distintas. Una diferencia de silueta genera un aviso. Seleccionar un hallazgo resalta sus coordenadas y amplía el entorno.
+
+| Original | Simular fallo en una copia |
+|---|---|
+| ![Sin incidencias](visual/variants-inspector.png) | ![Franja alterada](visual/variants-fault.png) |
+
+Pradera dio 0 errores y 0 avisos. La simulación modificó la primera fila de la pieza 47 en memoria y produjo 1 error de franja en (25, 21), cuadro 0, y 5 avisos de silueta. El mapa editable permanece intacto.
+
+## Pruebas y límites
+
+- npm test pasó 100/100. npm run build y git diff --check correctos.
+- Con el servidor local de T00, node scripts/review.mjs variants reproduce las capturas en Chromium 151.0.7922.34, comprueba la simulación, la densidad cero, deshacer y reimportar JSON por comparación RGBA.
+- node scripts/review.mjs regression pasó edición, cancelación, recarga, PNG y los cuatro proyectos de T00 sin sobrescribir las referencias.
+- Pruebas unitarias de transparencia y franjas en cuadros de 8/16/32/64 px, índices, piezas ausentes, paleta, pesos, arte manual y estructura de animación Tiled. No se ejecutaron motores externos, servicios remotos ni mediciones de rendimiento. El inspector trabaja sobre un mapa de prueba Blob47. La paleta de referencia admite los tonos del original, incluidos los retoques existentes.
+
+Último ticket verificado T03. Sigue T04, modelo multiterreno y migración con copia de seguridad, validación de versiones y adaptador para cuadrículas binarias.
+
