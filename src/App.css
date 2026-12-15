@@ -1165,3 +1165,11 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .material-picks button { display:flex; align-items:center; gap:8px; padding:8px; }
 .material-picks i { width:14px; height:14px; border-radius:3px; box-shadow:inset 0 -3px #0003; }
 .material-picks button:last-child { grid-column:1 / -1; }
+
+.is-playtesting .level-navigation-panel, .is-playtesting .level-minimap { display:none; }
+.is-playtesting .level-canvas-wrapper > canvas.play-back,
+.is-playtesting .level-canvas-wrapper > canvas.play-actor { display:block; pointer-events:none; position:absolute; top:0; left:0; image-rendering:pixelated; }
+.play-back { width:100%; height:100%; }
+.play-actor { z-index:2; }
+.play-hint { position:fixed; top:114px; left:50%; transform:translateX(-50%); padding:6px 14px; border-radius:6px; background:#0a1429ed; color:white; font:12px var(--ui); z-index:6; pointer-events:none; }
+

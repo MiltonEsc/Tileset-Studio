@@ -56,7 +56,7 @@ export function meadowProject(size, seed) {
       for (let y = roof; y <= 21; y++) grid[y * width + center + dx] = 0
     }
   }
-  const profile = { profileId:'meadow', profileVersion:1, generatorVersion:1, perspective:'side', seed }
+  const profile = { profileId:'meadow', profileVersion:1, generatorVersion:1, perspective:'side', spawn:[11,11], seed }
   const tileset = { name:'Pradera', tileSize:size, definition:meadowSheet(size, seed), profile }
   const layer = { id:'meadow', name:'Pradera', kind:'autotile', collision:false, tileset, gridB64:bytesToBase64(grid) }
   return { width, height, tile_size:size, layers:[layer], placed_props:[], seamless_edges:false }

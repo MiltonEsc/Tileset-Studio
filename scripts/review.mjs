@@ -43,7 +43,10 @@ async function download(label){
 }
 const save=async()=>JSON.parse(await fs.readFile(await download('Project JSON')))
 const paint=()=>page.locator('.level-canvas-wrapper').first().click({position:{x:405,y:45}})
-if (process.argv[2] === 'materials') {
+if (process.argv[2] === 'profiles') {
+  const {profiles}=await import('./profiles.mjs')
+  await profiles({page,select,create,click,shot,save,download,openFile})
+} else if (process.argv[2] === 'materials') {
   const {reviewMaterials}=await import('./materials.mjs')
   await reviewMaterials({page,select,create,click,shot,save,download,openFile})
 } else if (process.argv[2] === 'before') {

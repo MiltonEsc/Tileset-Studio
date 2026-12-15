@@ -1,3 +1,4 @@
+import { Playtest } from './Playtest.jsx'
 import { MATERIAL_KEY } from '../../core/materialRules.js'
 import { materialTile } from '../../core/materialArt.js'
 import { useRef, useEffect, useLayoutEffect, useCallback, useMemo, useState } from 'react'
@@ -1049,6 +1050,7 @@ export function LevelCanvas({
       onPointerLeave={handleLeave}
       onContextMenu={e => e.preventDefault()}
     >
+      {readOnly && active && <Playtest {...{layers,width,height,placedProps,assetsById,cellPx}} />}
       <div
         ref={pixiHostRef}
         style={{ position: 'absolute', inset: 0, width: displayW, height: displayH, overflow: 'hidden' }}
