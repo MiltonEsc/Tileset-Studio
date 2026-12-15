@@ -243,3 +243,9 @@ Se mejoraron las siluetas del bosque, los depósitos de tierra, los reflejos de 
 Pasaron 160 pruebas y la compilación. Playwright verificó materiales, historial, recarga, PNG, animación, objetos, autotiling, paquete ZIP con piedra y la propuesta GPT simulada. Docker local verificó sesiones, permisos y persistencia en PostgreSQL. [Comparativas de materiales y plataformas](art-engine/VISUAL-REPORT.md).
 
 La siguiente entrega de la hoja de ruta simplifica Crear, Editar, Probar y Exportar.
+
+## Fase 5 · Flujo de trabajo del editor
+
+Crear, Editar, Probar y Exportar comparten el tileset y mantienen el estado al navegar. El atlas se ajusta al área central. Probar incluye tres escenas, pintura, borrado, cuadrícula y deshacer por trazo. Las escenas se conservan durante la sesión del editor y se pierden al recargar. Exportar ofrece PNG de 16 o 48 piezas a 1×, 2× o 4× y ZIP de la escena de prueba con mapas e importadores para Tiled, Godot y Unity. El nivel del proyecto se exporta desde Niveles.
+
+Pasaron 160 pruebas y la compilación. Playwright validó el recorrido de la fase 5, propuestas GPT simuladas, regresión del editor de niveles y exportación del paquete con piedra. Se verificaron guardado, recarga y aislamiento en Docker con PostgreSQL local. [Comparativas y capturas](art-engine/VISUAL-REPORT.md).

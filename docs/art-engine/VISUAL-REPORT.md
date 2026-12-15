@@ -56,3 +56,16 @@ Referencias capturadas en 4f337db. Las dos series conservan la misma escena de 2
 En la costa hay arena húmeda, reflejos discontinuos en el interior de las piezas y un perfil común en las uniones. En plataformas, la vegetación y el inicio de las raíces siguen el mismo contorno. La iluminación se calcula al generar los píxeles. Las grandes extensiones de roca conservan algunas formas repetidas y los materiales de capas separadas mantienen sus cortes rectos.
 
 Con Vite en el puerto 3000, ejecutar `node scripts/phase3.mjs --phase4` y `node scripts/art21.mjs phase4`. En una ejecución local la escena de plataformas con tres atlas tardó 41, 75 y 231 ms, y la de materiales con preparación de exportación tardó 18, 37 y 87 ms. Son observaciones de una ejecución, sujetas a la carga del equipo.
+
+## Fase 5 · Editor de tilesets
+
+[Antes y después a 1366 × 768](phase5-compare.png). Ambas capturas parten de Dungeon a 32 px. Se sustituyó el segundo atlas por una vista de terreno y se agruparon los controles según la acción activa.
+
+| Vista | Comprobación |
+| --- | --- |
+| [Crear](phase5-create.png) | Acceso a GPT, plantillas e importación. La descripción se conserva al cambiar de sección. |
+| [Editar](phase5-edit.png) | Atlas ajustado a la zona de trabajo, edición de piezas, controles de color y fotogramas. |
+| [Probar](phase5-test.png) | Forest con cuadrícula y un trazo en la fila superior. Se comprueba el historial por escena y la independencia del dibujo. |
+| [Exportar](phase5-export.png) | PNG de 16 piezas a 2× y ZIP de la escena a escala original. |
+
+Con Vite en el puerto 3000, ejecutar `node scripts/phase5.mjs`. El recorrido verifica también los tamaños de los PNG estático y animado, las posiciones de las celdas en el mapa Tiled, los archivos para Godot y Unity, los controles en inglés y la navegación a 1024 × 720. No se ejecutaron los motores externos.

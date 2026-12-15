@@ -44,3 +44,10 @@ Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwri
 - El terreno de plataformas comparte el perfil de silueta con las raíces. La luz mueve los reflejos sin desplazar los depósitos. El perímetro del campo de roca conserva sus tonos entre variantes.
 - Los materiales incorporan sombras de contacto, agrupaciones de color y espuma discontinua. Se corrigió una diferencia entre los extremos de espuma en Dual Grid.
 - Se unificaron las comparativas Playwright y se retiraron dos paneles sin consumidores. Véanse [limpieza](CLEANUP.md) y [comparativas](VISUAL-REPORT.md).
+
+## Fase 5 · Crear, Editar, Probar y Exportar
+
+- El área central cambia entre terreno, dibujo, atlas editable y vista del archivo PNG. El generador del PNG comparte la composición con su vista previa.
+- Plataformas, Cavernas y Superficie continua tienen cuadrículas temporales de 20 × 8 con historial independiente de hasta 50 acciones por escena. Un arrastre es una sola acción. Los atajos se limitan al lienzo activo.
+- El ZIP usa el exportador de niveles con el terreno de prueba como capa sólida. Agregar tileset al nivel crea una capa para pintar con el tileset actual. La prueba sigue separada del nivel del proyecto.
+- [Recorrido visual](VISUAL-REPORT.md) y pruebas con `node scripts/phase5.mjs`.
