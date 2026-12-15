@@ -1,3 +1,4 @@
+import {mergeRows} from '../lib/db.js'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { bytesToBase64, base64ToBytes } from '../lib/serialize.js'
 import { listAssets, addAsset, removeAsset } from '../lib/db.js'
@@ -10,6 +11,7 @@ function rowToAsset(row) {
   return {
     id: row.id,
     name: row.name,
+    base: row.base ?? 0,
     cols: row.cols,
     rows: row.rows,
     tileSize: row.tile_size,
@@ -33,7 +35,7 @@ export function useAssets() {
   useEffect(() => {
     let cancelled = false
     listAssets()
-      .then(rows => { if (!cancelled) setAssets(rows.map(rowToAsset)) })
+      .then(rows => { if (!cancelled) setAssets(prev=>mergeRows(prev,rows.map(rowToAsset))) })
       .catch(e => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -77,5 +79,6 @@ export function useAssets() {
   const select = useCallback((id) => setSelectedId(id), [])
   const getById = useCallback((id) => assets.find(a => a.id === id) || null, [assets])
 
-  return { assets, selectedId, loading, error, add, remove, select, getById }
+  const include=rows=>setAssets(prev=>mergeRows(prev,rows.map(rowToAsset)))
+  return { include, assets, selectedId, loading, error, add, remove, select, getById }
 }

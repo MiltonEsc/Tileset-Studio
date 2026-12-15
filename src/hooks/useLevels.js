@@ -1,3 +1,4 @@
+import {mergeRows} from '../lib/db.js'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { listLevels, saveLevel, removeLevel } from '../lib/db.js'
 
@@ -13,7 +14,7 @@ export function useLevels() {
   useEffect(() => {
     let cancelled = false
     listLevels()
-      .then(rows => { if (!cancelled) setLevels(rows) })
+      .then(rows => { if (!cancelled) setLevels(prev=>mergeRows(prev,rows)) })
       .catch(e => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -57,5 +58,6 @@ export function useLevels() {
     }
   }, [])
 
-  return { levels, loading, error, save, remove }
+  const include=rows=>setLevels(prev=>mergeRows(prev,rows))
+  return { include, levels, loading, error, save, remove }
 }

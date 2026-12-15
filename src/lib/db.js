@@ -18,3 +18,6 @@ export const saveStamp=({id,name,width,height,tileSize,payload})=>
   api('items/stamps',{id,name,width,height,tile_size:tileSize,payload})
 export const saveLevel=({id,name,width,height,tileSize,layers,placedProps,seamlessEdges})=>
   api('items/levels',{id,name,width,height,tile_size:tileSize,layers,grid:'',placed_props:placedProps,seamless_edges:seamlessEdges})
+
+export const saveScene=payload=>api('scenes',payload)
+export const mergeRows=(existing,rows)=>[...new Map([...existing,...rows].map(row=>[row.id,row])).values()]

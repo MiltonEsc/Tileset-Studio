@@ -1,3 +1,4 @@
+import {mergeRows} from '../lib/db.js'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { listTilesets, saveTileset, removeTileset } from '../lib/db.js'
 
@@ -14,7 +15,7 @@ export function useTilesets() {
   useEffect(() => {
     let cancelled = false
     listTilesets()
-      .then(rows => { if (!cancelled) setTilesets(rows) })
+      .then(rows => { if (!cancelled) setTilesets(prev=>mergeRows(prev,rows)) })
       .catch(e => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -50,5 +51,6 @@ export function useTilesets() {
     }
   }, [])
 
-  return { tilesets, loading, error, save, remove }
+  const include=rows=>setTilesets(prev=>mergeRows(prev,rows))
+  return { include, tilesets, loading, error, save, remove }
 }

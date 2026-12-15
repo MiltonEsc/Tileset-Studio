@@ -1,3 +1,4 @@
+import {saveScene} from './scenes.js'
 import express from 'express'
 import {rateLimit} from 'express-rate-limit'
 import {randomBytes,scrypt,timingSafeEqual,createHash} from 'node:crypto'
@@ -71,6 +72,9 @@ app.use('/api',async(req,res,next)=>{
   if(req.path==='/session')return res.json(req.user||null)
   if(!req.user)return res.sendStatus(401)
   next()
+})
+app.post('/api/scenes',express.json({limit:'96kb'}),async(req,res)=>{
+  res.json(await saveScene(db,req.user.id,req.body||{}))
 })
 app.post('/api/art',async(req,res)=>{
   const job=new AbortController()
