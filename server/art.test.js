@@ -1,7 +1,7 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
-import {handle} from './handler.js'
-import {parseSpec} from '../../../src/core/artSpec.js'
+import {handle} from './art.js'
+import {parseSpec} from '../src/core/artSpec.js'
 
 const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 function call(body,options={}){

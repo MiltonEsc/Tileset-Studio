@@ -1,0 +1,31 @@
+name: tileset-studio
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      STUDIO_PASSWORD: ${STUDIO_PASSWORD:?Run npm run setup first}
+      POSTGRES_DB: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup first}
+    volumes:
+      - studio-data:/var/lib/postgresql/data
+      - ./server/init.sql:/docker-entrypoint-initdb.d/001.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d studio -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      PGHOST: db
+      PGDATABASE: studio
+      PGUSER: studio_api
+      PGPASSWORD: ${STUDIO_PASSWORD}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3080:3080"
+volumes:
+  studio-data:

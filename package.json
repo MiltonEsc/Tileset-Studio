@@ -4,16 +4,20 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "setup": "node server/setup.js",
+    "studio": "npm run setup && docker compose up -d --build",
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "test": "node --test",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.107.0",
     "@use-gesture/react": "^10.3.1",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
     "fflate": "0.8.4",
     "image-q": "^4.0.0",
+    "pg": "8.23.1",
     "pixi.js": "^8.19.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
