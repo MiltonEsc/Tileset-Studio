@@ -1,3 +1,4 @@
+import {shapes,structuralAtlas} from '../engine/structural.js'
 // Tile anti-repetition: the "fill" tile (fully-interior, all neighbours present)
 // repeats across big solid areas and shows the grid. We derive a few VARIANTS of
 // just that tile and pick one per cell with a deterministic hash, breaking the
@@ -140,6 +141,7 @@ const cache = new WeakMap()
 // their original meaning. Every animation frame has exactly the same layout.
 export function variantAtlas(source, legacy = false) {
   if (!source?.tiles || source.resolve || source.smooth) return source
+  if(!source.variation && source.tiles.some(t=>shapes.has(t)))return structuralAtlas(source,pickVariant)
   const opts = source.variation?.enabled === false ? null : source.variation
   if (!opts && !legacy) return source
   if (cache.has(source)) return cache.get(source)

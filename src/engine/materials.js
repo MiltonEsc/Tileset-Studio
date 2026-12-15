@@ -1,3 +1,6 @@
+import {readDirection} from '../core/direction.js'
+import {inks,rockField,detail} from './directed.js'
+import {shapes} from './structural.js'
 ﻿import {INDEX_TO_BITMASK,BITS} from '../constants/bitmaskTable.js'
 import {pickVariant} from '../core/tileVariants.js'
 
@@ -22,7 +25,7 @@ function paint(mask,material,s,seed,variant,custom,params){
   const depth=Math.floor(s*(params.depth??.28))
   const meadow=params.meadow && material==='grass'
   const turf=!meadow && material==='grass' && !(mask&BITS.T)
-  const colors=meadow?grass:material==='grass'?earth:custom||(stone?slate:earth)
+  const colors=meadow?grass:material==='grass'?(params.soil||earth):custom||(stone?slate:earth)
   const u=Math.max(1,Math.floor(s/24))
   const random=(n,max)=>pickVariant(seed+n*137,variant+31,max)
   const dot=(x,y,c,p=colors)=>{
@@ -44,7 +47,7 @@ function paint(mask,material,s,seed,variant,custom,params){
   }
   for(let y=0;y<s;y++)for(let x=0;x<s;x++)dot(x,y,stone?1:3)
   if(meadow){
-    for(let i=0;i<Math.max(1,Math.floor(s/5));i++){
+    for(let i=0;!params.directed&&i<Math.max(1,Math.floor(s/5));i++){
       const x=2+random(22+i,s-4),y=3+random(32+i,s-4)
       for(let k=0;k<3*u;k++){
         dot(x,y-k,4)
@@ -83,6 +86,8 @@ function paint(mask,material,s,seed,variant,custom,params){
       const a=(x+row*Math.floor(s/4))%Math.floor(s/2),b=y%Math.floor(s/rows)
       dot(x,y,!a||!b?0:b===1?5:a===1?4:random(row+Math.floor((x+row*s/4)/(s/2)),2)+2)
     }
+  }else if(stone&&params.directed){
+    // Facets are shaded in the periodic field pass.
   }else if(stone){
     const rows=s<=16?2:s<=32?(variant%4===2?1:2):3
     for(let r=0;r<rows;r++){
@@ -120,14 +125,14 @@ function paint(mask,material,s,seed,variant,custom,params){
     for(let n=0;n<count;n++){
       const w=4+random(n+41,Math.floor(s*.36)),h=3+random(n+21,4*u)
       const x=2+random(n+1,s-w-3),y=2+random(n+12,s-h-3)
-      slab(x,y,w,h,n%2?4:2,false)
-      if(n===1 || (n===3 && variant%3===1)){
+      slab(x,y,w,h,params.directed?.budget===8?(n%2?5:1):(n%2?4:2),false)
+      if(!params.directed&&(n===1 || (n===3 && variant%3===1))){
         const size=Math.min(w,4+random(20,5*u))
         slab(x,y,size,Math.min(h,5*u),4,true)
       }
     }
     // Buried stones break the larger flat masses without scattering noise.
-    if(!turf && variant%3!==2){
+    if(!params.directed&&!turf && variant%3!==2){
       const w=Math.floor(s*.28),h=Math.floor(s*.16)
       const x=2+random(351,s-w-4),y=2+random(490,s-h-4)
       slab(x,y,w,h,4,true)
@@ -136,7 +141,7 @@ function paint(mask,material,s,seed,variant,custom,params){
     }
     if(turf){
 
-      for(let i=0;i<1+variant%3;i++){
+      for(let i=0;!params.directed&&i<1+variant%3;i++){
         let x=3+random(i+70,s-7)
         const len=Math.floor(s*.41)+random(i+77,Math.floor(s*.25))
         for(let j=0;j<len;j++){
@@ -156,7 +161,7 @@ function paint(mask,material,s,seed,variant,custom,params){
           else dot(x,y,y<u?6:y<3*u?5:y<d*.65?4:y<d?3:y<d+u?2:1,grass)
         }
       }
-      for(let i=0;i<Math.floor(s/5);i++){
+      for(let i=0;!params.directed&&i<Math.floor(s/5);i++){
         const x=2+random(80+i,s-5),y=3+random(91+i,Math.max(1,depth-2))
         for(let k=0;k<3*u;k++){
           dot(x,y-k,5,grass)
@@ -190,15 +195,44 @@ function paint(mask,material,s,seed,variant,custom,params){
     }
     const green=turf&&y<depth
     if(dx===0||bottom===dy&&dy===0||corner<2*u)dot(x,y,0,green?grass:colors)
-    else if(bottom===dy&&dy<3*u||dx===right&&dx<2*u||corner<3*u)dot(x,y,1,green?grass:colors)
+    else if(bottom===dy&&dy<3*u||dx===(params.directed?.light==="right"?x:right)&&dx<2*u||corner<3*u)dot(x,y,1,green?grass:colors)
     else if(dy===y&&!turf&&y<(params.edgeWidth||2*u))dot(x,y,5)
-    else if(dx===x&&x<2*u)dot(x,y,4,green?grass:colors)
+    else if(dx===(params.directed?.light==="right"?right:x)&&dx<2*u)dot(x,y,4,green?grass:colors)
   }
   return new ImageData(data,s,s)
 }
 
 export function artTiles(material,size,seed=4242,variant=0,params={platform:true}){
   if(!Number.isInteger(size)||size<8||size>512)throw RangeError('Unsupported size')
-  const custom=palette(params.colors)
-  return INDEX_TO_BITMASK.map((mask,i)=>i?paint(mask,material,size,seed,variant,custom,params):new ImageData(new Uint8ClampedArray(size*size*4),size,size))
+  let custom=palette(params.colors)
+  const art=readDirection(params.art)
+  const fields=new Map()
+  const rock=['stone','cobble'].includes(material)
+  const forest=material==='grass'&&!params.meadow
+  let tones
+  if(art){
+    tones=inks(custom||(rock?slate:material==='grass'?leaf:earth),art,forest)
+    const seven=p=>Array.from({length:7},(_,i)=>p[Math.round(i*(p.length-1)/6)])
+    custom=seven(tones.main)
+    params={...params,directed:art,soil:seven(tones.ground),depth:.18+.23*art.height/100}
+  }
+  function render(mask,v,base){
+    const tile=paint(mask,material,size,seed,v,custom,params)
+    if(!art)return tile
+    const roll=(n,max)=>pickVariant(seed+n*137,v+31,max)
+    const stable=(n,max)=>pickVariant(seed+n*137,31,max)
+    if(rock&&!fields.has(v))fields.set(v,rockField(size,art,roll,stable))
+    detail(tile.data,size,mask,params.meadow?'meadow':material,art,tones,roll,fields.get(v))
+    if(base){
+      const a=new Uint32Array(tile.data.buffer),b=new Uint32Array(base.data.buffer)
+      for(let i=0;i<size;i++)for(const k of [i,a.length-1-i,i*size,(i+1)*size-1])a[k]=b[k]
+    }
+    return tile
+  }
+  return INDEX_TO_BITMASK.map((mask,i)=>{
+    if(!i)return new ImageData(new Uint8ClampedArray(size*size*4),size,size)
+    const base=render(mask,variant)
+    if(art&&size<=64)shapes.set(base,{amount:art.variation,seed:params.seed??seed,render:n=>render(mask,variant+n,base)})
+    return base
+  })
 }
