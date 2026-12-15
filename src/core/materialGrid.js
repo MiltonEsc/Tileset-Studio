@@ -3,6 +3,7 @@
 // Version 1 IDs are fixed independently of presentation order. 5 delegates
 // to the layer's original atlas, including animation and hand edits.
 export const ORIGINAL = 5
+export const STONE = 6
 export const migrateGrid = grid => Uint16Array.from(grid, value => value ? ORIGINAL : 0)
 
 export function encodeGrid(grid) {
@@ -12,7 +13,7 @@ export function encodeGrid(grid) {
   grid.forEach((id,i) => view.setUint16(i*2,id,true))
   return {
     gridB64: bytesToBase64(Uint8Array.from(grid, id => Number(id !== 0))),
-    materialGrid: { version:1, encoding:'u16le', data:bytesToBase64(bytes) },
+    materialGrid: { version:grid.includes(STONE)?2:1, encoding:'u16le', data:bytesToBase64(bytes) },
   }
 }
 
@@ -21,16 +22,18 @@ export function decodeGrid(layer,length) {
   if (binary.length !== length || binary.some(v=>v>1)) throw Error('Invalid binary grid')
   const m = layer.materialGrid
   if (m === undefined) return new Uint8Array(binary)
-  if (m?.version !== 1 || m.encoding !== 'u16le' || layer.kind === 'manual')
+  if (![1,2].includes(m?.version) || m.encoding !== 'u16le' || layer.kind === 'manual')
     throw Error('Unsupported material grid')
   const bytes = base64ToBytes(m.data)
   if (bytes.length !== 2*length) throw Error('Invalid material dimensions')
   const view = new DataView(bytes.buffer)
-  return Uint16Array.from(binary,(occupied,i)=>{
+  const grid=Uint16Array.from(binary,(occupied,i)=>{
     const id = view.getUint16(i*2,true)
-    if (id > ORIGINAL || !!id !== !!occupied) throw Error('Invalid material reference')
+    if (id > (m.version===2?STONE:ORIGINAL) || !!id !== !!occupied) throw Error('Invalid material reference')
     return id
   })
+  if(m.version===2&&!grid.includes(STONE))throw Error("Missing stone reference")
+  return grid
 }
 
 export function readLevelLayers(row) {

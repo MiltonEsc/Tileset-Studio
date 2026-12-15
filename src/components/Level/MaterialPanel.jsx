@@ -2,11 +2,11 @@
 import { missingTransitions } from '../../core/materialRules.js'
 import { beachGrid } from '../../core/levelGenerator.js'
 
-export const swatches = ['#74b444','#ac6941','#e8c974','#249cc4','#8692a3']
+export const swatches = ['#74b444','#ac6941','#e8c974','#249cc4','#8692a3','#656279']
 
 export function MaterialPanel({ es, level, layer, enable, select, askSafety }) {
   const [inspection,setInspection] = useState(null)
-  const names = es ? ['Césped','Tierra','Arena','Agua','Original'] : ['Grass','Dirt','Sand','Water','Original']
+  const names = es ? ['Césped','Tierra','Arena','Agua','Original','Piedra'] : ['Grass','Dirt','Sand','Water','Original','Stone']
   if (!(layer.grid instanceof Uint16Array)) return <button className="gen-mini-btn"
     disabled={layer.locked} onClick={enable}>
     {es ? 'Activar materiales y crear copia' : 'Enable materials and back up'}

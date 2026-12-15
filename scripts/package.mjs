@@ -9,11 +9,13 @@ export async function reviewPackage({page,click,menu,openFile,download,shot}) {
   const layer=project.layers[0]
   const grid=decodeGrid(layer,project.width*project.height)
   grid[0]=grid[grid.length-1]=5
+  const stone=process.argv.includes('--stone')
+  if(stone)grid[1]=6
   Object.assign(layer,encodeGrid(grid))
   layer.tileset.definition.animationFrames=3
   Object.assign(project.placed_props[0],{flipX:true})
   const path='docs/fixtures/pattern.json'
-  fs.writeFileSync(path,JSON.stringify(project))
+  if(!stone)fs.writeFileSync(path,JSON.stringify(project))
   await click('OK')
   await click('Niveles')
   await openFile('docs/fixtures/objects.json')
@@ -21,10 +23,10 @@ export async function reviewPackage({page,click,menu,openFile,download,shot}) {
   await page.locator('.export-popover [role=alert]').waitFor()
   assert.ok(await page.getByText('Paquete ZIP').isDisabled())
   await page.keyboard.press('Escape')
-  await openFile(path)
-  await shot('pattern')
+  await openFile(stone?{name:'stone.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))}:path)
+  if(!stone)await shot('pattern')
   await menu()
-  await shot('export')
+  if(!stone)await shot('export')
   const zip=fs.readFileSync(await download('Paquete ZIP'))
   const files=unzipSync(zip)
   const read=name=>JSON.parse(Buffer.from(files[name]))
@@ -42,6 +44,7 @@ export async function reviewPackage({page,click,menu,openFile,download,shot}) {
   }
   assert.ok(map.tilesets[0].tiles?.length)
   assert.ok(m.colliders.length)
+  if(stone)assert.ok(level.layers[0].data[1]>=48)
   for(const [i,l] of level.layers.entries()){
     const ts=map.tilesets[l.tileset]
     assert.equal(l.data.length,grid.length)
@@ -68,5 +71,5 @@ export async function reviewPackage({page,click,menu,openFile,download,shot}) {
   }
   fs.writeFileSync(dir+'project.godot','config_version=5\n[application]\nconfig/name="Package check"\n')
   fs.copyFileSync('scripts/verify.gd',dir+'verify.gd')
-  fs.writeFileSync('docs/fixtures/pattern.zip',zip)
+  if(!stone)fs.writeFileSync('docs/fixtures/pattern.zip',zip)
 }

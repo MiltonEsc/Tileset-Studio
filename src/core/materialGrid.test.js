@@ -21,3 +21,15 @@ test('reject unsafe dimensions, unknown versions and broken references before lo
   for (const patch of [{version:2},{encoding:'raw'},{data:'BgA='},{data:'AAA='},{data:'AA=='}])
     assert.throws(()=>decodeGrid({...plane,materialGrid:{...plane.materialGrid,...patch}},1))
 })
+
+test('stone uses the extended grid only while present, preserving the binary fallback',()=>{
+  const grid=Uint16Array.of(0,6,5,4,2,1)
+  const plane=encodeGrid(grid)
+  assert.equal(plane.materialGrid.version,2)
+  assert.deepEqual(decodeGrid(plane,6),grid)
+  assert.deepEqual([...decodeGrid({gridB64:plane.gridB64},6)],[0,1,1,1,1,1])
+  for(const patch of [{version:1},{data:'AAAHAAUABAACAAEA'}])
+    assert.throws(()=>decodeGrid({...plane,materialGrid:{...plane.materialGrid,...patch}},6))
+  grid[1]=2
+  assert.equal(encodeGrid(grid).materialGrid.version,1)
+})
