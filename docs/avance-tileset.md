@@ -281,3 +281,9 @@ Retiramos el diálogo de reparación. Los diseños de bosque reconocidos se resu
 Niveles → Crear con IA → Crear bosque de plataformas (gratis) guarda un ejemplo editable de 48 × 24 con 5 tilesets, 6 assets y 20 props sin usar créditos. La generación por texto utiliza el mismo motor con la composición de GPT.
 
 Pasaron 178 pruebas, compilación de Docker y Playwright con PostgreSQL local. Se verificaron los props, el ejemplo sin solicitudes al proveedor, las dos perspectivas con respuestas simuladas, guardado, recarga y ZIP. La física confirma la ruta superior del ejemplo a 8, 16, 32 y 64 px. [Vista completa](art-engine/forest-map.png) · [Editor](art-engine/forest-editor.png) · [Probar](art-engine/forest-play.png).
+
+## Diagnóstico del 502 en Niveles
+
+Se diferenciaron los fallos de cuota local, acceso, proveedor, conexión, tiempo de espera, rechazo, plano inválido y límite de salida. La descripción admite 8.000 caracteres. La salida del plano tiene un máximo de 12.000 tokens. Los fallos detectados por el servidor tras reservar intentan devolver las unidades locales, salvo cancelación.
+
+180 pruebas superadas. Playwright verificó el mensaje y una descripción larga con node scripts/check-art-errors.mjs. Se comprobó en Docker local la devolución de una reserva en una transacción temporal con rollback. Sin solicitudes facturables. El registro anterior no permite identificar la causa exacta del incidente.

@@ -1,3 +1,4 @@
+import {artError} from './artErrors.js'
 import {connected} from '../lib/api.js'
 export async function requestArt(payload,signal){
 
@@ -12,8 +13,7 @@ export async function requestArt(payload,signal){
   const res=await fetch('/api/art',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
   if(res.status===503)throw Error(es?'Configura OPENAI_API_KEY en .env y reinicia el servicio app.':'Configure OPENAI_API_KEY in .env and restart app.')
   if(!res.ok){
-    if(res.status===429)throw Error(es?'Límite de solicitudes o cuota alcanzado.':'Rate or quota limit reached.')
-    throw Error((es?'OpenAI no disponible. Código ':'OpenAI unavailable. Status ')+res.status)
+    throw Error(artError(await res.json().catch(()=>null),res.status,es))
   }
   return res.json()
 }

@@ -112,7 +112,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
       </div>
       {!bundle?<div className="scene-input">
         <label htmlFor="scene-description">{es?'Describe el entorno, los caminos y los objetos.':'Describe the environment, paths and objects.'}</label>
-        <textarea id="scene-description" className="ai-prompt" rows={5} maxLength={1600} value={prompt}
+        <textarea id="scene-description" className="ai-prompt" rows={5} maxLength={8000} value={prompt}
           onChange={e=>setPrompt(e.target.value)} disabled={loading} placeholder={example}/>
         <div className="scene-actions">
           <button className="gen-mini-btn" disabled={loading} onClick={()=>setPrompt(example)}>{es?'Usar ejemplo':'Use example'}</button>

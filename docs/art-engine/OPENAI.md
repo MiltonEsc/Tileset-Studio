@@ -27,3 +27,9 @@ Disponible para el modo procedural Pixel Art. Los dibujos, las imágenes importa
 El modelo recibe la descripción junto con las instrucciones y el esquema del servidor. Define la composición, las paletas, los objetos y el punto de inicio. El motor local construye el pixel art editable. La cuadrícula mide 48 × 24 celdas. Admite vista superior o plataformas, hasta cinco capas de terreno y diez grupos de objetos. Los sprites personalizados usan una matriz de 16 × 16 con cuatro colores y transparencia. El motor puede omitir instancias que no quepan. Conviene probar el recorrido en **Probar**.
 
 Cada generación crea un nivel nuevo. Los tilesets y assets quedan en las bibliotecas del usuario. Las copias de cada objeto comparten un asset. Si falla el guardado, reintenta desde la misma ventana para reutilizar el diseño y el identificador de la operación sin volver a pedir una propuesta a GPT.
+
+## Diagnóstico de generación
+
+Niveles admite hasta 8.000 caracteres y reserva una unidad local. El servidor valida el plano antes de aceptar el resultado. Si falla la petición al proveedor o la validación del plano, intenta devolver la reserva al mismo día UTC. Se mantiene el intervalo entre intentos. La devolución se indica solo si PostgreSQL la confirma. No se revierten cancelaciones ni solicitudes anteriores. La cuota de Studio es independiente de los cargos de OpenAI.
+
+El registro art failure contiene la operación, categoría de error, estado HTTP, identificador de solicitud si existe y resultado de la devolución. No incluye la descripción, la clave ni el cuerpo de la respuesta. Se puede consultar con docker compose logs --tail 100 app.
