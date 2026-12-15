@@ -51,3 +51,7 @@ Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwri
 - Plataformas, Cavernas y Superficie continua tienen cuadrículas temporales de 20 × 8 con historial independiente de hasta 50 acciones por escena. Un arrastre es una sola acción. Los atajos se limitan al lienzo activo.
 - El ZIP usa el exportador de niveles con el terreno de prueba como capa sólida. Agregar tileset al nivel crea una capa para pintar con el tileset actual. La prueba sigue separada del nivel del proyecto.
 - [Recorrido visual](VISUAL-REPORT.md) y pruebas con `node scripts/phase5.mjs`.
+
+## Fase 6 · Revisión conversacional
+
+Editar con GPT admite propuestas parciales, refinamiento, comparación previa y diez aplicaciones reversibles. El servidor fija el esquema de revisión. El cliente valida los campos y mantiene los valores sin cambios, el bioma, la semilla y los retoques de píxeles. El historial se limita a la sesión de edición. [Uso y privacidad](OPENAI.md) · [Evidencia visual](VISUAL-REPORT.md).

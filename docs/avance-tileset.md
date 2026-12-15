@@ -249,3 +249,9 @@ La siguiente entrega de la hoja de ruta simplifica Crear, Editar, Probar y Expor
 Crear, Editar, Probar y Exportar comparten el tileset y mantienen el estado al navegar. El atlas se ajusta al área central. Probar incluye tres escenas, pintura, borrado, cuadrícula y deshacer por trazo. Las escenas se conservan durante la sesión del editor y se pierden al recargar. Exportar ofrece PNG de 16 o 48 piezas a 1×, 2× o 4× y ZIP de la escena de prueba con mapas e importadores para Tiled, Godot y Unity. El nivel del proyecto se exporta desde Niveles.
 
 Pasaron 160 pruebas y la compilación. Playwright validó el recorrido de la fase 5, propuestas GPT simuladas, regresión del editor de niveles y exportación del paquete con piedra. Se verificaron guardado, recarga y aislamiento en Docker con PostgreSQL local. [Comparativas y capturas](art-engine/VISUAL-REPORT.md).
+
+## Fase 6 · Edición conversacional reversible
+
+Se agregó Editar → Editar con GPT para tilesets procedurales Pixel Art. Se pueden refinar propuestas sobre la misma escena, limitar una petición a la paleta, aplicar, descartar, revertir y rehacer. El proyecto conserva solo los ajustes aceptados. La sesión de edición admite diez aplicaciones reversibles. La comparación muestra el primer fotograma.
+
+Pasaron 165 pruebas y la compilación. Playwright verificó las fases 5 y 6, la creación con GPT, la regresión de niveles y el guardado en Docker local. Las respuestas de OpenAI se simularon sin consumir créditos. [Guía](art-engine/OPENAI.md) · [Comparativa visual](art-engine/phase6-pixels.png).

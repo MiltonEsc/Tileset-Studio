@@ -69,3 +69,13 @@ Con Vite en el puerto 3000, ejecutar `node scripts/phase3.mjs --phase4` y `node 
 | [Exportar](phase5-export.png) | PNG de 16 piezas a 2× y ZIP de la escena a escala original. |
 
 Con Vite en el puerto 3000, ejecutar `node scripts/phase5.mjs`. El recorrido verifica también los tamaños de los PNG estático y animado, las posiciones de las celdas en el mapa Tiled, los archivos para Godot y Unity, los controles en inglés y la navegación a 1024 × 720. No se ejecutaron los motores externos.
+
+## Fase 6 · Comparación de propuestas
+
+Forest, 32 px, semilla 4242, una pieza retocada a mano. Playwright interceptó /api/art con respuestas simuladas. La primera solicitud pedía hierba alta, tonos de noche y cristales turquesa. La segunda redujo raíces y fijó la cantidad de piedras en cero. Los depósitos de tierra siguen visibles. El bosque usa una rampa de tierra independiente de la vegetación.
+
+![Original y segunda propuesta](phase6-pixels.png)
+
+[Primera comparación](phase6-compare.png) · [Refinamiento](phase6-refine.png) · [Resultado aplicado](phase6-applied.png)
+
+Con la aplicación local en el puerto 3080, `node scripts/phase6.mjs` verifica igualdad de píxeles al aplicar, revertir y rehacer. También revisa la definición enviada al guardar, la recuperación tras JSON inválido, el bloqueo de geometría en Solo paleta y una respuesta tardía al cambiar de plantilla. La prueba no evalúa la interpretación de instrucciones por el modelo en vivo.
