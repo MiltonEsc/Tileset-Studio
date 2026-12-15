@@ -235,3 +235,11 @@ Se incorporó Piedra en Niveles → Materiales. Los cinco pinceles de terreno ti
 Pasaron 147 pruebas, la compilación y las comprobaciones de Docker local. Playwright verificó migración con copia, pintura y borrado, historial, bloqueos, selección, guardado y recarga con el mismo PNG. También se validaron las referencias de Tiled y la animación del ZIP. Comandos de revisión con Vite en el puerto 3000, `node scripts/review.mjs materials`, `node scripts/review.mjs regression` y `node scripts/review.mjs package --stone`.
 
 [Comparativas de materiales y plataformas a 16, 32 y 64 px](art-engine/VISUAL-REPORT.md).
+
+## Fase 4 · Relieve, iluminación y simplificación
+
+Se mejoraron las siluetas del bosque, los depósitos de tierra, los reflejos de roca, las sombras de contacto y la orilla. El sombreado queda incorporado en las piezas. No se modificó el formato de los proyectos. Se retiraron dos vistas sin uso y se compartió el código de comparación de escenas.
+
+Pasaron 160 pruebas y la compilación. Playwright verificó materiales, historial, recarga, PNG, animación, objetos, autotiling, paquete ZIP con piedra y la propuesta GPT simulada. Docker local verificó sesiones, permisos y persistencia en PostgreSQL. [Comparativas de materiales y plataformas](art-engine/VISUAL-REPORT.md).
+
+La siguiente entrega de la hoja de ruta simplifica Crear, Editar, Probar y Exportar.

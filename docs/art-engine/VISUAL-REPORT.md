@@ -43,3 +43,16 @@ La siguiente serie conserva el escenario de plataformas de la fase 2.1 y sus par
 Con Vite en el puerto 3000, `node scripts/phase3.mjs` y `node scripts/art21.mjs phase3` regeneran ambas series sin sobrescribir las referencias. En una ejecución local, la composición de las 200 celdas de materiales junto con la preparación del atlas de exportación tardó 19, 33 y 64 ms respectivamente. Los tiempos dependen de la máquina y del estado de la caché.
 
 [Editor de niveles](../visual/materials-level.png) · [Playa exportada](../visual/materials-beach.png) · [Camino de tierra](../visual/materials-path.png)
+
+## Fase 4 · Relieve y sombras de contacto
+
+Referencias capturadas en 4f337db. Las dos series conservan la misma escena de 20 × 10 celdas, la semilla 4242, el tamaño y la posición de la cámara. La vista de 16 px se amplía al doble con vecino más cercano. Cada imagen presenta la fase 3 a la izquierda y la fase 4 a la derecha.
+
+| Escena | 16 px | 32 px | 64 px |
+| --- | --- | --- | --- |
+| Materiales | [Comparar](phase4-compare16.png) | [Comparar](phase4-compare32.png) | [Comparar](phase4-compare64.png) |
+| Plataformas | [Comparar](phase4-platforms16.png) | [Comparar](phase4-platforms32.png) | [Comparar](phase4-platforms64.png) |
+
+En la costa hay arena húmeda, reflejos discontinuos en el interior de las piezas y un perfil común en las uniones. En plataformas, la vegetación y el inicio de las raíces siguen el mismo contorno. La iluminación se calcula al generar los píxeles. Las grandes extensiones de roca conservan algunas formas repetidas y los materiales de capas separadas mantienen sus cortes rectos.
+
+Con Vite en el puerto 3000, ejecutar `node scripts/phase3.mjs --phase4` y `node scripts/art21.mjs phase4`. En una ejecución local la escena de plataformas con tres atlas tardó 41, 75 y 231 ms, y la de materiales con preparación de exportación tardó 18, 37 y 87 ms. Son observaciones de una ejecución, sujetas a la carga del equipo.

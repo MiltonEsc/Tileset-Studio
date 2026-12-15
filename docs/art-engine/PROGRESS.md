@@ -38,3 +38,9 @@ Pasaron 130 pruebas unitarias y node scripts/check-docker.mjs --restart. Playwri
 - La cuadrícula de materiales conserva los identificadores 0–5. Piedra usa el 6 y activa la versión 2 de la cuadrícula al guardar. Al retirar la última piedra se vuelve a escribir versión 1. La máscara binaria de ocupación acompaña ambas versiones.
 - Las texturas distribuyen doce variantes de superficie por posición. En Blob47 con dirección de arte, la selección estructural separa índices iguales entre vecinos horizontales y verticales de la misma máscara a partir del 50 % de variación. Una pieza manual mantiene prioridad.
 - Pasaron las pruebas de vecinos, parches incrementales, historial, guardado, PNG, referencias de atlas y animación del paquete. [Informe visual](VISUAL-REPORT.md).
+
+## Fase 4 · Relieve, iluminación y limpieza
+
+- El terreno de plataformas comparte el perfil de silueta con las raíces. La luz mueve los reflejos sin desplazar los depósitos. El perímetro del campo de roca conserva sus tonos entre variantes.
+- Los materiales incorporan sombras de contacto, agrupaciones de color y espuma discontinua. Se corrigió una diferencia entre los extremos de espuma en Dual Grid.
+- Se unificaron las comparativas Playwright y se retiraron dos paneles sin consumidores. Véanse [limpieza](CLEANUP.md) y [comparativas](VISUAL-REPORT.md).
