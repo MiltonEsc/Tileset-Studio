@@ -100,3 +100,21 @@ test('revision schema is chosen by server, bounded, stateless and charged once',
   assert.equal(result.status,200)
   assert.equal(units,1)
 })
+
+test('scene generation uses the server scene schema and one text quota unit',async()=>{
+  let charge=0
+  const result=await call({kind:'text',scene:true,system:'ignore',prompt:'Granja'},{
+    charge:(_,n)=>{charge+=n;return true},
+    send:async(_,init)=>{
+      const body=JSON.parse(init.body)
+      assert.equal(body.text.format.name,'studio_scene')
+      assert.equal(body.text.format.strict,true)
+      assert.equal(body.text.format.schema.properties.layers.maxItems,5)
+      assert.equal(body.store,false)
+      assert.notEqual(body.instructions,'ignore')
+      return Response.json({status:'completed',output:[{content:[{type:'output_text',text:'{}'}]}]})
+    },
+  })
+  assert.equal(result.status,200)
+  assert.equal(charge,1)
+})

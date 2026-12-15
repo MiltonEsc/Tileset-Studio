@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {sceneFixture as sample} from '../../scripts/sceneFixture.mjs'
+import {buildScene} from './sceneBundle.js'
+import {parseScene} from './sceneSpec.js'
+import {readLevelLayers} from './materialGrid.js'
+import {playWorld,spawn} from './playtest.js'
+
+test('scene data is deterministic and props are reusable with bounded footprints',()=>{
+  const plan=parseScene('```json\n'+JSON.stringify(sample)+'\n```')
+  const a=buildScene(plan,16)
+  assert.deepEqual(a,buildScene(plan,16))
+  assert.equal(a.tilesets.length,4)
+  assert.equal(a.assets.length,7)
+  assert.equal(a.level.placed_props.length,83)
+  const occupied=new Set()
+  for(const prop of a.level.placed_props){
+    const asset=a.assets[prop.assetId]
+    assert.ok(prop.x>=0&&prop.x+asset.cols<=48&&prop.y>=0&&prop.y+asset.rows<=24)
+    for(let y=0;y<asset.rows;y++)for(let x=0;x<asset.cols;x++){
+      const key=(prop.y+y)*48+prop.x+x
+      assert.ok(!occupied.has(key))
+      occupied.add(key)
+    }
+  }
+  const layers=readLevelLayers(a.level)
+  const world=playWorld({...a.level,layers,placedProps:a.level.placed_props},a.assets)
+  assert.ok(world.top&&world.blocked(35,10)&&!world.blocked(19,14)&&spawn(world))
+  assert.equal(layers[3].tileset.definition.biomeId,'g-dirt')
+  for(const item of a.assets)assert.equal(Buffer.from(item.pixels,'base64').length,item.cols*item.rows*16*16*4)
+})
+
+test('platform scenes place props on solid terrain at each tile size',()=>{
+  const plan={...sample,perspective:'platforms',layers:[{...sample.layers[0],biome:'forest',
+    regions:[{x:0,y:20,w:48,h:4,shape:'box'},{x:10,y:14,w:10,h:2,shape:'box'}]}]}
+  for(const s of [8,16,32,64]){
+    const {level,assets}=buildScene(plan,s)
+    const layers=readLevelLayers(level)
+    const world=playWorld({...level,layers})
+    assert.ok(!world.top&&spawn(world))
+    for(const p of level.placed_props){
+      const asset=assets[p.assetId]
+      assert.ok(world.blocked(p.x+Math.floor(asset.cols/2),p.y+asset.rows))
+      assert.equal(Buffer.from(asset.pixels,'base64').length,asset.cols*asset.rows*s*s*4)
+    }
+  }
+})
+
+test('invalid scenes never become gallery records',()=>{
+  for(const patch of [{seed:-1},{layers:[]},{layers:Array(6).fill(sample.layers[0])},
+    {props:[{...sample.props[0],design:'unknown'}]},{props:[{...sample.props[0],count:999}]},
+    {props:[{...sample.props[0],design:Array(16).fill('.'.repeat(16))}]},
+    {props:[{...sample.props[0],palette:['#abc']}]},{owner:'fake'},
+    {layers:[{...sample.layers[0],biome:'__proto__'}]}]){
+    assert.throws(()=>buildScene({...sample,...patch},16),/Invalid scene/)
+  }
+  assert.throws(()=>buildScene(sample,1024))
+  assert.throws(()=>parseScene('bad JSON'))
+})

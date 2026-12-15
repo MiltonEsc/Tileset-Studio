@@ -14,6 +14,9 @@ COPY --from=build /studio/dist dist
 COPY package.json ./
 COPY server server
 COPY src/core/artSpec.js src/core/direction.js src/core/
-COPY src/constants/biomes.js src/constants/
+COPY src/core/sceneSpec.js src/core/sceneBundle.js src/core/profileArt.js src/core/proceduralProps.js src/core/canvasUtils.js src/core/tileVariants.js src/core/materialGrid.js src/core/playtest.js src/core/
+COPY src/engine/structural.js src/engine/
+COPY src/lib/serialize.js src/lib/
+COPY src/constants/biomes.js src/constants/bitmaskTable.js src/constants/
 USER node
 CMD ["node","server/main.js"]

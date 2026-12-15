@@ -1,0 +1,113 @@
+import {validateScene} from './sceneSpec.js'
+import {propByKey} from './profileArt.js'
+import {BIOME_MAP} from '../constants/biomes.js'
+import {directionDefaults} from './direction.js'
+import {pickVariant} from './tileVariants.js'
+import {bytesToBase64} from '../lib/serialize.js'
+import {encodeGrid,readLevelLayers} from './materialGrid.js'
+import {playWorld,spawn} from './playtest.js'
+
+const width=48,height=24
+const range=(a,n,limit)=>Math.min(a+n,limit)
+
+function makeGrid(regions,fill){
+  const grid=new Uint8Array(width*height)
+  if(fill)return grid.fill(1)
+  for(const {shape,x,y,w,h} of regions){
+    const right=range(x,w,width),bottom=range(y,h,height)
+    for(let j=y;j<bottom;j++)for(let i=x;i<right;i++){
+      const u=(2*i+1-right-x)/(right-x),v=(2*j+1-bottom-y)/(bottom-y)
+      if(shape==='box'||u*u+v*v<=1)grid[j*width+i]=1
+    }
+  }
+  return grid
+}
+
+function makeAsset(group,size){
+  const colors=group.palette.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)))
+  const sprite=Array.isArray(group.design)?null:propByKey['studio.v1.'+group.design]
+  const {cols=1,rows=1,base=0}=sprite||{}
+  const pixels=new Uint8ClampedArray(cols*rows*size*size*4)
+  for(let y=0;y<rows*size;y++)for(let x=0;x<cols*size;x++){
+    const u=Math.floor(x*16/size),v=Math.floor(y*16/size)
+    const index=(y*cols*size+x)*4
+    if(sprite){
+      const p=(v*cols*16+u)*4
+      const original=sprite.pixels
+      if(!original[p+3])continue
+      const luma=(original[p]+2*original[p+1]+original[p+2])/4
+      const tone=colors[luma<65?0:luma<120?1:luma<178?2:3]
+      for(let c=0;c<3;c++)pixels[index+c]=Math.round(tone[c]*.68+original[p+c]*.32)
+    }else{
+      const key=group.design[v][u]
+      if(key==='.')continue
+      pixels.set(colors[Number(key)-1],index)
+    }
+    pixels[index+3]=255
+  }
+  if(!pixels.some(Boolean))throw Error('Invalid scene')
+  return {name:group.name,cols,rows,base,tile_size:size,pixels:bytesToBase64(pixels)}
+}
+
+// Temporary indices are replaced with user-owned document IDs in one transaction.
+export function buildScene(plan,size){
+  validateScene(plan)
+  if(![8,16,32,64].includes(size))throw Error('Invalid scene')
+  const top=plan.perspective==='topdown'
+  const terrain=new Uint8Array(width*height)
+  const tilesets=[],layers=[],assets=[],props=[]
+  for(const [i,layer] of plan.layers.entries()){
+    const {biome,colors,name}=layer
+    const grid=makeGrid(layer.regions,top&&i===0)
+    grid.forEach((v,k)=>{if(v)terrain[k]=top?(i>0&&layer.blocks?2:1):2})
+    const definition={mode:'procedural',biomeId:biome,label:name,colors,proceduralParams:{
+      ...BIOME_MAP[biome].proceduralParams,seed:(plan.seed+i)>>>0,
+      art:{...directionDefaults,variation:85},
+    }}
+    tilesets.push({name,tile_size:size,definition})
+    const tileset={name,tileSize:size,definition,blocks:top&&i>0&&layer.blocks}
+    if(!i)tileset.profile={profileId:'ai',profileVersion:1,generatorVersion:1,
+      seed:plan.seed,perspective:plan.perspective,spawn:[plan.startX,plan.startY]}
+    layers.push({id:'terrain-'+i,kind:'autotile',name,tileset,...encodeGrid(grid)})
+  }
+  const used=new Uint8Array(width*height)
+  for(const [i,group] of plan.props.entries()){
+    const asset=makeAsset(group,size)
+    const id=assets.length
+    const {cols,rows}=asset
+    const x0=Math.min(width-cols,group.x),y0=Math.min(height-rows,group.y)
+    const dx=Math.max(1,Math.min(width-cols-x0+1,group.w-cols+1))
+    const dy=Math.max(1,Math.min(height-rows-y0+1,group.h-rows+1))
+    let count=0
+    for(let k=0;k<group.count*15+20&&count<group.count;k++){
+      const rand=n=>pickVariant(plan.seed+7919*i,k*5+n,65536)
+      const x=x0+(!k&&group.count===1?0:rand(1)%dx)
+      let y=y0+(!k&&group.count===1?0:rand(2)%dy)
+      if(!top){
+        const hasFloor=j=>terrain[(j+rows)*width+x+Math.floor(cols/2)]===2
+        let best=-1
+        for(let j=0;j<height-rows;j++)if(hasFloor(j)&&(best<0||Math.abs(y-j)<Math.abs(y-best)))best=j
+        if(best<0)continue
+        y=best
+      }
+      let clear=true
+      for(let v=y;v<y+rows;v++)for(let u=x;u<x+cols;u++){
+        const cell=v*width+u
+        if(used[cell]||(!top||v===y+rows-1)&&terrain[cell]===2)clear=false
+      }
+      if(!clear)continue
+      for(let v=y;v<y+rows;v++)used.fill(1,v*width+x,v*width+x+cols)
+      props.push({id:'prop-'+props.length,assetId:id,x,y})
+      count++
+    }
+    assets.push(asset)
+  }
+  if(!props.length)throw Error('Invalid scene')
+  props.sort((a,b)=>(a.y+assets[a.assetId].rows)-(b.y+assets[b.assetId].rows))
+  const level={name:plan.name,width,height,tile_size:size,layers,placed_props:props,seamless_edges:false,grid:''}
+  const world=playWorld({width,height,layers:readLevelLayers(level),placedProps:props},assets)
+  const start=spawn(world)
+  if(!start)throw Error('Invalid scene')
+  layers[0].tileset.profile.spawn=[Math.floor(start.x),Math.ceil(start.y)-1]
+  return {level,tilesets,assets}
+}

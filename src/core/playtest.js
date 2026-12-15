@@ -11,6 +11,10 @@ export function playWorld({layers,width,height,placedProps=[]},assets={}) {
     if (!layer.visible && layer.visible!==undefined && !layer.collision) continue
     for (let i=0;i<solid.length;i++) {
       const value=layer.grid[i]
+      if(top&&value&&typeof layer.tileset?.blocks==='boolean'&&!layer.collision){
+        solid[i]=Number(layer.tileset.blocks)
+        continue
+      }
       if (layer.collision ? value || layer.manualTiles[i]>=0 :
         top ? value===4 : layer.kind!=='manual' && value) solid[i]=1
     }
