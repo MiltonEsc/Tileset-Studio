@@ -146,7 +146,7 @@ export function EditorWorkspace({
   onUseInLevel = null,
   active = true,
 }) {
-  const { t } = useI18n()
+  const { t,language } = useI18n()
   const { presets, savePreset, removePreset, importPreset } = usePresets()
   const [zoom, setZoom] = useState(() => fitSheetZoom(tileSize))
   const [exportScale, setExportScale] = useState(1)
@@ -201,14 +201,14 @@ export function EditorWorkspace({
                   <Btn size="sm" variant="outline" icon="reset" full onClick={onResetColors}>{t('reset')}</Btn>
                 </div>
               </Section>
-              <Section title={t('generatorSettings')} icon="grid">
+              <Section title={t('generatorSettings')} defaultOpen={false} icon="grid">
                 <label className="field-label">Engine</label>
                 <Segmented
                   full
                   size="sm"
                   value={biome.proceduralParams?.engine ?? 'default'}
                   onChange={v => onProceduralParamChange?.('engine', v)}
-                  options={[{ value: 'default', label: 'Default' }, { value: 'spritecook', label: 'SpriteCook' }]}
+                  options={[{ value: 'default', label: 'Pixel Art' }, { value: 'spritecook', label: 'SpriteCook' }]}
                 />
                 
                 {biome.proceduralParams?.engine === 'spritecook' ? (
@@ -233,18 +233,9 @@ export function EditorWorkspace({
                     <label className="field-label" style={{ marginTop: 12 }}>Edge Thickness</label>
                     <input type="range" min="1" max={Math.max(4, Math.floor(tileSize / 2))} value={biome.proceduralParams?.edgeWidth ?? Math.max(2, Math.round(tileSize / 6))} onChange={e => onProceduralParamChange?.('edgeWidth', parseInt(e.target.value, 10))} className="slider" />
                     
-                    <label className="field-label" style={{ marginTop: 12 }}>Edge Noise</label>
-                    <input type="range" min="0" max="200" value={Math.round((biome.proceduralParams?.edgeNoise ?? 1.0) * 100)} onChange={e => onProceduralParamChange?.('edgeNoise', parseInt(e.target.value, 10) / 100)} className="slider" />
-                    
-                    <label className="field-label" style={{ marginTop: 12 }}>Edge Jitter</label>
-                    <input type="range" min="0" max="300" value={Math.round((biome.proceduralParams?.edgeJitter ?? 1.0) * 100)} onChange={e => onProceduralParamChange?.('edgeJitter', parseInt(e.target.value, 10) / 100)} className="slider" />
-                    
-                    {!biome.isCustom && (
-                      <>
-                        <label className="field-label" style={{ marginTop: 12 }}>Corner Style</label>
-                        <Segmented full size="sm" value={biome.proceduralParams?.cornerStyle ?? 'sharp'} onChange={v => onProceduralParamChange?.('cornerStyle', v)} options={[{ value: 'sharp', label: 'Sharp' }, { value: 'rounded', label: 'Round' }, { value: 'organic', label: 'Organic' }]} />
-                      </>
-                    )}
+                    <label className="field-label">{language==='es'?'Semilla':'Seed'}</label>
+                    <input className="text-input" type="number" value={biome.proceduralParams?.seed??4242}
+                      onChange={e=>onProceduralParamChange?.('seed',Number(e.target.value)>>>0)} />
                   </>
                 )}
               </Section>

@@ -1,3 +1,4 @@
+import { computeIndexMap } from '../../core/autotile.js'
 import { useState, useEffect, useRef, useMemo, memo } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
 import { Btn }       from '../ui/Btn.jsx'
@@ -39,21 +40,6 @@ function MetaBadges({ meta }) {
   </div>
 }
 
-// Palette-stripe thumbnail for a tileset/biome (hero color + stacked rest).
-function PaletteThumb({ colors }) {
-  const c = colors || {}
-  const hero = c.primary || '#3a3f47'
-  const rest = [c.secondary, c.border, c.highlight, c.shadow].filter(Boolean)
-  return (
-    <div style={{ position: 'absolute', inset: 0, display: 'flex' }}>
-      <div style={{ flex: 2, background: hero }} />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        {rest.map((col, i) => <div key={i} style={{ flex: 1, background: col }} />)}
-      </div>
-    </div>
-  )
-}
-
 // Transparent-aware prop thumbnail rendered from pixel data.
 function PropThumb({ asset }) {
   const ref = useRef(null)
@@ -83,13 +69,14 @@ function PropThumb({ asset }) {
 // show. Bump THUMB_VERSION to invalidate every cached thumbnail (e.g. if the
 // generators or this layout change).
 const PREVIEW_MAX = 24
-const THUMB_VERSION = 1
+const THUMB_VERSION = 3
 const THUMB_COLS = 4
 const THUMB_ROWS = 3
-const THUMB_CELL = 18
+const THUMB_CELL = 24
+const sample=computeIndexMap(Uint8Array.of(1,1,0,0,1,1,1,1,1,1,1,1),4,3)
 
 // Compose the first 12 tiles into the mini-preview and return a PNG data-URL.
-function tilesToThumbDataURL(tiles, tileSize, smooth) {
+function tilesToThumbDataURL(tiles, tileSize, smooth, example) {
   if (!tiles) return null
   const canvas = document.createElement('canvas')
   canvas.width = THUMB_COLS * THUMB_CELL
@@ -98,8 +85,8 @@ function tilesToThumbDataURL(tiles, tileSize, smooth) {
   ctx.imageSmoothingEnabled = smooth
   const native = composeNativeSheet(tiles, tileSize)
   for (let i = 0; i < THUMB_COLS * THUMB_ROWS; i++) {
-    const tileIdx = i + 1 // skip the empty tile at 0
-    if (!tiles[tileIdx]) continue
+    const tileIdx = example ? sample[i] : i+1 // skip the empty tile at 0
+    if (!tileIdx || !tiles[tileIdx]) continue
     const sx = (tileIdx % 8) * tileSize
     const sy = Math.floor(tileIdx / 8) * tileSize
     const col = i % THUMB_COLS
@@ -131,7 +118,7 @@ function CachedTileThumb({ definition, tileSize, keyBase, smooth = false }) {
           // Draw-mode tiles ignore the requested size and render at their native
           // basePixels side, so use the tiles' actual width as the source size.
           const actualSize = tiles?.[1]?.width || previewSize
-          const dataUrl = tilesToThumbDataURL(tiles, actualSize, smooth)
+          const dataUrl = tilesToThumbDataURL(tiles, actualSize, smooth, keyBase.startsWith("gt:"))
           if (cancelled || !dataUrl) return
           setUrl(dataUrl)
           setThumb(cacheKey, dataUrl)
@@ -139,7 +126,7 @@ function CachedTileThumb({ definition, tileSize, keyBase, smooth = false }) {
       })
     })
     return () => { cancelled = true; if (idleId != null) cancelIdle(idleId) }
-  }, [definition, previewSize, cacheKey, smooth])
+  }, [definition, previewSize, cacheKey, smooth, keyBase])
 
   if (!url) return null
   return <img className="biome-card-preview" src={url} alt="" style={{ imageRendering: smooth ? 'auto' : 'pixelated' }} />
@@ -152,7 +139,7 @@ const GroundCard = memo(function GroundCard({ template, active, onSelect, meta, 
   const def = useMemo(() => ({ mode: 'procedural', biomeId: template.id, colors: template.colors }), [template])
   return (
     <div ref={ref} className={`lib-card ${active ? 'on' : ''}`} role="button" tabIndex={0} onClick={() => onSelect(template)}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onSelect(template) }}>
+      onKeyDown={e => { if(e.target===e.currentTarget && ['Enter',' '].includes(e.key)){e.preventDefault();onSelect(template)} }}>
       <CardActions favorite={meta?.favorite} onFavorite={onFavorite} onEdit={onEdit} />
       <MetaBadges meta={meta} />
       <div className="lib-thumb">{inView && <CachedTileThumb definition={def} tileSize={32} keyBase={`gt:${template.id}`} />}</div>
@@ -323,9 +310,9 @@ export function GalleryDock({
     if (tilesetsLoading || tilesetsError) return
     const valid = new Set()
     for (const t of tilesets) valid.add(`ts:${t.id}:v${THUMB_VERSION}:${Math.min(t.tile_size || 16, PREVIEW_MAX)}`)
-    for (const t of groundTemplates) valid.add(`gt:${t.id}:v${THUMB_VERSION}:${Math.min(32, PREVIEW_MAX)}`)
+    for (const t of [...biomes,...groundTemplates]) valid.add(`gt:${t.id}:v${THUMB_VERSION}:${Math.min(32, PREVIEW_MAX)}`)
     pruneThumbs(valid)
-  }, [tilesets, groundTemplates, tilesetsLoading, tilesetsError])
+  }, [tilesets, biomes, groundTemplates, tilesetsLoading, tilesetsError])
 
   const q = search.trim().toLowerCase()
   const accepts = (key, text, defaultCategory = '') => {
@@ -360,7 +347,7 @@ export function GalleryDock({
   const showSaved  = tab === 'tilesets' && (scope === 'all' || scope === 'saved')
 
   return (
-    <footer className="library">
+    <footer className="library" aria-label={context||t("tilesets")}>
       <div className="lib-head">
         <Segmented size="sm" value={tab} onChange={setTab}
           options={[
@@ -375,18 +362,17 @@ export function GalleryDock({
             ))}
           </div>
         )}
-        {tab === 'tilesets' && context && <span className="lib-context">{context}</span>}
         <div className="lib-smart-filters">
-          {[['all', t('all')], ['favorites', t('favorites')], ['recent', t('recent')]].map(([value, label]) => (
-            <button key={value} className={`filter-chip ${libraryFilter === value ? 'on' : ''}`} onClick={() => setLibraryFilter(value)}>{label}</button>
-          ))}
-          <select className="text-input lib-category-filter" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+          {['favorites','recent'].map(value=>
+            <button key={value} aria-pressed={libraryFilter===value} className={libraryFilter===value?'filter-chip on':'filter-chip'}
+              onClick={()=>setLibraryFilter(libraryFilter===value?'all':value)}>{t(value)}</button>)}
+          <select aria-label={t("collections")} className="text-input lib-category-filter" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
             <option value="all">{t('collections')}</option>
             {categories.map(category => <option key={category} value={category}>{category}</option>)}
           </select>
         </div>
         <div className="spacer" />
-        <input className="text-input lib-search" value={search} onChange={e => setSearch(e.target.value)}
+        <input type="search" aria-label={t("search")} className="text-input lib-search" value={search} onChange={e => setSearch(e.target.value)}
           placeholder={t('search')} />
         {tab === 'tilesets' && (
           <>
@@ -415,14 +401,10 @@ export function GalleryDock({
         {tab === 'tilesets' ? (
           <>
             {showBiomes && biomeList.map(b => (
-              <div key={b.id} className={`lib-card ${b.id === activeBiomeId ? 'on' : ''}`} role="button" tabIndex={0}
-                onClick={() => { touch(itemKey('biome', b.id)); onSelectBiome(b) }}>
-                <CardActions favorite={libraryMeta[itemKey('biome', b.id)]?.favorite}
-                  onFavorite={() => toggleFavorite(itemKey('biome', b.id))} onEdit={() => beginEdit(itemKey('biome', b.id), b.label)} />
-                <MetaBadges meta={libraryMeta[itemKey('biome', b.id)]} />
-                <div className="lib-thumb"><PaletteThumb colors={b.colors} /></div>
-                <div className="lib-card-foot"><span className="lib-card-name">{b.label}</span></div>
-              </div>
+              <GroundCard key={b.id} template={b} active={b.id===activeBiomeId}
+                meta={libraryMeta[itemKey('biome',b.id)]}
+                onFavorite={()=>toggleFavorite(itemKey('biome',b.id))} onEdit={()=>beginEdit(itemKey('biome',b.id),b.label)}
+                onSelect={item=>{touch(itemKey('biome',item.id));onSelectBiome(item)}} />
             ))}
             {showGround && groundList.map(t => (
               <GroundCard key={t.id} template={t} active={t.id === activeBiomeId}
