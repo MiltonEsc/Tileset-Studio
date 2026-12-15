@@ -3,9 +3,24 @@ import {useAIModel} from '../../hooks/useAIModel.js'
 import {generateText} from '../../core/aiText.js'
 import {parseSpec,instructions} from '../../core/artSpec.js'
 import {tilesFromDefinition} from '../../core/tilesetDefinition.js'
-import {composeNativeSheet} from '../../core/composeSheet.js'
+import {computeIndexMap} from '../../core/autotile.js'
+import {variantAtlas,visualIndex} from '../../core/tileVariants.js'
 import {BIOME_MAP} from '../../constants/biomes.js'
 import {useI18n} from '../../i18n.jsx'
+
+function preview(tiles,size){
+  const atlas=variantAtlas({tiles,tileSize:size})
+  const grid=Uint8Array.from('01110011011111111111111111000111',Number)
+  const canvas=document.createElement('canvas')
+  canvas.width=8*size
+  canvas.height=4*size
+  const ctx=canvas.getContext('2d')
+  computeIndexMap(grid,8,4).forEach((id,i)=>{
+    const x=i%8,y=Math.floor(i/8)
+    ctx.putImageData(atlas.tiles[visualIndex(atlas,id,-1,x,y)],x*size,y*size)
+  })
+  return canvas.toDataURL()
+}
 
 export function GptPalette({onApply,locked,size}){
   const es=useI18n().language==='es'
@@ -16,7 +31,7 @@ export function GptPalette({onApply,locked,size}){
     const next=await run(async signal=>{
       const spec=parseSpec(await generateText({prompt,system:instructions,signal,palette:true}))
       const tiles=tilesFromDefinition({mode:'procedural',...spec},size)
-      return {spec,url:composeNativeSheet(tiles,size).toDataURL()}
+      return {spec,url:preview(tiles,size)}
     })
     if(next)setDraft(next)
   }
@@ -32,6 +47,10 @@ export function GptPalette({onApply,locked,size}){
     {draft&&<>
       <img style={{width:'100%',imageRendering:'pixelated'}} src={draft.url} alt={BIOME_MAP[draft.spec.biomeId].label}/>
       <small>{BIOME_MAP[draft.spec.biomeId].label} · {draft.spec.proceduralParams.seed}</small>
+      {draft.spec.proceduralParams.art&&<small>
+        {es·'Hasta':'Up to'} {draft.spec.proceduralParams.art.budget} {es?'colores':'colors'} ?
+        {es?' Variación':' Variation'} {draft.spec.proceduralParams.art.variation}%
+      </small>}
       {locked&&<small>{es?'Hay ediciones manuales protegidas.':'Manual edits protected.'}</small>}
       <button className="filter-chip" disabled={locked} onClick={()=>{
         if(window.confirm(es?'¿Reemplazar el diseño actual por esta propuesta?':'Replace current design with this proposal?'))onApply(draft.spec)
