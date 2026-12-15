@@ -3,15 +3,20 @@ import {writeFile} from 'node:fs/promises'
 import {generateCaves} from '../src/core/levelGenerator.js'
 const tag=process.argv[2] || 'after'
 if(!['before','after'].includes(tag)) throw Error('Use before or after')
+const prod=process.argv[3]
+const server=prod && await (await import('vite')).preview({root:prod,preview:{host:'127.0.0.1',port:3049,strictPort:true}})
+const origin='http://127.0.0.1:'+(prod?3049:3000)+'/'
+const generator=prod && (await import('esbuild')).buildSync({entryPoints:[prod+'/src/core/levelGenerator.js'],bundle:true,format:'esm',write:false}).outputFiles[0].text
 const browser=await chromium.launch({args:['--enable-precise-memory-info']})
 const report={browser:browser.version(),results:[]}
 try {
   for(const n of [64,256,512]) {
     const p=await browser.newPage({viewport:{width:1600,height:960}})
-    await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3000/')?r.continue():r.abort())
+    await p.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort())
+    if(prod) await p.route('**/src/core/levelGenerator.js',r=>r.fulfill({contentType:'application/javascript',body:generator}))
     const errors=[]
     p.on('pageerror',e=>errors.push(e.message))
-    await p.goto('http://127.0.0.1:3000/')
+    await p.goto(origin)
     const click=text=>p.getByText(text,{exact:true}).first().click()
     await click('OK')
     await click('Niveles')
@@ -29,6 +34,10 @@ try {
     await click('Import level')
     await p.waitForFunction(n=>document.querySelector('.level-canvas-wrapper').style.width===n*4+'px',n)
     await p.waitForTimeout(1500)
+    if(prod && n===64) {
+      await p.mouse.move(0,0)
+      await wrapper.screenshot({path:'docs/visual/terrain-'+tag+'.png'})
+    }
     const result=await wrapper.evaluate(async(el,n)=>{
       const {generateCaves}=await import('/src/core/levelGenerator.js')
       const clock=()=>performance.now(),raf=()=>new Promise(requestAnimationFrame)
@@ -57,7 +66,7 @@ try {
     if(errors.length || await p.getByText('Deshacer',{exact:true}).first().isDisabled()) throw Error('Paint failed '+errors.join())
     report.results.push(result)
     console.log(n,result.generationMs,result.p95Ms,result.fps,result.heapMiB)
-    await writeFile('docs/bench-'+tag+'.json',JSON.stringify(report,null,2))
+    await writeFile('docs/bench-'+(prod?'prod-':'')+tag+'.json',JSON.stringify(report,null,2))
     await p.close()
   }
-} finally {await browser.close()}
+} finally {await browser.close();server?.httpServer.close()}
