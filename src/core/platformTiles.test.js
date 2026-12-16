@@ -40,3 +40,20 @@ test('platform definitions regenerate at any size, with and without a cap', () =
   const plain = tilesFromDefinition({ mode: 'platform', bodyPixels: def.bodyPixels }, 32)
   assert.ok(!plain.some(t => t.data.some((_, i) => i % 4 === 1 && t.data[i] > 150)))
 })
+
+test('a shaped cap is used as drawn: sky above its silhouette, grass, then body', () => {
+  // Grass band rows 4..9 with a hanging blade down to row 12 in column 10.
+  const d = new Uint8ClampedArray(S * S * 4)
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const on = (y >= 4 && y <= 9) || (x === 10 && y <= 12 && y >= 4)
+    if (on) d.set([40, 200, 60, 255], (y * S + x) * 4)
+  }
+  const shaped = new ImageData(d, S, S)
+  const t = generatePlatformTiles(body, shaped, S)[BITMASK_TO_INDEX.get(BITS.B | BITS.L | BITS.R | BITS.BL | BITS.BR)]
+  assert.equal(px(t, 5, 2)[3], 0, 'open above the grass')
+  assert.ok(isCap(px(t, 16, 6)), 'grass band')
+  assert.ok(isCap(px(t, 10, 12)), 'hanging blade kept')
+  assert.ok(!isCap(px(t, 16, 20)) && px(t, 16, 20)[3] === 255, 'body below')
+  const fill = generatePlatformTiles(body, shaped, S)[BITMASK_TO_INDEX.get(all)]
+  assert.ok(fill.data.every((v, i) => i % 4 !== 3 || v === 255), 'inner tiles untouched')
+})

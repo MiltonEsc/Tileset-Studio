@@ -8,7 +8,7 @@ const cases=[
   ['texto','Bosque de plataformas al atardecer: pradera al inicio, dos lagos con plataformas flotantes, escalones de piedra y un portal antiguo arriba a la derecha. Pinos, farolas, rocas, flores y setas rojas.',null],
   ['referencia','Nivel de plataformas en un bosque diurno: suelo de césped sobre tierra, una cascada, plataformas flotantes de roca, cajas de madera, setas rojas, un farol y un portal al final arriba a la derecha.','docs/eval/scenes/green-forest/scene.png'],
 ]
-const out=process.argv[2]||'node_modules/art-live'
+const out=process.argv[2]||'node_modules/art-live2'
 fs.mkdirSync(out,{recursive:true})
 const browser=await chromium.launch()
 const results=[]

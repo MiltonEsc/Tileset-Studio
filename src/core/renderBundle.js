@@ -9,7 +9,8 @@ import {variantAtlas,visualIndex} from './tileVariants.js'
 import {composeNativeSheet} from './composeSheet.js'
 import {base64ToBytes} from '../lib/serialize.js'
 
-export function drawBundle(canvas,bundle){
+// `sky`: an already decoded backdrop (e.g. a generated one); else the preset sky.
+export function drawBundle(canvas,bundle,sky){
   const {level,assets}=bundle
   const {width,height,tile_size:s}=level
   const ctx=canvas.getContext('2d')
@@ -17,7 +18,7 @@ export function drawBundle(canvas,bundle){
   ctx.canvas.width=cw
   ctx.canvas.height=ch
   ctx.imageSmoothingEnabled=false
-  const sky=sceneSky(level.layers[0].tileset.profile,width,height)
+  sky=sky||sceneSky(level.layers[0].tileset.profile,width,height)
   if(sky)ctx.drawImage(sky,0,0,width*s,height*s)
   for(const layer of readLevelLayers(level)){
     if(!layer.visible)continue

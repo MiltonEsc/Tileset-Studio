@@ -5,7 +5,7 @@ import {readReference} from '../../core/sceneReference.js'
 import {applyArtwork,sheetSlots} from '../../core/sceneArtwork.js'
 import {SceneMotion} from './SceneMotion.jsx'
 import {platformExample} from '../../core/platformExample.js'
-import {sceneSky,snapshotSky} from '../../core/sceneSky.js'
+import {sceneSky,snapshotSky,loadSky} from '../../core/sceneSky.js'
 import {useEffect,useRef,useState} from 'react'
 import {useAIModel} from '../../hooks/useAIModel.js'
 import {generateText} from '../../core/aiText.js'
@@ -53,7 +53,14 @@ function ReviewBox({review,es,saving,onApprove}){
 
 function SceneImage({bundle}){
   const ref=useRef(null)
-  useEffect(()=>{drawBundle(ref.current,bundle)},[bundle])
+  useEffect(()=>{
+    let live=true
+    const profile=bundle.level.layers[0].tileset.profile
+    drawBundle(ref.current,bundle)
+    // Redraw over the generated backdrop once it is decoded.
+    if(profile.backgroundPng)loadSky(profile,bundle.level.width,bundle.level.height).then(sky=>{if(live&&sky)drawBundle(ref.current,bundle,sky)})
+    return()=>{live=false}
+  },[bundle])
   const {level,assets}=bundle
   return <div className="scene-stack">
     <canvas className="scene-image" ref={ref} aria-label={level.name}/>
@@ -105,7 +112,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     setSaving(true)
     setFailed(false)
     try{
-      const background=snapshotSky(data.bundle.level)
+      const background=data.background||snapshotSky(data.bundle.level)
       const result=await saveScene({...data.request,background})
       onSaved(result)
       setSaved(result.level)
@@ -141,8 +148,8 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const generate=async()=>{
     if(reading||saving||loading||(!prompt.trim()&&(!reference||mode==='palette')))return
     // One confirmation for every image of the level instead of one per image.
-    if(originals&&!window.confirm(es?'Se generarán hasta 3 imágenes con OpenAI (terreno y dos hojas de props): hasta 15 unidades de la cuota diaria, más el plano. Puede generar cargos. ¿Continuar?':
-      'Up to 3 OpenAI images will be generated (terrain and two prop sheets): up to 15 daily quota units, plus the plan. API charges may apply. Continue?'))return
+    if(originals&&!window.confirm(es?'Se generarán hasta 4 imágenes con OpenAI (terreno, dos hojas de props y el fondo): hasta 20 unidades de la cuota diaria, más el plano. Puede generar cargos. ¿Continuar?':
+      'Up to 4 OpenAI images will be generated (terrain, two prop sheets and the backdrop): up to 20 daily quota units, plus the plan. API charges may apply. Continue?'))return
     clearError()
     setReview(null)
     setSteps(Object.fromEntries(Object.keys(describeCheckpoints.current).map(id=>[id,'cached'])))
@@ -161,14 +168,14 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         props:async(plan,bundle,s,sheet)=>{
           setDrawing(true)
           try{
-            const {propPrompt}=await import('../../core/platformArt.js')
-            const {sheetSlots}=await import('../../core/sceneArtwork.js')
-            const {generateImage}=await import('../../core/aiTile.js')
-            const {extractProps}=await import('../../core/propSheet.js')
-            const slots=sheetSlots(bundle).slice(sheet*4,sheet*4+4)
-            const image=await generateImage({prompt:propPrompt(plan,bundle,slots,styled),signal:s,quality:'low',confirmed:true,...(styled?{image:styled}:{})})
-            return extractProps(image,bundle,slots)
+            const {drawPropSheet}=await import('../../core/platformArt.js')
+            return await drawPropSheet(plan,bundle,sheet,{signal:s,reference:styled,confirmed:true})
           }finally{setDrawing(false)}
+        },
+        backdrop:async(plan,bundle,s)=>{
+          setDrawing(true)
+          try{const {drawBackdrop}=await import('../../core/platformArt.js');return await drawBackdrop(plan,bundle,description,{signal:s,reference:styled,confirmed:true})}
+          finally{setDrawing(false)}
         },
       }
       const {bundlePng}=await import('../../core/renderBundle.js')
@@ -246,9 +253,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         <p>{es?'GPT diseña el mapa y el motor dibuja las piezas. Se guardarán un nivel nuevo, sus tilesets y los objetos en Assets. El nivel actual seguirá abierto.':'GPT designs the map and the engine draws the tiles. A new level, its tilesets and props will be saved to your library. The current level stays open.'}</p>
         <label className="scene-originals">
           <input type="checkbox" checked={originals} disabled={loading} onChange={e=>setOriginals(e.target.checked)}/>
-          {es?'Arte con IA: terreno y hasta 8 props':'AI art: terrain and up to 8 props'}
+          {es?'Arte con IA: terreno, hasta 8 props y fondo':'AI art: terrain, up to 8 props and backdrop'}
         </label>
-        {originals?<small>{es?'Hasta 3 imágenes (15 unidades): una de terreno y dos de props'+(reference?', con el estilo de tu imagen de referencia':'')+'. Si alguna falla, esa parte queda con el arte del motor.':'Up to 3 images (15 units): one terrain sheet and two prop sheets'+(reference?', styled after your reference image':'')+'. If one fails, that part keeps the engine art.'}</small>:
+        {originals?<small>{es?'Hasta 4 imágenes (20 unidades): terreno, dos de props y el fondo'+(reference?', con el estilo de tu imagen de referencia':'')+'. Si alguna falla, esa parte queda con el arte del motor.':'Up to 4 images (20 units): terrain, two prop sheets and the backdrop'+(reference?', styled after your reference image':'')+'. If one fails, that part keeps the engine art.'}</small>:
         reference?<small>{es?'Plano con referencia - 1 unidad':'Reference plan - 1 unit'}</small>:
         <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>}
         <small>{es?'Una segunda llamada comprueba que el nivel cumpla la descripción (+1 unidad). Si no se puede recorrer, faltan objetos o falta algo pedido, se pide un plano corregido (hasta 2 veces más). Máximo 6 unidades.':'A second call checks the level against the description (+1 unit). If it cannot be crossed, props are missing or something requested is absent, a corrected plan is requested (up to 2 more times). At most 6 units.'}</small>

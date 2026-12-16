@@ -15,12 +15,19 @@ export function terrainSlots(bundle){
   return bundle.level.layers.map((l,i)=>l.tileset?.liquid||l.tileset?.definition?.biomeId==='ocean'?-1:i).filter(i=>i>=0)
 }
 
-function opaqueTexture(b64,size){
+// Body textures are opaque; a cap may be a shaped grass edge (hard 0/255 alpha
+// with something drawn).
+function texture(b64,size,shaped=false){
   if(typeof b64!=='string'||b64.length!==Math.ceil(size*size*4/3)*4)return false
   const bytes=base64ToBytes(b64)
-  for(let i=3;i<bytes.length;i+=4)if(bytes[i]!==255)return false
-  return true
+  let drawn=0
+  for(let i=3;i<bytes.length;i+=4){
+    if(bytes[i]===255)drawn++
+    else if(!shaped||bytes[i]!==0)return false
+  }
+  return drawn>=size
 }
+const opaqueTexture=(b64,size)=>texture(b64,size)
 
 // Replace a terrain layer's look with AI textures (body + optional surface cap).
 // Grid, collisions and autotiling are untouched: only the tileset changes.
@@ -29,7 +36,7 @@ export function applyTerrainArt(bundle,terrain=[]){
   const allowed=new Set(terrainSlots(bundle)),size=bundle.level.tile_size,seen=new Set()
   for(const row of terrain){
     const i=row?.layer
-    if(!allowed.has(i)||seen.has(i)||!opaqueTexture(row.bodyPixels,size)||(row.capPixels!==undefined&&!opaqueTexture(row.capPixels,size)))
+    if(!allowed.has(i)||seen.has(i)||!opaqueTexture(row.bodyPixels,size)||(row.capPixels!==undefined&&!texture(row.capPixels,size,true)))
       throw Error('Invalid terrain art')
     seen.add(i)
     const old=bundle.tilesets[i].definition

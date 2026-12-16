@@ -139,28 +139,35 @@ export function describeStages({ description, size, hint, originals, signal, es,
           return []
         }
       }
+      let background
       if (originals && art) {
         terrain = await attempt(() => art.terrain(prev.plan, prev.bundle, signal), es ? 'Terreno' : 'Terrain')
         for (let s = 0; s * 4 < slots.length && s < 2; s++)
           artwork.push(...await attempt(() => art.props(prev.plan, prev.bundle, signal, s), 'Props'))
+        if (art.backdrop) {
+          const png = await attempt(() => art.backdrop(prev.plan, prev.bundle, signal), es ? 'Fondo' : 'Backdrop')
+          if (typeof png === 'string') background = png
+        }
       } else if (slots.length && draw) {
         artwork = await attempt(() => draw(prev.plan, prev.bundle, signal), 'Props')
       }
       applyArtwork(prev.bundle, artwork, hint?.colors)
       if (terrain.length) applyTerrainArt(prev.bundle, terrain)
-      return { ...prev, artwork, terrain, warning: warnings.join(' · '), requested: slots.length }
+      return { ...prev, artwork, terrain, background, warning: warnings.join(' · '), requested: slots.length }
     } },
   ]
 }
 
 export async function describeLevel(opts, onProgress, checkpoints = {}) {
-  const result = await runPipeline(describeStages(opts), null, { checkpoints, budget: 9, onProgress, signal: opts.signal })
+  const result = await runPipeline(describeStages(opts), null, { checkpoints, budget: 10, onProgress, signal: opts.signal })
   if (result.status === STATUS.FAILED) {
     opts.signal?.throwIfAborted()
     const issue = result.report.at(-1)?.issues?.[0]
     throw Error(issue?.message || (opts.es ? 'No se pudo crear el nivel.' : 'Could not create the level.'))
   }
-  const { plan, bundle, artwork, terrain, warning, requested, repairs } = result.output
-  return { bundle, warning, requested, repairs, harness: { status: result.status, report: result.report },
+  const { plan, bundle, artwork, terrain, background, warning, requested, repairs } = result.output
+  // A generated backdrop replaces the engine sky in the preview and on save.
+  if (background) bundle.level.layers[0].tileset.profile.backgroundPng = background
+  return { bundle, warning, requested, repairs, background, harness: { status: result.status, report: result.report },
     request: { requestId: crypto.randomUUID(), plan, size: opts.size, artwork, colors: opts.hint?.colors, ...(terrain?.length ? { terrain } : {}) } }
 }
