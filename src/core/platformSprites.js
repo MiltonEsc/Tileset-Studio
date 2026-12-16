@@ -6,14 +6,14 @@ const slate=[0x172134,0x30334c,0x475069,0x657482,0x93a299,0xc4cdb0,0xf6efc3]
 const footprints={fir:[4,6],lamp:[2,3],rock:[2,1],grass:[1,1],flowers:[1,1]}
 
 // Draw at 24 logical pixels per cell, then sample nearest-neighbour into the native asset.
-export function platformSprite(key,size,compact=false){
+export function platformSprite(key,size,compact=false,seed=0){
   if(!Object.hasOwn(footprints,key))return null
   const [cw,rh]=footprints[key],w=cw*24,h=rh*24
   const [cols,rows]=compact&&key==='fir'?[3,4]:compact&&key==='lamp'?[1,2]:[cw,rh]
   const source=new Uint32Array(w*h)
   const dot=(x,y,c)=>{if(x>=0&&x<w&&y>=0&&y<h)source[(y|0)*w+(x|0)]=c}
   const box=(x,y,a,b,c)=>{for(let j=y;j<y+b;j++)for(let i=x;i<x+a;i++)dot(i,j,c)}
-  const noise=(x,y,n)=>pickVariant(x,y,n)
+  const noise=(x,y,n)=>pickVariant(x^seed,y,n)
   const shade=(ramp,k)=>ramp[Math.max(0,Math.min(ramp.length-1,k|0))]
   function tuft(x,y,len,t){
     for(let i=0;i<len;i++){
@@ -31,7 +31,7 @@ export function platformSprite(key,size,compact=false){
     }
   }
   if(key==='rock'){
-    stone(23,12,11);stone(37,17,6);stone(10,19,4)
+    stone(21+noise(8,2,5),12,10+noise(2,0,2));stone(37,17,5+noise(5,2,2));stone(10,19,3+noise(5,1,2))
     tuft(5,23,9,-.4);tuft(32,23,8,.6)
   }
   if(key==='fir'){
@@ -46,7 +46,7 @@ export function platformSprite(key,size,compact=false){
     for(let tier=4;tier>=0;tier--){
       const r=10+tier*8,origin=3+tier*18,len=25+tier*4
       for(let y=0;y<len+10;y++)for(let x=-r;x<=r;x++){
-        const u=Math.abs(x)/r,branch=Math.cos((x+2*tier)*Math.PI/8)
+        const u=Math.abs(x)/r,branch=Math.cos((x+2*tier+noise(tier,8,7))*Math.PI/8)
         const start=len*(.82*u+.12*Math.sin(u*4)) + noise(x>>1,tier,3)
         const end=len-5+branch*3+6*(1-u)+noise(x,tier,3)
         if(y<start||y>end)continue
@@ -90,7 +90,7 @@ export function platformSprite(key,size,compact=false){
     box(21,42,23,4,bark[0]);box(23,42,19,2,bark[4])
   }
   if(key==='grass'||key==='flowers'){
-    for(const t of [-1,-.55,.93,.55,-.18,.18])tuft(12,23,(key==='grass'?16:10)-Math.round(6*Math.abs(t)),t)
+    for(const t of [-1,-.55,.93,.55,-.18,.18])tuft(12,23,(key==='grass'?15:9)+noise(Math.round(t*20),4,4)-Math.round(6*Math.abs(t)),t)
     if(key==='flowers'){
       tuft(5,23,6,-.65);tuft(18,23,6,.65)
       box(10,16,2,7,pine[4])

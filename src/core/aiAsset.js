@@ -128,7 +128,7 @@ function cropTransparentBounds(canvas) {
   return out
 }
 
-function containToTargetCanvas(srcCanvas, pxW, pxH) {
+function containToTargetCanvas(srcCanvas, pxW, pxH, grounded=false) {
   const out = document.createElement('canvas')
   out.width = pxW
   out.height = pxH
@@ -141,7 +141,7 @@ function containToTargetCanvas(srcCanvas, pxW, pxH) {
   const drawW = Math.max(1, Math.floor(srcCanvas.width * scale))
   const drawH = Math.max(1, Math.floor(srcCanvas.height * scale))
   const dx = Math.floor((pxW - drawW) / 2)
-  const dy = Math.floor((pxH - drawH) / 2)
+  const dy = grounded ? pxH-drawH : Math.floor((pxH - drawH) / 2)
 
   ctx.drawImage(srcCanvas, 0, 0, srcCanvas.width, srcCanvas.height, dx, dy, drawW, drawH)
 
@@ -175,25 +175,25 @@ function pixelsToCanvas(data, width, height) {
   return canvas
 }
 
-function postprocessAssetCanvas(srcCanvas, pxW, pxH) {
+export function postprocessAssetCanvas(srcCanvas, pxW, pxH, grounded=false) {
   let canvas = srcCanvas
   const sourceCtx = canvas.getContext('2d')
   const sourceId = sourceCtx.getImageData(0, 0, canvas.width, canvas.height)
 
   chromaKey(sourceId.data, canvas.width, canvas.height)
-  deFringeMagenta(sourceId.data)
+  if(!grounded)deFringeMagenta(sourceId.data)
   solidifyAlpha(sourceId.data)
   sourceCtx.putImageData(sourceId, 0, 0)
 
   canvas = cropTransparentBounds(canvas)
-  canvas = containToTargetCanvas(canvas, pxW, pxH)
+  canvas = containToTargetCanvas(canvas, pxW, pxH, grounded)
   canvas = downscaleCanvasPixelPerfect(canvas, pxW, pxH)
 
   const ctx = canvas.getContext('2d')
   const id = ctx.getImageData(0, 0, pxW, pxH)
 
   solidifyAlpha(id.data)
-  posterize(id.data)
+  posterize(id.data,grounded?12:POSTERIZE_LEVELS)
 
   return new Uint8ClampedArray(id.data)
 }

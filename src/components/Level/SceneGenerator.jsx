@@ -1,3 +1,4 @@
+import {applyArtwork,sheetSlots} from '../../core/sceneArtwork.js'
 import {SceneMotion} from './SceneMotion.jsx'
 import {platformExample} from '../../core/platformExample.js'
 import {sceneSky,snapshotSky} from '../../core/sceneSky.js'
@@ -55,6 +56,8 @@ function SceneImage({bundle}){
 export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const dialog=useRef(null)
   const [prompt,setPrompt]=useState('')
+  const [originals,setOriginals]=useState(false)
+  const [drawing,setDrawing]=useState(false)
   const [size,setSize]=useState(tileSize)
   const [draft,setDraft]=useState(null)
   const [saved,setSaved]=useState(null)
@@ -84,9 +87,26 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     if(!prompt.trim()||saving||loading)return
     clearError()
     const data=await run(async signal=>{
+      const started=Date.now()
       const plan=parseScene(await generateText({prompt:prompt.trim(),scene:true,signal}))
       const bundle=buildScene(plan,size)
-      return {bundle,request:{requestId:crypto.randomUUID(),plan,size}}
+      const slots=originals?sheetSlots(bundle):[]
+      let artwork=[],warning=''
+      if(slots.length){
+        setDrawing(true)
+        try{
+          const {drawPropSheet}=await import('../../core/propSheet.js')
+          // The API enforces a three second interval between quota reservations.
+          await new Promise(resolve=>setTimeout(resolve,Math.max(0,3500-(Date.now()-started))))
+          signal.throwIfAborted()
+          artwork=await drawPropSheet(plan,bundle,signal)
+          applyArtwork(bundle,artwork)
+        }catch(e){
+          if(signal.aborted)throw e
+          warning=e.name==='AbortError'?(es?'Imagen cancelada.':'Image declined.'):e.message
+        }finally{setDrawing(false)}
+      }
+      return {bundle,warning,requested:slots.length,request:{requestId:crypto.randomUUID(),plan,size,artwork}}
     })
     if(!data)return
     setDraft(data)
@@ -129,7 +149,13 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
           </select>
         </div>
         <p>{es?'GPT diseña el mapa y el motor dibuja las piezas. Se guardarán un nivel nuevo, sus tilesets y los objetos en Assets. El nivel actual seguirá abierto.':'GPT designs the map and the engine draws the tiles. A new level, its tilesets and props will be saved to your library. The current level stays open.'}</p>
-        <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>
+        <label className="scene-originals">
+          <input type="checkbox" checked={originals} disabled={loading} onChange={e=>setOriginals(e.target.checked)}/>
+          {es?'Props originales con IA (hasta 4)':'Original AI props (up to 4)'}
+        </label>
+        {originals?<small>{es?'1 unidad de plano + 5 por una imagen opcional. Se pide confirmación. Si falla, se guardan los props locales.':'1 plan unit + 5 for an optional image. Confirmation required. Local props are saved if it fails.'}</small>:
+        <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>}
+        {loading&&drawing&&<small role="status">{es?'Dibujando objetos...':'Drawing props...'}</small>}
         {error&&<p role="alert">{error==='Invalid scene'?(es?'La escena no tiene un diseño válido o un punto de inicio libre. Prueba otra descripción.':'Invalid scene or no open spawn. Try another description.'):error}</p>}
         <Btn variant="primary" icon="spark" full disabled={!loading&&!prompt.trim()} onClick={loading?cancel:generate}>
           {loading?(es?'Cancelar generación':'Cancel generation'):(es?'Generar y guardar':'Generate and save')}
@@ -145,6 +171,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         </div>}
       </div>:<>
         <SceneImage bundle={bundle}/>
+        {draft.requested>0&&<p className="scene-result">{draft.warning} {es?'Props de la hoja de IA':'AI sheet props'} {draft.request.artwork.length}/{draft.requested}
+          {draft.request.artwork.length<draft.requested&&(es?' - Se conservaron los diseños locales restantes.':' - Remaining local designs retained.')}
+        </p>}
         <div className="scene-inventory">
           <div><b>{bundle.tilesets.length} tilesets</b><small>{bundle.tilesets.map(a=>a.name).join(' · ')}</small></div>
           <div><b>{bundle.assets.length} assets · {bundle.level.placed_props.length} props</b><small>{bundle.assets.map(a=>a.name).join(' · ')}</small></div>

@@ -1,3 +1,4 @@
+import {applyArtwork} from '../src/core/sceneArtwork.js'
 import {buildScene} from '../src/core/sceneBundle.js'
 import {randomUUID} from 'node:crypto'
 
@@ -6,11 +7,11 @@ const format=({content,...row})=>({...content,...row})
 
 // A retry with the same request id returns the original resources, even
 // when a first response was lost after COMMIT. Never update a user level.
-export async function saveScene(db,owner,{requestId,plan,size,background}={}){
+export async function saveScene(db,owner,{requestId,plan,size,background,artwork}={}){
   let bundle
   try{
     if(typeof requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId))throw Error()
-    bundle=buildScene(plan,size)
+    bundle=applyArtwork(buildScene(plan,size),artwork)
     if(background!==undefined){
       const {layers,width,height}=bundle.level
       const profile=layers[0].tileset.profile

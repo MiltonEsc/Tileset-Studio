@@ -26,10 +26,10 @@ function makeGrid(regions,fill){
   return grid
 }
 
-function makeAsset(group,size,side=false,moon=false){
+function makeAsset(group,size,side=false,moon=false,seed=0){
   const design=Array.isArray(group.design)?woodlandType(group.name):group.design
   const native=moonProp(design,size)
-  const detailed=native||((side||design==='rock')?platformSprite(design,size,group.count>1):null)
+  const detailed=native||((side||design==='rock')?platformSprite(design,size,group.count>1,seed):null)
   if(moon&&detailed&&!native)moonTint(detailed)
   if(detailed)return {name:group.name,design,cols:detailed.cols,rows:detailed.rows,base:0,tile_size:size,pixels:bytesToBase64(detailed.pixels)}
 
@@ -170,7 +170,7 @@ export function buildScene(plan,size){
   }
   if(!top){
     layers[0].tileset.profile.backdrop=moon?'moonforest':plan.sky==='night'?'night':forest?'woodland':'hills'
-    assets.push(...plan.props.map(g=>makeAsset(g,size,true,moon)))
+    assets.push(...plan.props.map((g,i)=>makeAsset(g,size,true,moon,plan.seed+i)))
     populatePlatforms(plan,assets,terrain,props)
   }
   const used=new Uint8Array(width*height)
