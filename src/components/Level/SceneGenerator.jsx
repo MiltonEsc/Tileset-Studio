@@ -19,6 +19,7 @@ import {composeNativeSheet} from '../../core/composeSheet.js'
 import {base64ToBytes} from '../../lib/serialize.js'
 import {saveScene} from '../../lib/db.js'
 import {Btn} from '../ui/Btn.jsx'
+import {RECONSTRUCT_STEPS,STEP_LABELS} from '../../core/stepLabels.js'
 
 function SceneImage({bundle}){
   const ref=useRef(null)
@@ -74,7 +75,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const [prompt,setPrompt]=useState('')
   const [reference,setReference]=useState(null)
   const [mode,setMode]=useState('auto')
-  const [step,setStep]=useState(1)
+  const [steps,setSteps]=useState({})
+  const checkpoints=useRef({})
+  const [review,setReview]=useState(null)
   const auto=!!reference&&mode==='auto'
   const exact=!!reference&&mode==='exact'
   const [reading,setReading]=useState(false)
@@ -83,6 +86,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const read=async file=>{
     const id=++version.current
     setReference(null)
+    checkpoints.current={}
+    setSteps({})
+    setReview(null)
     setBadFile(false)
     setReading(!!file)
     if(!file)return
@@ -120,12 +126,17 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     await persist(data)
   }
   const rebuild=async()=>{
-    setStep(1)
+    setReview(null)
+    setSteps(Object.fromEntries(Object.keys(checkpoints.current).map(id=>[id,'cached'])))
     const data=await run(async signal=>{
       const {reconstruct}=await import('../../core/reconstruct.js')
-      return reconstruct(reference,signal,setStep,es)
+      return reconstruct(reference,signal,(id,state)=>setSteps(s=>({...s,[id]:state})),es,checkpoints.current)
     })
     if(!data)return
+    if(data.harness.status==='needs_review'){
+      setReview(data)
+      return
+    }
     setDraft(data)
     setSaved(null)
     await persist(data)
@@ -170,6 +181,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   }
   const reset=()=>{
     read(null)
+    setReview(null)
     setOriginals(false)
     setDraft(null)
     setSaved(null)
@@ -199,11 +211,25 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
           disabled={loading} error={badFile}/>
         {auto?<>
           <p>{es?'Se crear\u00e1 un nivel nuevo con fondo, tilesets, props y posibles part\u00edculas. Los elementos peque\u00f1os o superpuestos pueden quedar unidos.':'Creates a new level with background, tilesets, props and applicable particles. Small or overlapping objects may remain grouped.'}</p>
-          {loading&&<p role="status">{step}/3 {(es?['Detectando objetos y terreno','Reconstruyendo el fondo','Separando capas']:['Detecting objects and terrain','Rebuilding background','Separating layers'])[step-1]}</p>}
+          {Object.keys(steps).length>0&&<ol className="harness-steps" role="status" aria-label={es?'Pasos de reconstrucción':'Reconstruction steps'}>
+            {RECONSTRUCT_STEPS.map(id=><li key={id} data-state={steps[id]||'pending'}>
+              <span className="harness-mark">{{done:'OK',cached:'OK',review:'!',failed:'X',running:'..'}[steps[id]]||'--'}</span>
+              {STEP_LABELS[es?'es':'en'][id]}
+            </li>)}
+          </ol>}
           {error&&<p role="alert">{error}</p>}
-          <Btn variant="primary" full disabled={reading||saving} onClick={loading?cancel:rebuild}>
-            {loading?(es?'Cancelar':'Cancel'):(es?'Reconstruir y guardar (6 unidades)':'Reconstruct and save (6 units)')}
-          </Btn>
+          {review&&<div className="harness-review">
+            <p>{es?'El nivel se construyó, pero necesita tu revisión antes de guardarse:':'The level was built but needs your review before saving:'}</p>
+            <ul>{review.harness.report.flatMap(r=>r.issues).slice(0,8).map((i,k)=><li key={k}>{i.message}</li>)}</ul>
+            <Btn variant="primary" full disabled={saving} onClick={async()=>{
+              const data=review;setReview(null);setDraft(data);setSaved(null);await persist(data)
+            }}>{es?'Aprobar y guardar':'Approve and save'}</Btn>
+          </div>}
+          {!review&&<Btn variant="primary" full disabled={reading||saving} onClick={loading?cancel:rebuild}>
+            {loading?(es?'Cancelar':'Cancel'):error&&Object.keys(checkpoints.current).length
+              ?(es?'Reintentar desde el paso fallido':'Retry from the failed step')
+              :(es?'Reconstruir y guardar (6 unidades)':'Reconstruct and save (6 units)')}
+          </Btn>}
         </>:exact?<ImageImport es={es} reference={reference} save={async data=>{
           setDraft(data);setSaved(null);await persist(data)
         }}/>:<>

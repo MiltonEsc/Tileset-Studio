@@ -1349,3 +1349,16 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .image-cut img { display:block; width:100%; height:100%; pointer-events:none; }
 .image-cut span { position:absolute; box-shadow:inset 0 0 0 2px var(--accent); background:#31eed52b; color:white; text-shadow:0 1px 3px black; padding:3px; pointer-events:none; }
 .scene-actions input.text-input { min-width:0; flex:1; }
+
+/* Harness step list (supervised reconstruction) */
+.harness-steps{list-style:none;margin:0;padding:8px 10px;display:grid;gap:4px;font:12px var(--mono);border:var(--bw) solid var(--line, #333);background:var(--bg-2, rgba(0,0,0,.2))}
+.harness-steps li{display:flex;gap:8px;align-items:center;opacity:.6}
+.harness-steps li[data-state=running],.harness-steps li[data-state=done],.harness-steps li[data-state=cached],.harness-steps li[data-state=review],.harness-steps li[data-state=failed]{opacity:1}
+.harness-mark{display:inline-block;min-width:22px;text-align:center;font-weight:700}
+.harness-steps li[data-state=done] .harness-mark,.harness-steps li[data-state=cached] .harness-mark{color:var(--accent)}
+.harness-steps li[data-state=review] .harness-mark{color:#f2c14e}
+.harness-steps li[data-state=failed] .harness-mark{color:#ff6b6b}
+.harness-steps li[data-state=running] .harness-mark{animation:harness-blink 1s steps(2) infinite}
+@keyframes harness-blink{50%{opacity:.2}}
+.harness-review{display:grid;gap:8px;padding:8px 10px;border:var(--bw) solid #f2c14e}
+.harness-review ul{margin:0;padding-left:18px;font-size:12px}
