@@ -1,3 +1,4 @@
+import {decompose} from './decomposition.js'
 import {separateObject} from './objectMask.js'
 import {bytesToBase64,base64ToBytes} from '../lib/serialize.js'
 import {encodeGrid} from './materialGrid.js'
@@ -31,7 +32,7 @@ export function detectSurfaces(data,w,h,s){
 }
 
 function valid(value){if(!value)throw Error('Invalid image level')}
-export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=true,segmented=false},size){
+export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=true,segmented=false,inventory,plate},size){
   valid(typeof name==='string'&&name.trim()&&name.length<=80)
   valid([32,64].includes(size)&&[w,h].every(v=>Number.isInteger(v)&&v>0&&v<=4096))
   const width=Math.ceil(w/size),height=Math.ceil(h/size),n=width*height
@@ -41,13 +42,15 @@ export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=tru
   valid(data.length===w*h*4)
   const mask=surfaces?detectSurfaces(data,w,h,size):new Uint8Array(n)
   const layers=[],tilesets=[],assets=[],props=[]
+  valid(!inventory||(!regions.length&&surfaces))
+  const planes=inventory&&decompose(data,w,h,size,inventory,plate,assets,props,mask)
   const taken=new Uint8Array(n)
-  function read(x,y,cols,rows){
+  function read(x,y,cols,rows,plane=data){
     const out=new Uint8Array(cols*rows*size*size*4)
     const left=x*size,top=y*size
     for(let v=0;v<rows*size&&v+top<h;v++){
       const start=((v+top)*w+left)*4
-      out.set(data.subarray(start,start+Math.min(cols*size,w-left)*4),v*cols*size*4)
+      out.set(plane.subarray(start,start+Math.min(cols*size,w-left)*4),v*cols*size*4)
     }
     return bytesToBase64(out)
   }
@@ -77,16 +80,37 @@ export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=tru
     if(!tiles.length)continue
     const label=name+' · '+(layers.length+1)
     const definition={mode:'manual-sheet',sourceTileSize:size,tiles,label}
-    tilesets.push({name:label,tile_size:size,definition})
-    layers.push({id:'art-'+layers.length,kind:'manual',name:'Arte '+(layers.length+1)+' ('+(left+1)+','+(top+1)+')',
+    if(planes)definition.label='Fondo '+label
+    tilesets.push({name:definition.label,tile_size:size,definition})
+    layers.push({id:'art-'+layers.length,kind:'manual',name:(planes?'Fondo ':'Arte ')+(layers.length+1)+' ('+(left+1)+','+(top+1)+')',
       tileset:{name:label,tileSize:size,definition},...blank,manualTilesB64:bytesToBase64(manual)})
   }
+  if(planes)planes.forEach((plane,index)=>{
+    if(!plane)return
+    const cells=new Set()
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(plane[(y*w+x)*4+3])
+      cells.add(Math.floor(y/size)*width+Math.floor(x/size))
+    const sorted=[...cells].sort((a,b)=>a-b)
+    for(let start=0;start<sorted.length;start+=48){
+      const manual=new Uint8Array(n)
+      const tiles=sorted.slice(start,start+48).map((cell,i)=>{
+        manual[cell]=i+1
+        return read(cell%width,Math.floor(cell/width),1,1,plane)
+      })
+      const title=['','Suelo','Plataformas','Agua'][index]+' '+(start/48+1)
+      const label=title+' - '+name
+      const definition={mode:'manual-sheet',sourceTileSize:size,tiles,label}
+      tilesets.push({name:label,tile_size:size,definition})
+      layers.push({id:'plane-'+index+'-'+start,name:title,kind:'manual',
+        tileset:{name:label,tileSize:size,definition},...blank,manualTilesB64:bytesToBase64(manual)})
+    }
+  })
   valid(layers.length>0)
   let floor=-1
   for(let x=0;x<width&&floor<0;x++)for(let y=1;y<height;y++)if(mask[y*width+x]){floor=y*width+x;break}
   const spawn=floor<0?[0,height-1]:[floor%width,Math.floor(floor/width)-1]
   layers[0].tileset.profile={profileId:'ai',perspective:'platforms',profileVersion:1,generatorVersion:1,
-    motion:false,spawn,sourceImage:{width:w,height:h,cols:width,rows:height}}
+    motion:!!inventory?.particles.length,...(inventory?{particles:inventory.particles}:{}),spawn,sourceImage:{size,width:w,height:h,cols:width,rows:height}}
   if(surfaces){
     const definition={mode:'procedural',biomeId:'forest'}
     layers.push({id:'surfaces',kind:'autotile',name:'Colisiones',visible:false,collision:true,

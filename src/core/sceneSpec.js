@@ -33,7 +33,7 @@ export const sceneInstructions=[
   'Each prop palette has 4 colors from outline to highlight. For mushrooms, crystals, flowers, bushes and fallen logs ALWAYS use mushroom, crystal, flowers, bush and log respectively. Each is 1x1. Set the third palette color to the accent (cap, gem or petals). Use the named designs for all variations, even luminous or enchanted ones. Keep the entire plan compact, at most 24 regions in total and at most two custom sprites. Only for items without a named design draw a custom original 16x16 pixel sprite as 16 strings of exactly 16 characters, dot transparent and digits 1-4 indexing the palette. Keep at least 36 transparent pixels, a distinct outline, shadows and highlights. These sprites occupy one cell. Prefer built-in designs where suitable.',
 ].join(' ')
 
-function matches(schema,value){
+export function matches(schema,value){
   if(schema.anyOf)return schema.anyOf.some(item=>matches(item,value))
   switch(schema.type){
     case 'object':return !!value&&typeof value==='object'&&!Array.isArray(value)&&

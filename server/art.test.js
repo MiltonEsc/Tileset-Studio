@@ -185,3 +185,19 @@ test('a scene reference uses a single vision input, and bad images are rejected 
   assert.equal((await call({...body,reference:{...body.reference,png:large.toString('base64')}},options)).status,400)
   assert.equal(charge,1)
 })
+
+test('inventory analysis requires visual input and validates coordinates before returning a plan',async()=>{
+  const plan={objects:[],terrain:[],particles:[{x:401,y:399,color:'#00ffff'}]}
+  const input={kind:'text',prompt:'layers',inventory:true}
+  assert.equal((await call(input)).status,400)
+  input.reference={mode:'layout',colors:['#000000','#ffffff'],png}
+  const send=async(url,init)=>{
+    const request=JSON.parse(init.body)
+    assert.equal(request.text.format.name,'scene_inventory')
+    assert.equal(request.input[0].content[1].type,'input_image')
+    return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(plan)}]}]})
+  }
+  assert.deepEqual((await (await call(input,{send})).json()).inventory,plan)
+  plan.particles[0].x=1001
+  assert.equal((await call(input,{send})).status,422)
+})

@@ -81,7 +81,7 @@ export function silhouette(rgba,w,h,threshold=16){
 
 // Solve the discrete Laplace equation over the hidden pixels. A coarse
 // solution initializes each finer grid, keeping work bounded even on large props.
-function diffuse(rgb,holes,w,h){
+export function diffuse(rgb,holes,w,h){
   if(w>4||h>4){
     const cw=Math.ceil(w/2),ch=Math.ceil(h/2)
     const low=new Float32Array(cw*ch*3),counts=new Uint8Array(cw*ch)
@@ -117,7 +117,7 @@ function diffuse(rgb,holes,w,h){
   }
 }
 
-export function separateObject(data,width,height,area,size){
+export function separateObject(data,width,height,area,size,extractOnly=false){
   const stride=area.cols*size
   if(area.box!==undefined&&(!Array.isArray(area.box)||area.box.length!==4))throw Error('Invalid selection')
   const [dx,dy,w,h]=area.box??[0,0,Math.min(width-area.x*size,stride),Math.min(height-area.y*size,area.rows*size)]
@@ -145,6 +145,7 @@ export function separateObject(data,width,height,area,size){
     }
   }
   if(!selected||selected===mask.length)throw Error('NO_OUTLINE')
+  if(extractOnly)return sprite
   if(known){
     const holes=mask.slice()
     for(let i=0;i<mask.length;i++)if(mask[i]){
