@@ -2,9 +2,8 @@ import {requestArt} from './openAI.js'
 import {imageLevel} from './imageLevel.js'
 import {bytesToBase64} from '../lib/serialize.js'
 import {validateInventory} from './decomposition.js'
-import {readLevelLayers} from './materialGrid.js'
 import {runPipeline,STATUS} from './harness/pipeline.js'
-import {checkSeams,checkHoles,checkReachability} from './harness/validators.js'
+import {levelIssues} from './harness/levelChecks.js'
 
 function frame(image,w,h){
   const c=document.createElement('canvas')
@@ -58,18 +57,6 @@ export function reconstructStages(reference,signal,es){
     }},
     {id:'validate',run:prev=>prev,validate:({bundle})=>levelIssues(bundle,es)},
   ]
-}
-
-// Structural checks on the reconstructed level. Nothing here can be fixed by
-// asking the model again, so findings ask for review rather than failing.
-export function levelIssues(bundle,es){
-  const {level,assets=[]}=bundle
-  const doc={width:level.width,height:level.height,layers:readLevelLayers(level),placedProps:level.placed_props||[]}
-  const terrain={...doc,layers:doc.layers.filter(l=>l.kind!=='manual'&&!l.tileset?.liquid)}
-  const assetsById=Object.fromEntries(assets.map((a,i)=>[a.id??i,a]))
-  const issues=[...checkSeams(terrain),...checkHoles(terrain),...checkReachability(doc,assetsById)]
-  const text=es?{diagonal_seam:'Terreno unido solo por una esquina',hole:'Hueco de una celda',no_spawn:'No hay dónde aparecer al jugador',unreachable_exit:'Salida inalcanzable'}:{}
-  return issues.map(i=>({...i,severity:'review',message:text[i.code]?`${text[i.code]} (${i.x??''},${i.y??''})`.replace(' (,)',''):i.message}))
 }
 
 export async function reconstruct(reference,signal,onProgress,es,checkpoints={}){

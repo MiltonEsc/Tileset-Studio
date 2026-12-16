@@ -4,15 +4,18 @@ Principio: la IA interpreta y propone; el motor construye, valida y repara. Un r
 
 Se trabaja por bloques, en este orden. Un bloque no empieza hasta que el anterior esté validado.
 
-| Bloque | Contenido (fases de la propuesta) | Estado |
+| Bloque | Contenido | Estado |
 |---|---|---|
-| 0 | Documento de nivel v3, harness, validadores, reconstrucción con pasos (01, 02) | Hecho |
-| 1 | Conjunto de evaluación: escenas, máscaras, predicciones reales; decidir SAM (03, 04) | En curso |
-| 2 | Segmentación por objeto en el harness ("reintentar este elemento"), fondo en varios planos (04, 05) | Pendiente |
-| 3 | Materiales reutilizables extraídos de la imagen y biblioteca (06, 07) | Pendiente |
-| 4 | Gameplay: colisiones, recorrido, autocorrección, niveles grandes generados (09, 10) | Pendiente |
-| 5 | Luces y efectos configurables (08) | Pendiente |
-| 6 | Rediseño del editor en Crear / Editar / Biblioteca / Jugar y exportar (11) | Pendiente |
+| 0 | Documento de nivel v3, harness, validadores, reconstrucción con pasos | Hecho |
+| 1 | Conjunto de evaluación (10 escenas, anotador, borradores de máscaras) | Hecho en lo básico; las máscaras se revisan a medida que haga falta |
+| 2 | **Crear desde una descripción dentro del harness**: la IA propone el plano, el motor construye pieza a pieza, valida recorrido y estructura, repara y pide revisión | En curso |
+| 3 | Arte generado de calidad: props y tilesets por IA, uno a uno y transparentes, con el estilo de una imagen de referencia (se usa para el estilo, no se recorta) | Pendiente |
+| 4 | Gameplay: colisiones, autocorrección del recorrido, niveles grandes generados | Pendiente |
+| 5 | Luces y efectos configurables | Pendiente |
+| 6 | Rediseño del editor en Crear / Editar / Biblioteca / Jugar y exportar | Pendiente |
+| 7 | Reconstruir desde una imagen con segmentación precisa (SAM o similar), decidido con `docs/eval` | Aplazado |
+
+**Por qué cambió el orden (2026-12-16):** la evaluación mostró que en escenas generadas por IA el objeto y el fondo comparten paleta, y ningún método por color los separa bien. Generar desde una descripción evita el problema: cada objeto y cada terreno nacen por separado, así que el nivel es editable y verificable por construcción.
 
 ## Métricas de aceptación (ajustadas)
 - La copia fiel y la reinterpretación editable se miden por separado. La copia fiel exige 100 % de píxeles; la editable, no.

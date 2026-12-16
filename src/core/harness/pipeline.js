@@ -19,7 +19,7 @@ async function attempt(fn) {
 
 export async function runPipeline(stages, input, opts = {}) {
   const { checkpoints = {}, budget = Infinity, onProgress = () => {}, signal } = opts
-  const ctx = { input, results: {}, spent: 0, budget, reuse: opts.reuse || {} }
+  const ctx = { input, results: {}, spent: 0, budget, reuse: opts.reuse || {}, feedback: {} }
   const report = []
   const charge = stage => {
     const cost = stage.cost || 0
@@ -69,6 +69,8 @@ async function runWhole(stage, input, ctx, charge) {
     })
     output = r.value?.out
     issues = r.issues || r.value.issues
+    // The next attempt can read what went wrong (e.g. to tell the model).
+    ctx.feedback = { ...ctx.feedback, [stage.id]: errorsOf(issues) }
   } while (errorsOf(issues).length && attempts <= (stage.retry || 0))
   return { output, issues, attempts }
 }

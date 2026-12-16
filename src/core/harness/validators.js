@@ -111,3 +111,26 @@ export function validateLevel(level, { assetsById = {}, layerTiles } = {}) {
     ...checkSeams(level), ...checkHoles(level), ...checkReachability(level, assetsById),
   ]
 }
+
+// Can the player actually cross the level? Platformers must reach the goal (or
+// the far right edge when there is none); top-down maps must not wall off
+// most of the walkable floor.
+export function checkRoute(level, assets = {}, { goal, minShare = 0.7, edge = 6 } = {}) {
+  const { start, seen, stand, key } = reachableCells(level, assets)
+  if (!start) return [err('no_spawn', 'No valid spawn position')]
+  const { width: w, height: h } = level
+  const top = playWorld(level, assets).top
+  if (top) {
+    let total = 0
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (stand(x, y)) total++
+    const share = total ? seen.size / total : 1
+    return share < minShare ? [err('walled_off', `Only ${Math.round(share * 100)}% of the floor is reachable from the start`, { share })] : []
+  }
+  if (goal) {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (seen.has(key(goal.x + dx, goal.y + dy))) return []
+    return [err('unreachable_goal', `The goal at ${goal.x},${goal.y} cannot be reached from the start`, { goal })]
+  }
+  let far = 0
+  for (const k of seen) far = Math.max(far, k % w)
+  return far < w - edge ? [err('route_blocked', `The route stops at column ${far} of ${w}`, { far })] : []
+}

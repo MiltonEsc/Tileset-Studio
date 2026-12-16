@@ -19,7 +19,7 @@ import {composeNativeSheet} from '../../core/composeSheet.js'
 import {base64ToBytes} from '../../lib/serialize.js'
 import {saveScene} from '../../lib/db.js'
 import {Btn} from '../ui/Btn.jsx'
-import {RECONSTRUCT_STEPS,STEP_LABELS} from '../../core/stepLabels.js'
+import {RECONSTRUCT_STEPS,STEP_LABELS,DESCRIBE_STEPS,DESCRIBE_LABELS} from '../../core/stepLabels.js'
 
 // The model's inventory in the docs/eval predictions format (save it as
 // docs/eval/scenes/<id>/predictions/openai.json and run scripts/eval.mjs).
@@ -30,6 +30,24 @@ function downloadPrediction({inventory,width,height,name}){
   a.download='openai.json'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
+function StepList({ids,labels,steps,es}){
+  if(!Object.keys(steps).length)return null
+  return <ol className="harness-steps" role="status" aria-label={es?'Pasos':'Steps'}>
+    {ids.map(id=><li key={id} data-state={steps[id]||'pending'}>
+      <span className="harness-mark">{{done:'OK',cached:'OK',review:'!',failed:'X',running:'..'}[steps[id]]||'--'}</span>
+      {labels[es?'es':'en'][id]}
+    </li>)}
+  </ol>
+}
+
+function ReviewBox({review,es,saving,onApprove}){
+  return <div className="harness-review">
+    <p>{es?'El nivel se construyó, pero necesita tu revisión antes de guardarse:':'The level was built but needs your review before saving:'}</p>
+    <ul>{review.harness.report.flatMap(r=>r.issues).slice(0,8).map((i,k)=><li key={k}>{i.message}</li>)}</ul>
+    <Btn variant="primary" full disabled={saving} onClick={onApprove}>{es?'Aprobar y guardar':'Approve and save'}</Btn>
+  </div>
 }
 
 function SceneImage({bundle}){
@@ -88,6 +106,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const [mode,setMode]=useState('auto')
   const [steps,setSteps]=useState({})
   const checkpoints=useRef({})
+  const describeCheckpoints=useRef({})
   const [review,setReview]=useState(null)
   const auto=!!reference&&mode==='auto'
   const exact=!!reference&&mode==='exact'
@@ -98,6 +117,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     const id=++version.current
     setReference(null)
     checkpoints.current={}
+    describeCheckpoints.current={}
     setSteps({})
     setReview(null)
     setBadFile(false)
@@ -152,34 +172,33 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     setSaved(null)
     await persist(data)
   }
+  const approve=async()=>{
+    const data=review;setReview(null);setDraft(data);setSaved(null);await persist(data)
+  }
   const generate=async()=>{
     if(reading||saving||loading||(!prompt.trim()&&(!reference||mode==='palette')))return
     clearError()
+    setReview(null)
+    setSteps(Object.fromEntries(Object.keys(describeCheckpoints.current).map(id=>[id,'cached'])))
     const data=await run(async signal=>{
-      const started=Date.now()
+      const {describeLevel}=await import('../../core/describe.js')
       const hint=reference?{mode,colors:reference.colors,...(mode==='layout'?{png:reference.png}:{})}:undefined
       const description=prompt.trim()||(es?'Crea un nivel editable inspirado en la referencia.':'Design an editable level inspired by the reference.')
-      const plan=parseScene(await generateText({prompt:description,scene:true,signal,reference:hint}))
-      const bundle=buildScene(plan,size)
-      const slots=originals?sheetSlots(bundle):[]
-      let artwork=[],warning=''
-      if(slots.length){
+      const draw=async(plan,bundle,s)=>{
         setDrawing(true)
         try{
           const {drawPropSheet}=await import('../../core/propSheet.js')
-          // The API enforces a three second interval between quota reservations.
-          await new Promise(resolve=>setTimeout(resolve,Math.max(0,3500-(Date.now()-started))))
-          signal.throwIfAborted()
-          artwork=await drawPropSheet(plan,bundle,signal)
-        }catch(e){
-          if(signal.aborted)throw e
-          warning=e.name==='AbortError'?(es?'Imagen cancelada.':'Image declined.'):e.message
+          return await drawPropSheet(plan,bundle,s)
         }finally{setDrawing(false)}
       }
-      applyArtwork(bundle,artwork,hint?.colors)
-      return {bundle,warning,requested:slots.length,request:{requestId:crypto.randomUUID(),plan,size,artwork,colors:hint?.colors}}
+      return describeLevel({description,size,hint,originals,signal,es,draw},(id,state)=>setSteps(st=>({...st,[id]:state})),describeCheckpoints.current)
     })
     if(!data)return
+    describeCheckpoints.current={}
+    if(data.harness.status==='needs_review'){
+      setReview(data)
+      return
+    }
     setDraft(data)
     setSaved(null)
     await persist(data)
@@ -222,20 +241,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
           disabled={loading} error={badFile}/>
         {auto?<>
           <p>{es?'Se crear\u00e1 un nivel nuevo con fondo, tilesets, props y posibles part\u00edculas. Los elementos peque\u00f1os o superpuestos pueden quedar unidos.':'Creates a new level with background, tilesets, props and applicable particles. Small or overlapping objects may remain grouped.'}</p>
-          {Object.keys(steps).length>0&&<ol className="harness-steps" role="status" aria-label={es?'Pasos de reconstrucción':'Reconstruction steps'}>
-            {RECONSTRUCT_STEPS.map(id=><li key={id} data-state={steps[id]||'pending'}>
-              <span className="harness-mark">{{done:'OK',cached:'OK',review:'!',failed:'X',running:'..'}[steps[id]]||'--'}</span>
-              {STEP_LABELS[es?'es':'en'][id]}
-            </li>)}
-          </ol>}
+          <StepList ids={RECONSTRUCT_STEPS} labels={STEP_LABELS} steps={steps} es={es}/>
           {error&&<p role="alert">{error}</p>}
-          {review&&<div className="harness-review">
-            <p>{es?'El nivel se construyó, pero necesita tu revisión antes de guardarse:':'The level was built but needs your review before saving:'}</p>
-            <ul>{review.harness.report.flatMap(r=>r.issues).slice(0,8).map((i,k)=><li key={k}>{i.message}</li>)}</ul>
-            <Btn variant="primary" full disabled={saving} onClick={async()=>{
-              const data=review;setReview(null);setDraft(data);setSaved(null);await persist(data)
-            }}>{es?'Aprobar y guardar':'Approve and save'}</Btn>
-          </div>}
+          {review&&<ReviewBox review={review} es={es} saving={saving} onApprove={approve}/>}
           {!review&&<Btn variant="primary" full disabled={reading||saving} onClick={loading?cancel:rebuild}>
             {loading?(es?'Cancelar':'Cancel'):error&&Object.keys(checkpoints.current).length
               ?(es?'Reintentar desde el paso fallido':'Retry from the failed step')
@@ -246,7 +254,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         }}/>:<>
         <label htmlFor="scene-description">{es?'Describe el entorno, los caminos y los objetos.':'Describe the environment, paths and objects.'}</label>
         <textarea id="scene-description" className="ai-prompt" rows={5} maxLength={8000} value={prompt}
-          onChange={e=>setPrompt(e.target.value)} disabled={loading} placeholder={reference&&mode==='layout'?(es?'Opcional: explica qué deseas cambiar':'Optional: describe what to change'):example}/>
+          onChange={e=>{setPrompt(e.target.value);describeCheckpoints.current={};setSteps({});setReview(null)}} disabled={loading} placeholder={reference&&mode==='layout'?(es?'Opcional: explica qué deseas cambiar':'Optional: describe what to change'):example}/>
         <div className="scene-actions">
           <button className="gen-mini-btn" disabled={loading} onClick={()=>setPrompt(example)}>{es?'Usar ejemplo':'Use example'}</button>
           <span>48 × 24 / 27</span>
@@ -262,11 +270,15 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         {originals?<small>{es?'1 unidad de plano + 5 por una imagen opcional. Se pide confirmación. Si falla, se guardan los props locales.':'1 plan unit + 5 for an optional image. Confirmation required. Local props are saved if it fails.'}</small>:
         reference?<small>{es?'Plano con referencia - 1 unidad':'Reference plan - 1 unit'}</small>:
         <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>}
+        <small>{es?'Si el plano no se puede recorrer, se pide uno corregido (hasta 2 veces, 1 unidad cada una).':'If the plan cannot be crossed, a corrected one is requested (up to 2 times, 1 unit each).'}</small>
+        <StepList ids={DESCRIBE_STEPS} labels={DESCRIBE_LABELS} steps={steps} es={es}/>
+        {review&&<ReviewBox review={review} es={es} saving={saving} onApprove={approve}/>}
         {loading&&drawing&&<small role="status">{es?'Dibujando objetos...':'Drawing props...'}</small>}
         {error&&<p role="alert">{error==='Invalid scene'?(es?'La escena no tiene un diseño válido o un punto de inicio libre. Prueba otra descripción.':'Invalid scene or no open spawn. Try another description.'):error}</p>}
-        <Btn variant="primary" icon="spark" full disabled={!loading&&(reading||(!prompt.trim()&&(!reference||mode==='palette')))} onClick={loading?cancel:generate}>
-          {loading?(es?'Cancelar generación':'Cancel generation'):(es?'Generar y guardar':'Generate and save')}
-        </Btn>
+        {!review&&<Btn variant="primary" icon="spark" full disabled={!loading&&(reading||(!prompt.trim()&&(!reference||mode==='palette')))} onClick={loading?cancel:generate}>
+          {loading?(es?'Cancelar generación':'Cancel generation'):error&&Object.keys(describeCheckpoints.current).length
+            ?(es?'Reintentar desde el paso fallido':'Retry from the failed step'):(es?'Generar y guardar':'Generate and save')}
+        </Btn>}
         <Btn variant="solid" disabled={loading||saving} onClick={createExample}>
           {es?'Crear bosque de plataformas (gratis)':'Create platform forest (free)'}
         </Btn>
