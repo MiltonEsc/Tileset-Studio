@@ -1,3 +1,4 @@
+import {harmonize} from '../core/referenceTones.js'
 import {platformRelief} from './platformRelief.js'
 import {turfProfile} from './relief.js'
 import {readDirection} from '../core/direction.js'
@@ -219,13 +220,18 @@ export function artTiles(material,size,seed=4242,variant=0,params={platform:true
   }
   function render(mask,v,base){
     const roll=(n,max)=>pickVariant(seed+n*137,v+31,max)
-    if(params.sideArt)return platformRelief(mask,size,params.sideArt,roll,variant,params.colors,params.moonlit)
+    if(params.sideArt){
+      const tile=platformRelief(mask,size,params.sideArt,roll,variant,params.colors,params.moonlit)
+      if(params.referenceColors)harmonize(tile.data,params.referenceColors)
+      return tile
+    }
     const canopy=art&&forest&&!(mask&BITS.T)?turfProfile(size,roll,art.height):null
     const tile=paint(mask,material,size,v,custom,params,roll,canopy)
     if(!art)return tile
     const stable=(n,max)=>pickVariant(seed+n*137,31,max)
     if(rock&&!fields.has(v))fields.set(v,rockField(size,art,roll,stable))
     detail(tile.data,size,mask,params.meadow?'meadow':material,art,tones,roll,fields.get(v),canopy)
+    if(params.referenceColors)harmonize(tile.data,params.referenceColors)
     if(base){
       const a=new Uint32Array(tile.data.buffer),b=new Uint32Array(base.data.buffer)
       for(let i=0;i<size;i++)for(const k of [i,a.length-1-i,i*size,(i+1)*size-1])a[k]=b[k]

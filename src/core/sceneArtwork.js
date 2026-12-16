@@ -1,3 +1,5 @@
+import {validColors,harmonize} from './referenceTones.js'
+import {base64ToBytes,bytesToBase64} from '../lib/serialize.js'
 // Only replace pixels. IDs, anchors, dimensions, collisions and placement come from the plan.
 export function sheetSlots(bundle){
   const used=new Set(bundle.level.placed_props.map(p=>p.assetId))
@@ -20,7 +22,7 @@ export function readableProp(bytes,w,h){
   return bottom>0&&occupied>=Math.max(6,w*h*.025)&&occupied<w*h*.89&&inks.size>=3
 }
 
-export function applyArtwork(bundle,artwork=[]){
+export function applyArtwork(bundle,artwork=[],colors){
   if(!Array.isArray(artwork)||artwork.length>4)throw Error('Invalid artwork')
   const allowed=new Set(sheetSlots(bundle))
   const seen=new Set()
@@ -33,6 +35,19 @@ export function applyArtwork(bundle,artwork=[]){
     seen.add(row.pixels)
     a.pixels=row.pixels
     a.artSource='generated'
+  }
+  if(colors!==undefined){
+    if(!validColors(colors))throw Error('Invalid reference palette')
+    bundle.level.layers[0].tileset.profile.referenceColors=colors
+    for(const {definition} of bundle.tilesets){
+      definition.proceduralParams.referenceColors=colors
+    }
+    for(const a of bundle.assets){
+      if(['portal','cascade'].includes(a.design))continue
+      const pixels=base64ToBytes(a.pixels)
+      harmonize(pixels,colors,.72)
+      a.pixels=bytesToBase64(pixels)
+    }
   }
   return bundle
 }

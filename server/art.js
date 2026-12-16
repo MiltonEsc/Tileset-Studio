@@ -1,3 +1,4 @@
+import {sceneReferenceInput} from '../src/core/sceneReference.js'
 import {directScene} from '../src/core/sceneDirection.js'
 import {buildScene} from '../src/core/sceneBundle.js'
 import {sceneFormat,sceneInstructions,parseScene} from '../src/core/sceneSpec.js'
@@ -41,6 +42,12 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
       typeof system!=='string'||system.length>20000||!['low','medium','high'].includes(quality))return reply(400)
     const text=kind==='text'
     const scene=text&&input.scene===true
+    let reference
+    if(input.reference!==undefined){
+      if(!scene)return reply(400,{code:'reference'})
+      try{reference=sceneReferenceInput(prompt,input.reference)}
+      catch{return reply(400,{code:'reference'})}
+    }
     const revision=text&&input.revision===true
     operation=scene?"scene":revision?"revision":kind
     const format=scene?sceneFormat:revision?revisionFormat:input.palette===true?paletteFormat:null
@@ -59,7 +66,7 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
       path='images/edits'
     }else{
       requestHeaders['Content-Type']='application/json'
-      body=JSON.stringify(text?{model,instructions:scene?sceneInstructions:revision?revisionInstructions:system,input:prompt,...(format?{text:{format}}:{}),max_output_tokens:scene?12000:4096,store:false}:options)
+      body=JSON.stringify(text?{model,instructions:scene?[sceneInstructions,reference?.instructions].filter(Boolean).join(' '):revision?revisionInstructions:system,input:reference?.input??prompt,...(format?{text:{format}}:{}),max_output_tokens:scene?12000:4096,store:false}:options)
       path=text?'responses':'images/generations'
     }
     const units=text?1:({low:5,medium:10,high:20})[quality]

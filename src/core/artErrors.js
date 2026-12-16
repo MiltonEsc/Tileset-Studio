@@ -1,4 +1,5 @@
 const errors={
+  reference:['No se pudo leer la referencia. Prueba con otra imagen.','Cannot read the reference. Try another image.'],
   local_limit:['Espera 3 segundos entre solicitudes. El límite de Studio es de 40 unidades al día UTC.','Wait 3 seconds between requests. Studio allows 40 units per UTC day.'],
   api_quota:['OpenAI indicó que se alcanzó la cuota de la API. Revisa el saldo y los límites del proyecto asociado a la clave.','OpenAI reported an API quota limit. Check the balance and limits of the project linked to the key.'],
   api_rate:['OpenAI está limitando la frecuencia. Espera un momento antes de reintentar.','OpenAI is rate limiting requests. Wait before retrying.'],

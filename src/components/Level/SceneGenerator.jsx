@@ -1,3 +1,5 @@
+import {SceneReference} from './SceneReference.jsx'
+import {readReference} from '../../core/sceneReference.js'
 import {applyArtwork,sheetSlots} from '../../core/sceneArtwork.js'
 import {SceneMotion} from './SceneMotion.jsx'
 import {platformExample} from '../../core/platformExample.js'
@@ -56,6 +58,23 @@ function SceneImage({bundle}){
 export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const dialog=useRef(null)
   const [prompt,setPrompt]=useState('')
+  const [reference,setReference]=useState(null)
+  const [mode,setMode]=useState('layout')
+  const [reading,setReading]=useState(false)
+  const [badFile,setBadFile]=useState(false)
+  const version=useRef(0)
+  const read=async file=>{
+    const id=++version.current
+    setReference(null)
+    setBadFile(false)
+    setReading(!!file)
+    if(!file)return
+    try{
+      const value=await readReference(file)
+      if(id===version.current)setReference(value)
+    }catch{if(id===version.current)setBadFile(true)}
+    finally{if(id===version.current)setReading(false)}
+  }
   const [originals,setOriginals]=useState(false)
   const [drawing,setDrawing]=useState(false)
   const [size,setSize]=useState(tileSize)
@@ -84,11 +103,13 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     await persist(data)
   }
   const generate=async()=>{
-    if(!prompt.trim()||saving||loading)return
+    if(reading||saving||loading||(!prompt.trim()&&(!reference||mode==='palette')))return
     clearError()
     const data=await run(async signal=>{
       const started=Date.now()
-      const plan=parseScene(await generateText({prompt:prompt.trim(),scene:true,signal}))
+      const hint=reference?{mode,colors:reference.colors,...(mode==='layout'?{png:reference.png}:{})}:undefined
+      const description=prompt.trim()||(es?'Crea un nivel editable inspirado en la referencia.':'Design an editable level inspired by the reference.')
+      const plan=parseScene(await generateText({prompt:description,scene:true,signal,reference:hint}))
       const bundle=buildScene(plan,size)
       const slots=originals?sheetSlots(bundle):[]
       let artwork=[],warning=''
@@ -100,13 +121,13 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
           await new Promise(resolve=>setTimeout(resolve,Math.max(0,3500-(Date.now()-started))))
           signal.throwIfAborted()
           artwork=await drawPropSheet(plan,bundle,signal)
-          applyArtwork(bundle,artwork)
         }catch(e){
           if(signal.aborted)throw e
           warning=e.name==='AbortError'?(es?'Imagen cancelada.':'Image declined.'):e.message
         }finally{setDrawing(false)}
       }
-      return {bundle,warning,requested:slots.length,request:{requestId:crypto.randomUUID(),plan,size,artwork}}
+      applyArtwork(bundle,artwork,hint?.colors)
+      return {bundle,warning,requested:slots.length,request:{requestId:crypto.randomUUID(),plan,size,artwork,colors:hint?.colors}}
     })
     if(!data)return
     setDraft(data)
@@ -116,9 +137,12 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const close=()=>{
     if(saving)return
     cancel()
+    read(null)
     dialog.current.close()
   }
   const reset=()=>{
+    read(null)
+    setOriginals(false)
     setDraft(null)
     setSaved(null)
     setFailed(false)
@@ -138,12 +162,14 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         <button className="gen-mini-btn" disabled={saving} onClick={close}>{es?'Cerrar':'Close'}</button>
       </div>
       {!bundle?<div className="scene-input">
+        <SceneReference es={es} value={reference} mode={mode} setMode={setMode} read={read} busy={reading}
+          disabled={loading} error={badFile}/>
         <label htmlFor="scene-description">{es?'Describe el entorno, los caminos y los objetos.':'Describe the environment, paths and objects.'}</label>
         <textarea id="scene-description" className="ai-prompt" rows={5} maxLength={8000} value={prompt}
-          onChange={e=>setPrompt(e.target.value)} disabled={loading} placeholder={example}/>
+          onChange={e=>setPrompt(e.target.value)} disabled={loading} placeholder={reference&&mode==='layout'?(es?'Opcional: explica qué deseas cambiar':'Optional: describe what to change'):example}/>
         <div className="scene-actions">
           <button className="gen-mini-btn" disabled={loading} onClick={()=>setPrompt(example)}>{es?'Usar ejemplo':'Use example'}</button>
-          <span>48 × 24</span>
+          <span>48 × 24 / 27</span>
           <select className="text-input" aria-label={es?'Tamaño de pieza':'Tile size'} value={size} disabled={loading} onChange={e=>setSize(Number(e.target.value))}>
             {[8,16,32,64].map(n=><option key={n} value={n}>{n} px</option>)}
           </select>
@@ -154,10 +180,11 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
           {es?'Props originales con IA (hasta 4)':'Original AI props (up to 4)'}
         </label>
         {originals?<small>{es?'1 unidad de plano + 5 por una imagen opcional. Se pide confirmación. Si falla, se guardan los props locales.':'1 plan unit + 5 for an optional image. Confirmation required. Local props are saved if it fails.'}</small>:
+        reference?<small>{es?'Plano con referencia - 1 unidad':'Reference plan - 1 unit'}</small>:
         <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>}
         {loading&&drawing&&<small role="status">{es?'Dibujando objetos...':'Drawing props...'}</small>}
         {error&&<p role="alert">{error==='Invalid scene'?(es?'La escena no tiene un diseño válido o un punto de inicio libre. Prueba otra descripción.':'Invalid scene or no open spawn. Try another description.'):error}</p>}
-        <Btn variant="primary" icon="spark" full disabled={!loading&&!prompt.trim()} onClick={loading?cancel:generate}>
+        <Btn variant="primary" icon="spark" full disabled={!loading&&(reading||(!prompt.trim()&&(!reference||mode==='palette')))} onClick={loading?cancel:generate}>
           {loading?(es?'Cancelar generación':'Cancel generation'):(es?'Generar y guardar':'Generate and save')}
         </Btn>
         <Btn variant="solid" disabled={loading||saving} onClick={createExample}>

@@ -168,3 +168,20 @@ test('a fluorescent forest description survives a generic night response without
   assert.equal(result.status,200)
   assert.deepEqual(JSON.parse((await result.json()).text),moonPlan)
 })
+
+test('a scene reference uses a single vision input, and bad images are rejected before charging',async()=>{
+  let charge=0
+  const options={charge:()=>++charge,send:async(_,init)=>{
+    const {input,store}=JSON.parse(init.body)
+    assert.equal(store,false)
+    assert.equal(input[0].content[1].image_url,'data:image/png;base64,'+png)
+    return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(platformExample)}]}]})
+  }}
+  const body={kind:'text',prompt:'forest',scene:true,reference:{mode:'layout',png,colors:['#537793']}}
+  assert.equal((await call(body,options)).status,200)
+  assert.equal((await call({...body,scene:false},options)).status,400)
+  const large=Buffer.from(png,'base64')
+  large.writeUInt32BE(2048,16)
+  assert.equal((await call({...body,reference:{...body.reference,png:large.toString('base64')}},options)).status,400)
+  assert.equal(charge,1)
+})

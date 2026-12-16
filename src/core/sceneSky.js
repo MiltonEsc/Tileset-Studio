@@ -1,3 +1,4 @@
+import {harmonize} from './referenceTones.js'
 import {moonForest} from './moonForest.js'
 // One low-resolution illustration per scene, independent of camera zoom.
 export function sceneSky(profile,w,h,size=12){
@@ -55,6 +56,11 @@ export function sceneSky(profile,w,h,size=12){
         }
       }
     }
+  }
+  if(profile.referenceColors){
+    const sky=ctx.getImageData(0,0,W,H)
+    harmonize(sky.data,profile.referenceColors,.42)
+    ctx.putImageData(sky,0,0)
   }
   if(size===12)return c
   const out=document.createElement('canvas')
