@@ -79,7 +79,9 @@ function baseTilesFromDefinition(def, tileSize) {
   if (def?.mode === 'platform') {
     const body = textureImageData(def.bodyPixels, tileSize)
     const cap = def.capPixels ? textureImageData(def.capPixels, tileSize) : null
-    return generatePlatformTiles(body, cap, tileSize, def.colors || {})
+    const edge = def.edgePixels ? textureImageData(def.edgePixels, tileSize) : null
+    const under = def.underPixels ? textureImageData(def.underPixels, tileSize) : null
+    return generatePlatformTiles(body, cap, tileSize, def.colors || {}, { edge, under })
   }
   if (def?.mode === 'textures') {
     const centerData = textureImageData(def.centerPixels, tileSize)

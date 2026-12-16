@@ -688,6 +688,29 @@ export default function App({ auth = null }) {
     })
   }, [tileSize, tilesheet, editorTileset, clearTileOverrides])
 
+  // AI platformer tileset (side view): a self-contained 'platform' definition
+  // (body + shaped cover/underside + rim) generated from one AI sheet.
+  const handleAIPlatform = useCallback((definition) => {
+    const tiles = tilesFromDefinition(definition, tileSize)
+    const inferred = inferColorsFromTiles(tiles) || editorTileset.colors
+    const def = { ...definition, colors: cloneColors(inferred) }
+    setMode('procedural')
+    setAiTextures(null)
+    setDrawAiMeta(null)
+    clearTileOverrides()
+    tilesheet.generateFromDefinition(def, tileSize)
+    setEditorTileset(prev => ({
+      ...prev,
+      name: def.label || prev.name,
+      colors: cloneColors(inferred),
+      baseColors: cloneColors(inferred),
+      savedId: null,
+      isCustom: true,
+      smooth: false,
+    }))
+    setEditorSourceDef(def)
+  }, [tileSize, tilesheet, editorTileset.colors, clearTileOverrides])
+
   // "Recolor the form": extract a 5-colour palette from the AI/imported image and
   // repaint the ACTIVE procedural template with it, KEEPING its shape (patternFn).
   // Unlike handleAIProcedural this stays in 'procedural' mode — it does NOT build a
@@ -743,6 +766,11 @@ export default function App({ auth = null }) {
         ...overridesOut,
       }
     }
+    if (editorSourceDef?.mode === 'platform') return {
+      ...editorSourceDef,
+      label: editorTileset.name || editorSourceDef.label,
+      ...overridesOut,
+    }
     if (aiTextures) return {
       mode: 'textures',
       centerPixels: bytesToBase64(aiTextures.center),
@@ -764,7 +792,7 @@ export default function App({ auth = null }) {
       ...(animFrameCount > 1 ? { animationFrames: animFrameCount } : {}),
       ...overridesOut,
     }
-  }, [mode, drawing.committedPixels, editorTileset, aiTextures, drawAiMeta, tileOverrides, animFrameCount])
+  }, [mode, drawing.committedPixels, editorTileset, editorSourceDef, aiTextures, drawAiMeta, tileOverrides, animFrameCount])
 
   const fallbackLevelTileset = useMemo(() => ({
     name: editorTileset.name,
@@ -809,6 +837,18 @@ export default function App({ auth = null }) {
       })
       setDrawAiMeta(def.ai || null)
       return bytes
+    }
+    if (def.mode === 'platform') {
+      setMode('procedural')
+      setAiTextures(null)
+      setDrawAiMeta(null)
+      if (generate) tilesheet.generateFromDefinition(def, size)
+      const inferred = def.colors || inferColorsFromTiles(tilesFromDefinition(def, size)) || BIOMES[0].colors
+      setEditorTileset(createEditorTilesetDescriptor({
+        name: def.label || 'AI platform', biomeId: null, colors: inferred, baseColors: inferred, savedId: null, isCustom: true,
+      }))
+      setEditorSourceDef({ ...def, label: def.label || 'AI platform', colors: cloneColors(inferred) })
+      return null
     }
     if (def.mode === 'textures') {
       setMode('procedural')
@@ -955,6 +995,11 @@ export default function App({ auth = null }) {
       drawingRef.current.loadPixels(pixels)
       const side = Math.round(Math.sqrt(pixels.length / 4))
       tilesheetRef.current.generateFromBitmap(new ImageData(pixels, side, side), side)
+      return
+    }
+
+    if (editorSourceDef.mode === 'platform') {
+      tilesheetRef.current.generateFromDefinition(editorSourceDef, tileSize)
       return
     }
 
@@ -1463,7 +1508,7 @@ export default function App({ auth = null }) {
           drawing={drawing} tiles={displayTiles} source={editorLayerTile}
           canRevise={editorSourceDef?.mode==='procedural'&&!aiTextures}
           onRevise={(before,next)=>setEditorTileset(current=>current===before?next:current)}
-          onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural}
+          onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural} onAIPlatform={handleAIPlatform}
           onAIRecolor={handleAIRecolor}
           biomeId={editorTileset.biomeId} savedCount={tilesets.tilesets.length}
           editingTile={editingTile} overrideDraw={overrideDraw}

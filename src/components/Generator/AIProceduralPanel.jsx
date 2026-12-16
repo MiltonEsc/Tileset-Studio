@@ -6,6 +6,17 @@ import { PIXEL_SNAPPER_COLOR_OPTIONS, snapImageFile } from '../../core/pixelSnap
 import { rawToPreview } from '../../core/exportRaw.js'
 import { useAIModel } from '../../hooks/useAIModel.js'
 import { RawAIPreview } from './RawAIPreview.jsx'
+import { rgbaToDataURL } from '../../core/exportRaw.js'
+
+// Side-view platformer presets (Spanish/English label, material description).
+const PLATFORM_PRESETS = [
+  { es: 'Bosque', en: 'Forest', prompt: 'rich brown soil with small stones and roots, topped with lush green grass' },
+  { es: 'Cueva de cristal', en: 'Crystal cave', prompt: 'dark purple cave rock with embedded glowing blue crystals' },
+  { es: 'Nieve', en: 'Snow', prompt: 'cold grey stone with frost, topped with thick snow and hanging icicles' },
+  { es: 'Desierto', en: 'Desert', prompt: 'layered orange sandstone, topped with golden sand and dry grass' },
+  { es: 'Volcán', en: 'Volcano', prompt: 'black volcanic basalt with glowing lava cracks, topped with ash' },
+  { es: 'Castillo', en: 'Castle', prompt: 'old grey castle stone bricks with moss' },
+]
 
 const TEXTURE_PRESETS = [
   { label: 'Frozen cavern',    prompt: 'dark cave rock with patches of snow and ice' },
@@ -17,7 +28,7 @@ const TEXTURE_PRESETS = [
 // then hands it to the tilesheet to compose all 48 autotiles. Borders are
 // synthesized from the texture itself (darkened edges), so no second prompt is
 // needed — one image becomes a full autotiled set with edges and all.
-export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onGenerated, onRecolor, canRecolor = false }) {
+export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onGenerated, onPlatform, onRecolor, canRecolor = false }) {
   const es=useI18n().language==="es"
   const [prompt, setPrompt] = useState('')
   const [dither, setDither] = useState(DITHER_OPTIONS[0].value)
@@ -28,6 +39,34 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
   const [snapColors, setSnapColors] = useState(16)
   const [snapPixelSize, setSnapPixelSize] = useState('')
   const { cancel, loading, error, run } = useAIModel()
+  // 'platform' (side view: cover on top, hanging underside, rim) or 'texture'
+  // (one uniform texture, the original flow).
+  const [kind, setKind] = useState(onPlatform ? 'platform' : 'texture')
+  const [cover, setCover] = useState(true)
+  const [underside, setUnderside] = useState(true)
+  const [styleRef, setStyleRef] = useState(null)
+  const [note, setNote] = useState('')
+
+  const handlePlatform = async () => {
+    setNote('')
+    const result = await run(async signal => {
+      const { generatePlatformTilesetWithAI } = await import('../../core/aiPlatformTileset.js')
+      return generatePlatformTilesetWithAI({ subject: prompt, tileSize, cover, underside, reference: styleRef?.png, signal })
+    })
+    if (!result) return
+    const { data, width, height } = result.sheet
+    setPreview({ url: rgbaToDataURL(data, width, height), width, height, provider: 'openai' })
+    if (result.missing.length) setNote(es
+      ? 'La IA no dibujó bien: ' + result.missing.map(m => m === 'cover' ? 'la capa superior' : 'el borde colgante').join(' ni ') + '. Se omitió esa parte.'
+      : 'The AI did not draw: ' + result.missing.join(', ') + '. That part was left out.')
+    onPlatform(result.definition)
+  }
+
+  const pickStyle = async file => {
+    if (!file) return setStyleRef(null)
+    const { readReference } = await import('../../core/sceneReference.js')
+    try { setStyleRef(await readReference(file)) } catch { setStyleRef(null); setNote(es ? 'No se pudo leer la imagen de referencia.' : 'Could not read the reference image.') }
+  }
 
   // Shared sink for both AI generation and image import. `recolor` decides what
   // the image does to the active template:
@@ -84,7 +123,39 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
 
   return (
     <div className="ai-panel">
-      {!importOnly && <>
+      {!importOnly && onPlatform && <div className="ai-kind" role="radiogroup" aria-label={es ? 'Tipo de tileset' : 'Tileset type'}>
+        {[['platform', es ? 'Plataforma lateral' : 'Side-view platform'], ['texture', es ? 'Textura uniforme' : 'Uniform texture']].map(([k, label]) =>
+          <button key={k} type="button" role="radio" aria-checked={kind === k} className={'filter-chip' + (kind === k ? ' active' : '')} onClick={() => setKind(k)} disabled={loading}>{label}</button>)}
+      </div>}
+      {!importOnly && kind === 'platform' && onPlatform && <>
+      <div className="ai-hint" style={{ marginTop: 0 }}>
+        {es ? 'Describe el material del suelo. Una imagen (5 unidades) da el cuerpo, la capa de arriba, lo que cuelga debajo y el contorno; el motor compone los 47 tiles.'
+            : 'Describe the ground material. One image (5 units) gives the body, the top cover, what hangs below and the rim; the engine composes the 47 tiles.'}
+      </div>
+      <div className="ai-preset-stack">
+        {PLATFORM_PRESETS.map(p => (
+          <button key={p.en} className="ai-preset-block" type="button" onClick={() => setPrompt(p.prompt)} disabled={loading}>
+            <span className="ai-preset-title">{es ? p.es : p.en}</span>
+            <span className="ai-preset-copy">{p.prompt}</span>
+          </button>
+        ))}
+      </div>
+      <textarea className="ai-prompt" rows={3} value={prompt} onChange={e => setPrompt(e.target.value)} disabled={loading}
+        placeholder={es ? 'p. ej. tierra rojiza con piedras, con césped encima' : 'e.g. reddish soil with stones, grass on top'} />
+      <label className="ai-check"><input type="checkbox" checked={cover} onChange={e => setCover(e.target.checked)} disabled={loading} />
+        {es ? 'Capa superior (césped, nieve, musgo...)' : 'Top cover (grass, snow, moss...)'}</label>
+      <label className="ai-check"><input type="checkbox" checked={underside} onChange={e => setUnderside(e.target.checked)} disabled={loading} />
+        {es ? 'Borde colgante bajo las plataformas' : 'Hanging underside below platforms'}</label>
+      <label className="ai-check ai-ref">{es ? 'Estilo de referencia (opcional)' : 'Style reference (optional)'}
+        <input type="file" accept="image/png,image/jpeg,image/webp" disabled={loading} onChange={e => pickStyle(e.target.files?.[0])} /></label>
+      {styleRef && <small>{es ? 'Se copiará el estilo y la paleta de la imagen.' : 'The image style and palette will be copied.'}</small>}
+      {loading && <button type="button" className="filter-chip" onClick={cancel}>{es ? 'Cancelar' : 'Cancel'}</button>}
+      <button className="ai-generate-btn" onClick={handlePlatform} disabled={loading || !prompt.trim()}>
+        {loading ? (es ? 'Generando...' : 'Generating...') : (es ? 'Generar tileset de plataforma' : 'Generate platform tileset')}
+      </button>
+      {note && <p className="ai-hint" role="status">{note}</p>}
+      </>}
+      {!importOnly && kind === 'texture' && <>
       <div className="ai-hint" style={{ marginTop: 0 }}>
         {canRecolor
           ? 'Generate builds a new autotiled set. Recolor keeps the active shape and only repaints it.'

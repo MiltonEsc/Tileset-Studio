@@ -143,7 +143,7 @@ const OVERRIDE_TOOLS = [
 export function EditorWorkspace({
   mode, setMode, tileSize, setTileSize, biome, onColorChange, onProceduralParamChange, onResetColors, onShuffleColors,
   onLoadPreset,onBrowseTemplates,
-  drawing, tiles, source, canRevise, onRevise, onGenerate, onAITile, onAIProcedural, onAIRecolor, biomeId, savedCount,
+  drawing, tiles, source, canRevise, onRevise, onGenerate, onAITile, onAIProcedural, onAIPlatform, onAIRecolor, biomeId, savedCount,
   editingTile = null, overrideDraw, overriddenTiles = [],
   onEditTile, onApplyTileEdit, onCancelTileEdit, onResetTileOverride,
   animFrameCount = 1, setAnimFrameCount, canAnimate = false, animFrames = null,
@@ -464,7 +464,7 @@ export function EditorWorkspace({
               {mode === 'draw'
                 ? <AITilePanel tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAITile} />
                 : <AIProceduralPanel tileSize={tileSize} paletteHint={biome.colors}
-                    onGenerated={onAIProcedural} onRecolor={onAIRecolor} canRecolor={!!biomeId} />}
+                    onGenerated={onAIProcedural} onPlatform={onAIPlatform} onRecolor={onAIRecolor} canRecolor={!!biomeId} />}
             </Suspense>
           </Section>
           </div>

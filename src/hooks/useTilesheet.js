@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { generateAllTiles } from '../core/tileGenerator.js'
 import { generateBiomeTiles, generateTilesFromTextures } from '../core/proceduralGen.js'
+import { tilesFromDefinition } from '../core/tilesetDefinition.js'
 
 export function useTilesheet() {
   const [tiles, setTiles] = useState(null)
@@ -28,10 +29,17 @@ export function useTilesheet() {
     setReady(true)
   }, [])
 
+  // Any self-contained definition (e.g. an AI platform tileset).
+  const generateFromDefinition = useCallback((def, tileSize) => {
+    setReady(false)
+    setTiles(tilesFromDefinition(def, tileSize))
+    setReady(true)
+  }, [])
+
   const clear = useCallback(() => {
     setTiles(null)
     setReady(false)
   }, [])
 
-  return { tiles, ready, generateFromBitmap, generateFromBiome, generateFromTextures, clear }
+  return { tiles, ready, generateFromBitmap, generateFromBiome, generateFromTextures, generateFromDefinition, clear }
 }

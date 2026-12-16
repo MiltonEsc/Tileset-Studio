@@ -1362,3 +1362,9 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 @keyframes harness-blink{50%{opacity:.2}}
 .harness-review{display:grid;gap:8px;padding:8px 10px;border:var(--bw) solid #f2c14e}
 .harness-review ul{margin:0;padding-left:18px;font-size:12px}
+
+/* AI platform tileset controls */
+.ai-kind{display:flex;gap:6px;margin-bottom:8px}
+.ai-kind .filter-chip.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ai-check{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-dim);margin:4px 0}
+.ai-ref{flex-direction:column;align-items:flex-start}

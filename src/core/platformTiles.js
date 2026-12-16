@@ -69,15 +69,34 @@ function textureCap(d, c, size, left, right) {
   }
 }
 
-export function generatePlatformTiles(body, cap, size, colors = {}) {
-  const tiles = generateTilesFromTextures(body, null, size, colors)
-  if (!cap) return tiles
-  const shaped = isShapedCap(cap)
+// Hanging underside (roots, drips, icicles) under bottom-exposed tiles: body
+// above the silhouette, the drawn pixels, then open air below them.
+function shapedUnder(d, u, size) {
+  for (let x = 0; x < size; x++) {
+    let first = -1, last = -1
+    for (let y = 0; y < size; y++) if (u[(y * size + x) * 4 + 3]) { if (first < 0) first = y; last = y }
+    if (last < 0) continue
+    for (let y = first; y < size; y++) {
+      const k = (y * size + x) * 4
+      if (y > last) { d[k + 3] = 0; continue }
+      if (u[k + 3]) { for (let ch = 0; ch < 3; ch++) d[k + ch] = u[k + ch]; d[k + 3] = 255 }
+    }
+  }
+}
+
+// `edge`: optional rim texture for exposed sides (copied as a beveled strip);
+// `under`: optional shaped hanging underside.
+export function generatePlatformTiles(body, cap, size, colors = {}, { edge = null, under = null } = {}) {
+  const tiles = generateTilesFromTextures(body, edge, size, colors)
+  if (!cap && !under) return tiles
+  const shaped = cap && isShapedCap(cap)
   return tiles.map((tile, i) => {
     const mask = INDEX_TO_BITMASK[i]
-    if (!i || mask & BITS.T) return tile
+    const top = cap && !(mask & BITS.T), bottom = under && !(mask & BITS.B)
+    if (!i || (!top && !bottom)) return tile
     const d = new Uint8ClampedArray(tile.data)
-    ;(shaped ? shapedCap : textureCap)(d, cap.data, size, !(mask & BITS.L), !(mask & BITS.R))
+    if (bottom) shapedUnder(d, under.data, size)
+    if (top) (shaped ? shapedCap : textureCap)(d, cap.data, size, !(mask & BITS.L), !(mask & BITS.R))
     return new ImageData(d, size, size)
   })
 }

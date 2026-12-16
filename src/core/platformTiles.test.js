@@ -57,3 +57,19 @@ test('a shaped cap is used as drawn: sky above its silhouette, grass, then body'
   const fill = generatePlatformTiles(body, shaped, S)[BITMASK_TO_INDEX.get(all)]
   assert.ok(fill.data.every((v, i) => i % 4 !== 3 || v === 255), 'inner tiles untouched')
 })
+
+test('a shaped underside hangs below bottom-exposed tiles only, and a rim texture lines the sides', () => {
+  const d = new Uint8ClampedArray(S * S * 4)
+  for (let y = 20; y <= 26; y++) for (let x = 0; x < S; x++) if (y <= 23 || x % 4 === 0) d.set([90, 40, 160, 255], (y * S + x) * 4)
+  const under = new ImageData(d, S, S), rim = solid(200, 200, 200)
+  const tiles = generatePlatformTiles(body, null, S, {}, { under, edge: rim })
+  const floating = tiles[BITMASK_TO_INDEX.get(BITS.T | BITS.L | BITS.R | BITS.TL | BITS.TR)]
+  assert.equal(px(floating, 1, 30)[3], 0, 'air below the hanging pixels')
+  assert.deepEqual(px(floating, 4, 25).slice(0, 3), [90, 40, 160], 'drip kept')
+  assert.equal(px(floating, 16, 8)[3], 255, 'body above')
+  const fill = tiles[BITMASK_TO_INDEX.get(all)]
+  assert.ok(fill.data.every((v, i) => i % 4 !== 3 || v === 255))
+  const key = BITMASK_TO_INDEX.get(BITS.T | BITS.B | BITS.R | BITS.TR | BITS.BR)
+  const plainSide = generatePlatformTiles(body, null, S)[key]
+  assert.ok(px(tiles[key], 0, 16)[2] > px(plainSide, 0, 16)[2] + 30, 'rim texture on the exposed left side')
+})
