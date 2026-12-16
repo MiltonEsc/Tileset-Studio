@@ -1,5 +1,5 @@
 import {imageLevel} from '../src/core/imageLevel.js'
-import {applyArtwork} from '../src/core/sceneArtwork.js'
+import {applyArtwork,applyTerrainArt} from '../src/core/sceneArtwork.js'
 import {buildScene} from '../src/core/sceneBundle.js'
 import {repairBundle} from '../src/core/harness/repair.js'
 import {randomUUID} from 'node:crypto'
@@ -9,12 +9,13 @@ const format=({content,...row})=>({...content,...row})
 
 // A retry with the same request id returns the original resources, even
 // when a first response was lost after COMMIT. Never update a user level.
-export async function saveScene(db,owner,{requestId,plan,size,background,artwork,colors,source}={}){
+export async function saveScene(db,owner,{requestId,plan,size,background,artwork,colors,source,terrain}={}){
   let bundle
   try{
     if(typeof requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId))throw Error()
     bundle=source?imageLevel(source,size):applyArtwork(buildScene(plan,size),artwork,colors)
     if(!source)repairBundle(bundle)
+    if(!source&&terrain!==undefined)applyTerrainArt(bundle,terrain)
     if(background!==undefined){
       const {layers,width,height}=bundle.level
       const profile=layers[0].tileset.profile

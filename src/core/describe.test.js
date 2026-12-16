@@ -192,3 +192,20 @@ test('the model may only propose platformer levels; saved top-down plans still v
   assert.equal(sceneFixture.perspective, 'topdown')
   assert.equal(validateScene(sceneFixture).perspective, 'topdown')
 })
+
+test('AI art: terrain and prop sheets are applied, charged, and a failed image keeps the rest', async () => {
+  const { describeLevel } = await import('./describe.js')
+  const { terrainSlots, sheetSlots } = await import('./sceneArtwork.js')
+  const tex = Buffer.alloc(16 * 16 * 4, 255).toString('base64')
+  const calls = []
+  const art = {
+    terrain: async (plan, bundle) => (calls.push('terrain'), terrainSlots(bundle).map(layer => ({ layer, bodyPixels: tex }))),
+    props: async (plan, bundle, signal, sheet) => { calls.push('props' + sheet); throw Error('declined') },
+  }
+  const r = await describeLevel({ description: 'bosque', size: 16, es: true, originals: true, art, wait: noWait,
+    generate: async a => a.critique ? OK : JSON.stringify(platformExample) })
+  assert.deepEqual(calls, ['terrain', 'props0', ...(sheetSlots(buildScene(platformExample, 16)).length > 4 ? ['props1'] : [])])
+  assert.ok(r.request.terrain.length > 0)
+  assert.ok(r.bundle.tilesets.some(t => t.definition.mode === 'platform'))
+  assert.match(r.warning, /Props: declined/)
+})

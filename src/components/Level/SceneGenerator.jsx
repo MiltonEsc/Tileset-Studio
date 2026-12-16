@@ -140,6 +140,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   }
   const generate=async()=>{
     if(reading||saving||loading||(!prompt.trim()&&(!reference||mode==='palette')))return
+    // One confirmation for every image of the level instead of one per image.
+    if(originals&&!window.confirm(es?'Se generarán hasta 3 imágenes con OpenAI (terreno y dos hojas de props): hasta 15 unidades de la cuota diaria, más el plano. Puede generar cargos. ¿Continuar?':
+      'Up to 3 OpenAI images will be generated (terrain and two prop sheets): up to 15 daily quota units, plus the plan. API charges may apply. Continue?'))return
     clearError()
     setReview(null)
     setSteps(Object.fromEntries(Object.keys(describeCheckpoints.current).map(id=>[id,'cached'])))
@@ -147,15 +150,29 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
       const {describeLevel}=await import('../../core/describe.js')
       const hint=reference?{mode,colors:reference.colors,...(mode==='layout'?{png:reference.png}:{})}:undefined
       const description=prompt.trim()||(es?'Crea un nivel editable inspirado en la referencia.':'Design an editable level inspired by the reference.')
-      const draw=async(plan,bundle,s)=>{
-        setDrawing(true)
-        try{
-          const {drawPropSheet}=await import('../../core/propSheet.js')
-          return await drawPropSheet(plan,bundle,s)
-        }finally{setDrawing(false)}
+      // Block 3: AI terrain + props, styled after the reference image when there is one.
+      const styled=reference?.png
+      const art={
+        terrain:async(plan,bundle,s)=>{
+          setDrawing(true)
+          try{const {drawTerrainSheet}=await import('../../core/platformArt.js');return await drawTerrainSheet(plan,bundle,{signal:s,reference:styled,confirmed:true})}
+          finally{setDrawing(false)}
+        },
+        props:async(plan,bundle,s,sheet)=>{
+          setDrawing(true)
+          try{
+            const {propPrompt}=await import('../../core/platformArt.js')
+            const {sheetSlots}=await import('../../core/sceneArtwork.js')
+            const {generateImage}=await import('../../core/aiTile.js')
+            const {extractProps}=await import('../../core/propSheet.js')
+            const slots=sheetSlots(bundle).slice(sheet*4,sheet*4+4)
+            const image=await generateImage({prompt:propPrompt(plan,bundle,slots,styled),signal:s,quality:'low',confirmed:true,...(styled?{image:styled}:{})})
+            return extractProps(image,bundle,slots)
+          }finally{setDrawing(false)}
+        },
       }
       const {bundlePng}=await import('../../core/renderBundle.js')
-      return describeLevel({description,size,hint,originals,signal,es,draw,render:bundlePng},(id,state)=>setSteps(st=>({...st,[id]:state})),describeCheckpoints.current)
+      return describeLevel({description,size,hint,originals,signal,es,art,render:bundlePng},(id,state)=>setSteps(st=>({...st,[id]:state})),describeCheckpoints.current)
     })
     if(!data)return
     describeCheckpoints.current={}
@@ -229,9 +246,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         <p>{es?'GPT diseña el mapa y el motor dibuja las piezas. Se guardarán un nivel nuevo, sus tilesets y los objetos en Assets. El nivel actual seguirá abierto.':'GPT designs the map and the engine draws the tiles. A new level, its tilesets and props will be saved to your library. The current level stays open.'}</p>
         <label className="scene-originals">
           <input type="checkbox" checked={originals} disabled={loading} onChange={e=>setOriginals(e.target.checked)}/>
-          {es?'Props originales con IA (hasta 4)':'Original AI props (up to 4)'}
+          {es?'Arte con IA: terreno y hasta 8 props':'AI art: terrain and up to 8 props'}
         </label>
-        {originals?<small>{es?'1 unidad de plano + 5 por una imagen opcional. Se pide confirmación. Si falla, se guardan los props locales.':'1 plan unit + 5 for an optional image. Confirmation required. Local props are saved if it fails.'}</small>:
+        {originals?<small>{es?'Hasta 3 imágenes (15 unidades): una de terreno y dos de props'+(reference?', con el estilo de tu imagen de referencia':'')+'. Si alguna falla, esa parte queda con el arte del motor.':'Up to 3 images (15 units): one terrain sheet and two prop sheets'+(reference?', styled after your reference image':'')+'. If one fails, that part keeps the engine art.'}</small>:
         reference?<small>{es?'Plano con referencia - 1 unidad':'Reference plan - 1 unit'}</small>:
         <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>}
         <small>{es?'Una segunda llamada comprueba que el nivel cumpla la descripción (+1 unidad). Si no se puede recorrer, faltan objetos o falta algo pedido, se pide un plano corregido (hasta 2 veces más). Máximo 6 unidades.':'A second call checks the level against the description (+1 unit). If it cannot be crossed, props are missing or something requested is absent, a corrected plan is requested (up to 2 more times). At most 6 units.'}</small>

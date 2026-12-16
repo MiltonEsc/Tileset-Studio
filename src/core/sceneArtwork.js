@@ -5,7 +5,40 @@ export function sheetSlots(bundle){
   const used=new Set(bundle.level.placed_props.map(p=>p.assetId))
   return bundle.assets.map((a,index)=>({index,area:a.cols*a.rows,design:a.design}))
     .filter(s=>used.has(s.index)&&!['portal','cascade'].includes(s.design))
-    .sort((a,b)=>b.area-a.area).slice(0,4).map(s=>s.index)
+    .sort((a,b)=>b.area-a.area).slice(0,MAX_PROPS).map(s=>s.index)
+}
+// Two sheets of four props.
+export const MAX_PROPS=8
+
+// Terrain layers that can take AI side-view textures (not water).
+export function terrainSlots(bundle){
+  return bundle.level.layers.map((l,i)=>l.tileset?.liquid||l.tileset?.definition?.biomeId==='ocean'?-1:i).filter(i=>i>=0)
+}
+
+function opaqueTexture(b64,size){
+  if(typeof b64!=='string'||b64.length!==Math.ceil(size*size*4/3)*4)return false
+  const bytes=base64ToBytes(b64)
+  for(let i=3;i<bytes.length;i+=4)if(bytes[i]!==255)return false
+  return true
+}
+
+// Replace a terrain layer's look with AI textures (body + optional surface cap).
+// Grid, collisions and autotiling are untouched: only the tileset changes.
+export function applyTerrainArt(bundle,terrain=[]){
+  if(!Array.isArray(terrain)||terrain.length>5)throw Error('Invalid terrain art')
+  const allowed=new Set(terrainSlots(bundle)),size=bundle.level.tile_size,seen=new Set()
+  for(const row of terrain){
+    const i=row?.layer
+    if(!allowed.has(i)||seen.has(i)||!opaqueTexture(row.bodyPixels,size)||(row.capPixels!==undefined&&!opaqueTexture(row.capPixels,size)))
+      throw Error('Invalid terrain art')
+    seen.add(i)
+    const old=bundle.tilesets[i].definition
+    const definition={mode:'platform',label:old.label,colors:old.colors,bodyPixels:row.bodyPixels,
+      ...(row.capPixels?{capPixels:row.capPixels}:{}),artSource:'generated'}
+    bundle.tilesets[i].definition=definition
+    bundle.level.layers[i].tileset={...bundle.level.layers[i].tileset,definition}
+  }
+  return bundle
 }
 
 export function readableProp(bytes,w,h){
@@ -23,7 +56,7 @@ export function readableProp(bytes,w,h){
 }
 
 export function applyArtwork(bundle,artwork=[],colors){
-  if(!Array.isArray(artwork)||artwork.length>4)throw Error('Invalid artwork')
+  if(!Array.isArray(artwork)||artwork.length>MAX_PROPS)throw Error('Invalid artwork')
   const allowed=new Set(sheetSlots(bundle))
   const seen=new Set()
   for(const row of artwork){
@@ -40,7 +73,7 @@ export function applyArtwork(bundle,artwork=[],colors){
     if(!validColors(colors))throw Error('Invalid reference palette')
     bundle.level.layers[0].tileset.profile.referenceColors=colors
     for(const {definition} of bundle.tilesets){
-      definition.proceduralParams.referenceColors=colors
+      if(definition.proceduralParams)definition.proceduralParams.referenceColors=colors
     }
     for(const a of bundle.assets){
       if(['portal','cascade'].includes(a.design))continue

@@ -6,7 +6,7 @@ import { generateText } from './aiText.js'
 import { readLevelLayers } from './materialGrid.js'
 import { parseScene } from './sceneSpec.js'
 import { buildScene } from './sceneBundle.js'
-import { applyArtwork, sheetSlots } from './sceneArtwork.js'
+import { applyArtwork, applyTerrainArt, sheetSlots } from './sceneArtwork.js'
 import { runPipeline, STATUS } from './harness/pipeline.js'
 import { repairBundle } from './harness/repair.js'
 import { levelIssues, routeIssues } from './harness/levelChecks.js'
@@ -72,7 +72,7 @@ export function feedbackPrompt(description, issues = []) {
     '. Produce a corrected plan that fixes these problems. Keep everything else the user asked for. For platforms keep a continuous left-to-right route with gaps of at most 3 cells, rises of at most 3 cells, and the end landmark on reachable ground.'
 }
 
-export function describeStages({ description, size, hint, originals, signal, es, draw, generate = generateText, wait = spacing, critique = true, render }) {
+export function describeStages({ description, size, hint, originals, signal, es, draw, art, generate = generateText, wait = spacing, critique = true, render }) {
   return [
     { id: 'plan', cost: 1, retry: 2,
       run: async (_, ctx) => {
@@ -123,32 +123,44 @@ export function describeStages({ description, size, hint, originals, signal, es,
     } },
     { id: 'validate', run: prev => prev,
       validate: ({ bundle }) => [...levelIssues(bundle, es), ...routeIssues(bundle, es, 'review')] },
-    { id: 'artwork', cost: originals ? 1 : 0, run: async (prev, ctx) => {
+    // AI art (block 3): terrain textures + prop sheets, each image independent so
+    // one failure keeps the others and the level falls back to procedural art.
+    { id: 'artwork', cost: 0, run: async (prev, ctx) => {
+      let artwork = [], terrain = [], warnings = []
       const slots = originals ? sheetSlots(prev.bundle) : []
-      let artwork = [], warning = ''
-      if (slots.length) {
+      const attempt = async (job, label) => {
         try {
+          ctx.charge(1)
           await wait(ctx, signal)
-          artwork = await draw(prev.plan, prev.bundle, signal)
+          return await job()
         } catch (e) {
-          if (signal?.aborted) throw e
-          warning = e.name === 'AbortError' ? (es ? 'Imagen cancelada.' : 'Image declined.') : e.message
+          if (signal?.aborted || e.code === 'budget') throw e
+          warnings.push(label + ': ' + (e.name === 'AbortError' ? (es ? 'imagen cancelada' : 'image declined') : e.message))
+          return []
         }
       }
+      if (originals && art) {
+        terrain = await attempt(() => art.terrain(prev.plan, prev.bundle, signal), es ? 'Terreno' : 'Terrain')
+        for (let s = 0; s * 4 < slots.length && s < 2; s++)
+          artwork.push(...await attempt(() => art.props(prev.plan, prev.bundle, signal, s), 'Props'))
+      } else if (slots.length && draw) {
+        artwork = await attempt(() => draw(prev.plan, prev.bundle, signal), 'Props')
+      }
       applyArtwork(prev.bundle, artwork, hint?.colors)
-      return { ...prev, artwork, warning, requested: slots.length }
+      if (terrain.length) applyTerrainArt(prev.bundle, terrain)
+      return { ...prev, artwork, terrain, warning: warnings.join(' · '), requested: slots.length }
     } },
   ]
 }
 
 export async function describeLevel(opts, onProgress, checkpoints = {}) {
-  const result = await runPipeline(describeStages(opts), null, { checkpoints, budget: 7, onProgress, signal: opts.signal })
+  const result = await runPipeline(describeStages(opts), null, { checkpoints, budget: 9, onProgress, signal: opts.signal })
   if (result.status === STATUS.FAILED) {
     opts.signal?.throwIfAborted()
     const issue = result.report.at(-1)?.issues?.[0]
     throw Error(issue?.message || (opts.es ? 'No se pudo crear el nivel.' : 'Could not create the level.'))
   }
-  const { plan, bundle, artwork, warning, requested, repairs } = result.output
+  const { plan, bundle, artwork, terrain, warning, requested, repairs } = result.output
   return { bundle, warning, requested, repairs, harness: { status: result.status, report: result.report },
-    request: { requestId: crypto.randomUUID(), plan, size: opts.size, artwork, colors: opts.hint?.colors } }
+    request: { requestId: crypto.randomUUID(), plan, size: opts.size, artwork, colors: opts.hint?.colors, ...(terrain?.length ? { terrain } : {}) } }
 }

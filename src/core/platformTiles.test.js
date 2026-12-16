@@ -1,0 +1,42 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+if (!globalThis.ImageData) globalThis.ImageData = class { constructor(data, width, height) { this.data = data; this.width = width; this.height = height } }
+const { generatePlatformTiles, capDepth } = await import('./platformTiles.js')
+const { BITMASK_TO_INDEX, BITS } = await import('../constants/bitmaskTable.js')
+const { tilesFromDefinition } = await import('./tilesetDefinition.js')
+const { bytesToBase64 } = await import('../lib/serialize.js')
+
+const S = 32
+const solid = (r, g, b) => { const d = new Uint8ClampedArray(S * S * 4); for (let i = 0; i < d.length; i += 4) d.set([r, g, b, 255], i); return new ImageData(d, S, S) }
+const body = solid(120, 70, 40), cap = solid(40, 200, 60)
+const px = (t, x, y) => [...t.data.slice((y * S + x) * 4, (y * S + x) * 4 + 4)]
+const isCap = p => p[1] > 150 && p[0] < 100
+const all = BITS.T | BITS.B | BITS.L | BITS.R | BITS.TL | BITS.TR | BITS.BL | BITS.BR
+
+test('the cap only grows on top-exposed tiles', () => {
+  const tiles = generatePlatformTiles(body, cap, S)
+  assert.equal(tiles.length, 48)
+  const fill = tiles[BITMASK_TO_INDEX.get(all)]
+  const surface = tiles[BITMASK_TO_INDEX.get(BITS.B | BITS.L | BITS.R | BITS.BL | BITS.BR)]
+  const underside = tiles[BITMASK_TO_INDEX.get(BITS.T | BITS.L | BITS.R | BITS.TL | BITS.TR)]
+  assert.ok(!fill.data.some((_, i) => i % 4 === 1 && fill.data[i] > 150), 'no cap inside the mass')
+  assert.ok(isCap(px(surface, 16, 2)), 'cap on a surface tile')
+  assert.ok(!isCap(px(surface, 16, S - 2)), 'body below the cap')
+  assert.ok(!isCap(px(underside, 16, 2)), 'no cap under a platform')
+  assert.ok(capDepth(S) >= 2 && capDepth(8) >= 2)
+})
+
+test('the top edge has a broken silhouette and the rest of the tile is opaque', () => {
+  const surface = generatePlatformTiles(body, cap, S)[BITMASK_TO_INDEX.get(BITS.B | BITS.L | BITS.R | BITS.BL | BITS.BR)]
+  const topAlpha = Array.from({ length: S }, (_, x) => px(surface, x, 0)[3])
+  assert.ok(topAlpha.some(a => a === 0) && topAlpha.some(a => a === 255))
+  for (let y = 1; y < S; y++) for (let x = 0; x < S; x++) assert.equal(px(surface, x, y)[3], 255)
+})
+
+test('platform definitions regenerate at any size, with and without a cap', () => {
+  const def = { mode: 'platform', bodyPixels: bytesToBase64(body.data), capPixels: bytesToBase64(cap.data) }
+  for (const size of [16, 32, 64]) assert.equal(tilesFromDefinition(def, size)[5].width, size)
+  const plain = tilesFromDefinition({ mode: 'platform', bodyPixels: def.bodyPixels }, 32)
+  assert.ok(!plain.some(t => t.data.some((_, i) => i % 4 === 1 && t.data[i] > 150)))
+})

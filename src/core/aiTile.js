@@ -87,8 +87,8 @@ function decodeGeneratedImage(src, crossOrigin) {
   })
 }
 
-export async function generateImage({prompt,quality='low',image,signal}){
-  const result=await requestArt({kind:image?'edit':'image',prompt,quality,image},signal)
+export async function generateImage({prompt,quality='low',image,signal,confirmed=false}){
+  const result=await requestArt({kind:image?'edit':'image',prompt,quality,image},signal,{confirmed})
   if(!result.image?.startsWith('iVBOR'))throw Error('Invalid OpenAI image')
   const decoded=await decodeGeneratedImage('data:image/png;base64,'+result.image,false)
   return {...decoded,meta:{provider:'openai',model:result.model,quality,size:'1024x1024'}}
