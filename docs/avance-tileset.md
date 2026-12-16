@@ -301,3 +301,11 @@ Niveles → Escena permite descargar Fondo PNG, elegir un fondo de otro nivel la
 En escenas laterales con IA, el portal y la cascada comparten secuencias de 24 fotogramas a 80 ms. El santuario añade halos pulsantes y partículas en la vista previa, el editor y Probar. El ZIP contiene background.png, portal.png y cascade.png cuando corresponda, con tiempos y referencias en manifest.json y level.json. Las hojas de animación requieren configuración en el motor de destino. Los efectos luminosos y partículas pertenecen a Studio.
 
 186 pruebas superadas. Playwright comprobó movimiento, pausa, deshacer, descarga del fondo, ZIP, guardado y recarga local con node scripts/check-scenes.mjs --moon. [Animación](art-engine/moon-animation.png) · [Fondo](art-engine/moon-background.png) · [Editor](art-engine/moon-editor.png).
+
+## Fases 07 y 08 · Arte de objetos y referencia visual
+
+En Niveles → Crear con IA, Props originales con IA solicita una hoja opcional para hasta cuatro tipos de objetos. El editor recorta las piezas, adapta su escala y conserva la base de apoyo. Los recortes que no superan los controles se sustituyen por el dibujo local antes de guardar. Los objetos animados con fotogramas propios quedan fuera de la hoja. Pinos, rocas y vegetación lateral también varían de forma determinista según la semilla.
+
+Imagen de referencia admite PNG, JPEG y WebP de hasta 12 MB. Composición y estilo usa visión y permite dejar vacío el texto. Solo paleta requiere una descripción y extrae hasta ocho colores sin enviar los píxeles. El motor armoniza el fondo, el terreno y los objetos estáticos con los tonos de referencia. El mapa conserva capas editables y el formato de proyectos anteriores. [Guía](art-engine/OPENAI.md) · [Comparativa](art-engine/VISUAL-REPORT.md).
+
+192 pruebas superadas y compilación de producción correcta. Playwright verificó ambos modos, una celda vacía en la hoja de prueba, guardado y recarga PostgreSQL, regresiones de vista superior y lateral, exportación y manejo de errores. Se simuló OpenAI. Queda pendiente medir la calidad de las composiciones y la separación de hojas con respuestas reales.

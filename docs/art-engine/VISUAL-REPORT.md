@@ -129,3 +129,11 @@ La muestra APNG recorre los 24 fotogramas del editor en 1,92 segundos. Para repr
 ![Animación del santuario](moon-animation.png)
 
 [Fondo PNG sin objetos](moon-background.png) · [Controles de escena](moon-editor.png) · [Probar](moon-play.png)
+
+## Fases 07 y 08 · Referencia y hoja de objetos
+
+[Formulario anterior](scene-input.png) · [Referencia y colores](reference-input.png) · [Hoja simulada](reference-sheet.png) · [Resultado](reference-result.png)
+
+La prueba usa [el santuario](moon-map.png) como entrada y un plano de prueba basado en su distribución. La hoja se construye con tres sprites del proyecto y una cuarta celda vacía. Tres recortes se guardan en Assets y el hongo conserva su diseño local. El ajuste cromático acerca el pino verde a la paleta azul del bosque. Las imágenes demuestran el procesado y el guardado. No permiten valorar la interpretación visual de un modelo en vivo.
+
+Ejecutar node scripts/check-reference.mjs contra Docker local en el puerto 3080. El script usa una cuenta temporal, procesa la petición con el controlador de arte y sustituye el transporte a OpenAI por respuestas fijas.

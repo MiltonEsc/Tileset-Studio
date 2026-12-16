@@ -61,3 +61,9 @@ Editar con GPT admite propuestas parciales, refinamiento, comparación previa y 
 El cliente y el servidor comparten sceneSpec y sceneBundle. POST /api/scenes valida y reconstruye el nivel para el usuario autenticado. Una transacción enlaza los documentos con sus IDs definitivos y serializa reintentos del mismo identificador. No requiere migraciones.
 
 Verificación local con npm test (171), npm run build, node scripts/check-scenes.mjs, node scripts/check-docker.mjs, node scripts/phase6.mjs, node scripts/review.mjs regression y node scripts/review.mjs package --stone. La prueba de escenas necesita Docker local en el puerto 3080 y crea cuentas temporales. Simula GPT, usa PostgreSQL real y comprueba guardado, reintento, aislamiento, recarga y exportación. [Resultados visuales](VISUAL-REPORT.md).
+
+## Fases 07 y 08
+
+El servidor valida tamaño, formato y paleta antes de reservar cuota. La integración usa la [entrada visual de Responses](https://developers.openai.com/api/docs/guides/images-vision/) y mantiene el esquema de niveles. El navegador extrae objetos de una hoja opcional con el procesado de Assets. El servidor reconstruye el nivel, valida la lista de recortes y aplica los tonos antes de la transacción.
+
+Se verificó con npm test, npm run build y los scripts check-reference.mjs, check-scenes.mjs --moon, check-scenes.mjs y check-art-errors.mjs en Docker local. Las respuestas del proveedor son simuladas.

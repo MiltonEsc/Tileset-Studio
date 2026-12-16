@@ -33,3 +33,15 @@ Cada generación crea un nivel nuevo. Los tilesets y assets quedan en las biblio
 Niveles admite hasta 8.000 caracteres y reserva una unidad local. El servidor valida el plano antes de aceptar el resultado. Si falla la petición al proveedor o la validación del plano, intenta devolver la reserva al mismo día UTC. Se mantiene el intervalo entre intentos. La devolución se indica solo si PostgreSQL la confirma. No se revierten cancelaciones ni solicitudes anteriores. La cuota de Studio es independiente de los cargos de OpenAI.
 
 El registro art failure contiene la operación, categoría de error, estado HTTP, identificador de solicitud si existe y resultado de la devolución. No incluye la descripción, la clave ni el cuerpo de la respuesta. Se puede consultar con docker compose logs --tail 100 app.
+
+## Crear niveles con una referencia visual
+
+En Niveles → Crear con IA, pulsa Imagen de referencia y elige un PNG, JPEG o WebP de hasta 12 MB.
+
+- **Composición y estilo**. El navegador vuelve a codificar la imagen como PNG con el lado mayor limitado a 1024 px. Al generar, OpenAI recibe el PNG, la paleta y las instrucciones para interpretar la escena en un plano editable. Puedes dejar el texto vacío o indicar qué modificar.
+- **Solo paleta**. El navegador extrae hasta ocho colores. Solo se envían los tonos y tu descripción. Elige este modo si no quieres compartir la imagen.
+- **Props originales con IA**. Opción independiente. Después del plano se solicita confirmación para una hoja de 1024 × 1024 de hasta cuatro objetos estáticos, priorizando los de mayor área colocados en el mapa. Esta llamada recibe nombres, proporciones, perspectiva y paletas derivados del plano. El portal y la cascada conservan sus animaciones.
+
+El plano reserva una unidad de Studio. La imagen opcional reserva otras cinco si se acepta. Los cargos externos dependen de la cuenta API y del contenido. Si rechazas la hoja o hay recortes defectuosos, se conserva el arte local correspondiente. Cancelar la generación detiene el flujo. Reintentar el guardado reutiliza el plano y los píxeles ya recibidos.
+
+Se guardan los recursos generados y la paleta en PostgreSQL. La referencia original no se incorpora al proyecto. El motor adapta las posiciones a las celdas disponibles, así que el encuadre y las formas pueden variar.
