@@ -13,7 +13,9 @@
     272,
     505
    ],
-   "size": "large"
+   "size": "large",
+   "mask": "masks/00.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Farol 1",
@@ -23,7 +25,9 @@
     260,
     312
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/01.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Farol 2",
@@ -33,7 +37,9 @@
     530,
     212
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/02.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Vagoneta",
@@ -43,7 +49,9 @@
     500,
     500
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/03.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales 1",
@@ -53,7 +61,9 @@
     105,
     505
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/04.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales 2",
@@ -63,7 +73,9 @@
     250,
     505
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/05.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales repisa",
@@ -73,7 +85,9 @@
     645,
     342
    ],
-   "size": "medium"
+   "size": "medium",
+   "mask": "masks/06.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Poste con farol",
@@ -83,7 +97,9 @@
     730,
     640
    ],
-   "size": "medium"
+   "size": "medium",
+   "mask": "masks/07.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Caja y barril",
@@ -93,7 +109,9 @@
     802,
     640
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/08.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Puente colgante",
@@ -103,7 +121,9 @@
     1192,
     665
    ],
-   "size": "large"
+   "size": "large",
+   "mask": "masks/09.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales puente",
@@ -113,7 +133,9 @@
     1070,
     592
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/10.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales grandes",
@@ -123,7 +145,9 @@
     442,
     730
    ],
-   "size": "medium"
+   "size": "medium",
+   "mask": "masks/11.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Hongos",
@@ -133,7 +157,9 @@
     152,
     775
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/12.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales abajo 1",
@@ -143,7 +169,9 @@
     775,
     840
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/13.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales abajo 2",
@@ -153,7 +181,9 @@
     1390,
     825
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/14.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales 3",
@@ -163,7 +193,9 @@
     1280,
     640
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/15.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Hongo",
@@ -173,7 +205,9 @@
     1565,
     640
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/16.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Escalera",
@@ -183,7 +217,9 @@
     1640,
     640
    ],
-   "size": "medium"
+   "size": "medium",
+   "mask": "masks/17.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cajas",
@@ -193,7 +229,9 @@
     1760,
     640
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/18.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales plataforma",
@@ -203,7 +241,9 @@
     1520,
     240
    ],
-   "size": "medium"
+   "size": "medium",
+   "mask": "masks/19.png",
+   "maskStatus": "draft-auto"
   },
   {
    "label": "Cristales derecha",
@@ -213,7 +253,9 @@
     1765,
     412
    ],
-   "size": "small"
+   "size": "small",
+   "mask": "masks/20.png",
+   "maskStatus": "draft-auto"
   }
  ],
  "terrain": [

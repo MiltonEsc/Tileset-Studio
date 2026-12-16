@@ -107,6 +107,8 @@ $('export').onclick = async () => {
     const name = `masks/${String(i).padStart(2, '0')}.png`
     files[name] = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())
     out.objects[i].mask = name
+    // Painting over a draft makes it a reviewed mask.
+    if (history.some(h => h.i === i)) delete out.objects[i].maskStatus
   }
   files['annotation.json'] = strToU8(JSON.stringify(out, null, 2) + '\n')
   const a = document.createElement('a')

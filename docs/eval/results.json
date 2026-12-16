@@ -120,6 +120,7 @@
     "silhouetteMeanIoU": 0.838,
     "silhouetteBaseline": 0.821,
     "silhouetteFilled": 0.668,
+    "draftMasks": 0,
     "surfaces": {
       "recall": 0.606,
       "precision": 0.78
@@ -282,6 +283,7 @@
     "silhouetteMeanIoU": 0.81,
     "silhouetteBaseline": 0.786,
     "silhouetteFilled": 0.65,
+    "draftMasks": 21,
     "surfaces": {
       "recall": 0.978,
       "precision": 0.716
@@ -402,6 +404,7 @@
     "silhouetteMeanIoU": 0.763,
     "silhouetteBaseline": 0.712,
     "silhouetteFilled": 0.595,
+    "draftMasks": 0,
     "surfaces": {
       "recall": 1,
       "precision": 0.902
@@ -515,6 +518,7 @@
     "silhouetteMeanIoU": 0.785,
     "silhouetteBaseline": 0.775,
     "silhouetteFilled": 0.779,
+    "draftMasks": 0,
     "surfaces": {
       "recall": 0.734,
       "precision": 0.495
@@ -621,6 +625,7 @@
     "silhouetteMeanIoU": 0.801,
     "silhouetteBaseline": 0.772,
     "silhouetteFilled": 0.685,
+    "draftMasks": 13,
     "surfaces": {
       "recall": 0.896,
       "precision": 0.907
@@ -748,6 +753,7 @@
     "silhouetteMeanIoU": 0.813,
     "silhouetteBaseline": 0.805,
     "silhouetteFilled": 0.76,
+    "draftMasks": 16,
     "surfaces": {
       "recall": 1,
       "precision": 0.831
@@ -882,6 +888,7 @@
     "silhouetteMeanIoU": 0.66,
     "silhouetteBaseline": 0.627,
     "silhouetteFilled": 0.644,
+    "draftMasks": 0,
     "surfaces": {
       "recall": 1,
       "precision": 0.917
@@ -1030,6 +1037,7 @@
     "silhouetteMeanIoU": 0.799,
     "silhouetteBaseline": 0.794,
     "silhouetteFilled": 0.695,
+    "draftMasks": 0,
     "surfaces": {
       "recall": 0.945,
       "precision": 0.752
@@ -1115,6 +1123,7 @@
     "silhouetteMeanIoU": 0.801,
     "silhouetteBaseline": 0.766,
     "silhouetteFilled": 0.633,
+    "draftMasks": 0,
     "surfaces": {
       "recall": 1,
       "precision": 0.9
@@ -1242,6 +1251,7 @@
     "silhouetteMeanIoU": 0.802,
     "silhouetteBaseline": 0.799,
     "silhouetteFilled": 0.691,
+    "draftMasks": 0,
     "surfaces": {
       "recall": 0.806,
       "precision": 0.808

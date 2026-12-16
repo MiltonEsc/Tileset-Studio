@@ -38,7 +38,8 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
     const baseline = boxIoU(o.box, [l, t, r, b])
     const filled = local.reduce((s, v) => s + v, 0) / local.length
     const row = { label: o.label, size: o.size, iou: +iou.toFixed(3), baseline: +baseline.toFixed(3), filled: +filled.toFixed(3) }
-    if (o.mask) {
+    // Auto-drafted masks are a starting point for hand correction, never ground truth.
+    if (o.mask && o.maskStatus !== 'draft-auto') {
       // Shape IoU, measured inside the padded box (the method never sees outside it).
       const gt = decodePng(fs.readFileSync(path.join(dir, o.mask)))
       if (gt.width !== w || gt.height !== h) throw Error(`${id}: mask ${o.mask} size mismatch`)
@@ -52,6 +53,7 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
   const avg = k => +(out.silhouette.reduce((s, x) => s + x[k], 0) / out.silhouette.length).toFixed(3)
   out.silhouetteBaseline = avg('baseline')
   out.silhouetteFilled = avg('filled')
+  out.draftMasks = ann.objects.filter(o => o.maskStatus === 'draft-auto').length
   const shaped = out.silhouette.filter(x => x.maskIoU !== undefined)
   if (shaped.length) out.silhouetteMeanMaskIoU = +(shaped.reduce((s, x) => s + x.maskIoU, 0) / shaped.length).toFixed(3)
 
@@ -82,6 +84,10 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
   if (overlay) {
     const px = data.slice()
     const rect = ([l, t, r, b], c) => { for (let x = l; x < r; x++) for (const y of [t, b - 1]) px.set(c, (y * w + x) * 4); for (let y = t; y < b; y++) for (const x of [l, r - 1]) px.set(c, (y * w + x) * 4) }
+    for (const o of ann.objects.filter(o => o.mask)) {
+      const m = decodePng(fs.readFileSync(path.join(dir, o.mask))).data
+      for (let k = 0; k < w * h; k++) if (m[k * 4 + 3] > 127) { px[k * 4] = (px[k * 4] + 255) >> 1; px[k * 4 + 1] >>= 1; px[k * 4 + 2] = (px[k * 4 + 2] + 255) >> 1 }
+    }
     ann.objects.forEach(o => rect(o.box, [255, 230, 0, 255]))
     for (const t of ann.terrain) { const xs = t.polygon.map(p => p[0]), ys = t.polygon.map(p => p[1]); rect([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], t.kind === 'water' ? [0, 160, 255, 255] : [255, 60, 60, 255]) }
     fs.writeFileSync(path.join(dir, 'overlay.png'), encodePng(w, h, px))
@@ -91,7 +97,7 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
 
 for (const r of results) {
   console.log(`\n${r.scene} [${r.status}] — ${r.objects} objects`)
-  console.log(`  silhouette box IoU (local): mean ${r.silhouetteMeanIoU}  (whole-crop baseline ${r.silhouetteBaseline}, crop filled ${Math.round(r.silhouetteFilled * 100)}%)` + (r.silhouetteMeanMaskIoU !== undefined ? `  |  mask IoU: mean ${r.silhouetteMeanMaskIoU}` : '  |  no masks yet'))
+  console.log(`  silhouette box IoU (local): mean ${r.silhouetteMeanIoU}  (whole-crop baseline ${r.silhouetteBaseline}, crop filled ${Math.round(r.silhouetteFilled * 100)}%)` + (r.silhouetteMeanMaskIoU !== undefined ? `  |  mask IoU: mean ${r.silhouetteMeanMaskIoU}` : r.draftMasks ? `  |  ${r.draftMasks} draft masks pending review` : '  |  no masks yet'))
   for (const s of r.silhouette) console.log(`    ${s.iou.toFixed(2)}${s.maskIoU !== undefined ? ' / ' + s.maskIoU.toFixed(2) : ''}  ${s.label}`)
   console.log(`  surfaces (local): recall ${r.surfaces.recall}  precision ${r.surfaces.precision}`)
   for (const [k, p] of Object.entries(r.predictions)) console.log(`  ${k}: recall ${p.recall} precision ${p.precision} meanIoU ${p.meanIoU}${p.missed.length ? ' missed: ' + p.missed.join(', ') : ''}`)

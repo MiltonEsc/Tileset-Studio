@@ -26,6 +26,12 @@ El script no llama a ninguna API. Mide:
 
 Con máscaras, el script también mide la IoU de forma de la silueta local dentro de la caja ampliada.
 
+### Borradores automáticos
+
+`node scripts/draft-masks.mjs <escena>...` crea un primer borrador de máscaras para corregir a mano. No usa la silueta por contraste: marca como objeto los colores que no aparecen en un anillo de fondo alrededor de la caja. Las máscaras quedan con `"maskStatus": "draft-auto"` y **el script de evaluación no las usa para medir**. Cuando retocas una en el anotador y exportas, pierde esa marca y pasa a contar.
+
+En las escenas generadas con IA el borrador acierta en torno a la mitad de los objetos. Falla cuando el objeto comparte colores con el fondo (troncos, tocones, cascadas, faroles sobre vegetación). Hay borradores en crystal-mine, green-forest y dungeon.
+
 ## Registrar una predicción del modelo
 
 Después de una reconstrucción ("Crear con IA" → "Reconstruir por capas con IA"), pulsa "Inventario para evaluación". Guarda el archivo como `docs/eval/scenes/<id>/predictions/openai.json`. La imagen tiene que ser la misma `scene.png` de la escena.
