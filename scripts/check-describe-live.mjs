@@ -24,7 +24,7 @@ try{
       const body=r.request().postDataJSON()
       let text=''
       try{text=(await r.json()).text||''}catch{}
-      calls.push({kind:body.kind,scene:!!body.scene,critique:!!body.critique,status:r.status(),feedback:body.prompt?.split('rejected your previous plan: ')[1]?.split('. Produce')[0]||null,text})
+      calls.push({kind:body.kind,scene:!!body.scene,critique:!!body.critique,image:!!body.image,edit:!!body.previous,status:r.status(),feedback:body.prompt?.split('rejected your previous plan: ')[1]?.split('. Produce')[0]||null,text})
     })
     await page.request.post('/api/auth/signup',{data:{email:randomUUID()+'@example.invalid',password:randomUUID()}})
     const click=label=>page.getByText(label,{exact:true}).filter({visible:true}).first().click()

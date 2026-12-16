@@ -54,6 +54,14 @@ export function validateScene(plan){
   return plan
 }
 
+// Retry by editing: the previous plan travels separately from the user prompt
+// (it can be larger than the prompt limit) and the model is asked for minimal changes.
+export function editPrompt(prompt,previous){
+  if(previous===undefined)return prompt
+  validateScene(previous)
+  return prompt+'\n\nPREVIOUS PLAN (JSON). Return the same plan edited with the MINIMAL changes that fix the problems listed above. Keep every other layer, region, prop, name and palette exactly as it is:\n'+JSON.stringify(previous)
+}
+
 export function parseScene(text){
   try{return validateScene(parseArtJSON(text))}catch{throw Error('Invalid scene')}
 }

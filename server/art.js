@@ -2,9 +2,9 @@ import {inventoryFormat,inventoryInstructions,validateInventory} from '../src/co
 import {sceneReferenceInput} from '../src/core/sceneReference.js'
 import {directScene} from '../src/core/sceneDirection.js'
 import {buildScene} from '../src/core/sceneBundle.js'
-import {sceneFormat,sceneInstructions,parseScene} from '../src/core/sceneSpec.js'
+import {sceneFormat,sceneInstructions,parseScene,editPrompt} from '../src/core/sceneSpec.js'
 import {paletteFormat,revisionFormat,revisionInstructions} from '../src/core/artSpec.js'
-import {critiqueFormat,critiqueInstructions,parseCritique} from '../src/core/planCritique.js'
+import {critiqueFormat,critiqueInstructions,parseCritique,critiqueInput,validLevelPng} from '../src/core/planCritique.js'
 const headers={'Cache-Control':'no-store'}
 const reply=(status,data={})=>Response.json(data,{status,headers})
 const png=s=>typeof s==='string' && s.startsWith('iVBORw0KGgo') && s.length<=12000000 && /^[A-Za-z0-9+/]+=*$/.test(s)
@@ -46,14 +46,21 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
     const scene=text&&input.scene===true
     const inventory=text&&input.inventory===true
     if(inventory&&(scene||input.reference?.mode!=='layout'))return reply(400)
+    // A retry may carry the previous plan to edit instead of starting over.
+    let scenePrompt=prompt
+    if(input.previous!==undefined){
+      if(!scene||JSON.stringify(input.previous).length>60000)return reply(400)
+      try{scenePrompt=editPrompt(prompt,input.previous)}catch{return reply(400)}
+    }
     let reference
     if(input.reference!==undefined){
       if(!scene&&!inventory)return reply(400,{code:'reference'})
-      try{reference=sceneReferenceInput(prompt,input.reference)}
+      try{reference=sceneReferenceInput(scenePrompt,input.reference)}
       catch{return reply(400,{code:'reference'})}
     }
     const revision=text&&input.revision===true
     const critique=text&&input.critique===true&&!scene&&!inventory&&!revision
+    if(input.image!==undefined&&kind==='text'&&(!critique||!validLevelPng(input.image)))return reply(400)
     operation=inventory?'inventory':scene?"scene":revision?"revision":critique?'critique':kind
     const format=inventory?inventoryFormat:scene?sceneFormat:revision?revisionFormat:critique?critiqueFormat:input.palette===true?paletteFormat:null
     const model=text?'gpt-4.1-mini':'gpt-image-2'
@@ -71,7 +78,7 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
       path='images/edits'
     }else{
       requestHeaders['Content-Type']='application/json'
-      body=JSON.stringify(text?{model,instructions:inventory?inventoryInstructions:scene?[sceneInstructions,reference?.instructions].filter(Boolean).join(' '):revision?revisionInstructions:critique?critiqueInstructions:system,input:reference?.input??prompt,...(format?{text:{format}}:{}),max_output_tokens:scene||inventory?12000:4096,store:false}:options)
+      body=JSON.stringify(text?{model,instructions:inventory?inventoryInstructions:scene?[sceneInstructions,reference?.instructions].filter(Boolean).join(' '):revision?revisionInstructions:critique?critiqueInstructions:system,input:reference?.input??(critique?critiqueInput(prompt,input.image):scene?scenePrompt:prompt),...(format?{text:{format}}:{}),max_output_tokens:scene||inventory?12000:4096,store:false}:options)
       path=text?'responses':'images/generations'
     }
     const units=text?1:({low:5,medium:10,high:20})[quality]

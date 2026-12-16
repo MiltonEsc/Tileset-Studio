@@ -19,6 +19,7 @@ import {composeNativeSheet} from '../../core/composeSheet.js'
 import {base64ToBytes} from '../../lib/serialize.js'
 import {saveScene} from '../../lib/db.js'
 import {Btn} from '../ui/Btn.jsx'
+import {drawBundle} from '../../core/renderBundle.js'
 import {RECONSTRUCT_STEPS,STEP_LABELS,DESCRIBE_STEPS,DESCRIBE_LABELS} from '../../core/stepLabels.js'
 
 // The model's inventory in the docs/eval predictions format (save it as
@@ -52,45 +53,7 @@ function ReviewBox({review,es,saving,onApprove}){
 
 function SceneImage({bundle}){
   const ref=useRef(null)
-  useEffect(()=>{
-    const {level,assets}=bundle
-    const {width,height,tile_size:s}=level
-    const ctx=ref.current.getContext('2d')
-    const [cw,ch]=nativeBounds(level.layers[0].tileset.profile,width,height,s)
-    ctx.canvas.width=cw
-    ctx.canvas.height=ch
-    ctx.imageSmoothingEnabled=false
-    const sky=sceneSky(level.layers[0].tileset.profile,width,height)
-    if(sky)ctx.drawImage(sky,0,0,width*s,height*s)
-    for(const layer of readLevelLayers(level)){
-      if(!layer.visible)continue
-      if(layer.kind==='manual'){
-        const tiles=tilesFromDefinition(layer.tileset.definition,s)
-        const tile=document.createElement('canvas')
-        tile.width=tile.height=s
-        const paint=tile.getContext('2d')
-        layer.manualTiles.forEach((slot,i)=>{
-          if(slot>=0){paint.putImageData(tiles[slot],0,0);ctx.drawImage(tile,(i%width)*s,Math.floor(i/width)*s)}
-        })
-        continue
-      }
-      const atlas=variantAtlas({tileSize:s,tiles:tilesFromDefinition(layer.tileset.definition,s)})
-      const sheet=composeNativeSheet(atlas.tiles,s)
-      computeIndexMap(layer.grid,width,height).forEach((id,i)=>{
-        if(!id)return
-        const x=i%width,y=Math.floor(i/width),slot=visualIndex(atlas,id,-1,x,y)
-        ctx.drawImage(sheet,slot%8*s,Math.floor(slot/8)*s,s,s,x*s,y*s,s,s)
-      })
-    }
-    const sprites=assets.map(a=>{
-      const c=document.createElement('canvas')
-      c.width=a.cols*a.tile_size
-      c.height=a.rows*a.tile_size
-      c.getContext('2d').putImageData(new ImageData(base64ToBytes(a.pixels),c.width,c.height),0,0)
-      return c
-    })
-    for(const p of level.placed_props)ctx.drawImage(sprites[p.assetId],p.x*s,p.y*s)
-  },[bundle])
+  useEffect(()=>{drawBundle(ref.current,bundle)},[bundle])
   const {level,assets}=bundle
   return <div className="scene-stack">
     <canvas className="scene-image" ref={ref} aria-label={level.name}/>
@@ -191,7 +154,8 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
           return await drawPropSheet(plan,bundle,s)
         }finally{setDrawing(false)}
       }
-      return describeLevel({description,size,hint,originals,signal,es,draw},(id,state)=>setSteps(st=>({...st,[id]:state})),describeCheckpoints.current)
+      const {bundlePng}=await import('../../core/renderBundle.js')
+      return describeLevel({description,size,hint,originals,signal,es,draw,render:bundlePng},(id,state)=>setSteps(st=>({...st,[id]:state})),describeCheckpoints.current)
     })
     if(!data)return
     describeCheckpoints.current={}

@@ -72,15 +72,19 @@ export function feedbackPrompt(description, issues = []) {
     '. Produce a corrected plan that fixes these problems. Keep everything else the user asked for. For platforms keep a continuous left-to-right route with gaps of at most 3 cells, rises of at most 3 cells, and the end landmark on reachable ground.'
 }
 
-export function describeStages({ description, size, hint, originals, signal, es, draw, generate = generateText, wait = spacing, critique = true }) {
+export function describeStages({ description, size, hint, originals, signal, es, draw, generate = generateText, wait = spacing, critique = true, render }) {
   return [
     { id: 'plan', cost: 1, retry: 2,
       run: async (_, ctx) => {
         await wait(ctx, signal)
-        const text = await generate({ prompt: feedbackPrompt(description, ctx.feedback.plan), scene: true, signal, reference: hint })
-        const plan = parseScene(text)
         // Every earlier attempt counts: a landmark dropped twice is still dropped.
         const previous = ctx.earlierPlans || []
+        // A retry edits the last plan instead of starting over, so fixing one
+        // problem does not undo what was already right.
+        const base = ctx.feedback.plan?.length ? previous.at(-1) : undefined
+        const text = await generate({ prompt: feedbackPrompt(description, ctx.feedback.plan), scene: true, signal, reference: hint,
+          ...(base ? { previous: base } : {}) })
+        const plan = parseScene(text)
         ctx.earlierPlans = [...previous, plan]
         let bundle
         try { bundle = buildScene(plan, size) } catch {
@@ -98,17 +102,19 @@ export function describeStages({ description, size, hint, originals, signal, es,
         if (!critique) return issues
         ctx.charge(1)
         await wait(ctx, signal)
-        let missing
+        let missing, image
+        try { image = render?.(bundle) } catch { image = undefined }
         try {
-          missing = parseCritique(await generate({ prompt: critiquePrompt(description, plan, bundle), critique: true, signal }))
+          missing = parseCritique(await generate({ prompt: critiquePrompt(description, plan, bundle), critique: true, signal, ...(image ? { image } : {}) }))
         } catch (e) {
           if (signal?.aborted) throw e
           // A failed review must not throw away a sound plan: flag it instead.
           return [...issues, { severity: 'review', code: 'critique_failed', message: es ? 'No se pudo comprobar que el nivel cumpla la descripción.' : 'Could not check the level against the description.' }]
         }
-        // Judged from a text summary, the critique is too unreliable to force a new
-        // plan (re-planning broke sound levels in live runs): it informs the review.
-        return [...issues, ...missing.map(m => ({ severity: 'review', code: 'request_missing', message: `${m.element}: ${m.problem}` }))]
+        // Judged from a text summary alone the critique was unreliable in live runs,
+        // so it only informs the review. Looking at the rendered level it may ask
+        // for a (minimal, edited) correction.
+        return [...issues, ...missing.map(m => ({ severity: image ? 'error' : 'review', soft: !!image, code: 'request_missing', message: `${m.element}: ${m.problem}` }))]
       },
     },
     { id: 'repair', run: prev => {

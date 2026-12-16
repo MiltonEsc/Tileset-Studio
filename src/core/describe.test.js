@@ -157,3 +157,29 @@ test('top-down water hidden under a later shore layer is moved on top', async ()
   assert.deepEqual(bundle.tilesets.map(t => t.name), names)
   assert.equal(bundle.level.layers[0].tileset.profile.perspective, 'topdown')
 })
+
+test('retries edit the previous plan; the first attempt does not', async () => {
+  const sent = []
+  const plan = crowded()
+  await run(async args => (sent.push(args), JSON.stringify(sent.length === 1 ? plan : platformExample)))
+  assert.equal(sent[0].previous, undefined)
+  assert.deepEqual(sent[1].previous, plan)
+})
+
+test('with a rendered image the critique can ask for an edit; without it only review', async () => {
+  const missing = '{"requested":["casas"],"missing":[{"element":"casas","problem":"Faltan las casas"}]}'
+  const images = []
+  let n = 0
+  const withImage = await run(async () => JSON.stringify(platformExample), { render: () => 'iVBORw0KGgoAAAA' },
+    async args => (images.push(args.image), ++n === 1 ? missing : OK))
+  assert.equal(withImage.status, STATUS.APPROVED); assert.equal(withImage.report[0].attempts, 2)
+  assert.equal(images[0], 'iVBORw0KGgoAAAA')
+  const textOnly = await run(async () => JSON.stringify(platformExample), {}, async () => missing)
+  assert.equal(textOnly.status, STATUS.REVIEW); assert.equal(textOnly.report[0].attempts, 1)
+})
+
+test('a render failure falls back to the text critique', async () => {
+  const args = []
+  await run(async () => JSON.stringify(platformExample), { render: () => { throw Error('no canvas') } }, async a => (args.push(a), OK))
+  assert.equal(args[0].image, undefined)
+})

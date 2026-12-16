@@ -41,6 +41,21 @@ export function planSummary(plan, bundle) {
   }
 }
 
+// A rendered level image the critic can look at (base64 PNG, at most 1024 px a side).
+export function validLevelPng(png) {
+  if (typeof png !== 'string' || png.length > 3000000 || !/^iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(png)) return false
+  const bytes = Uint8Array.from(atob(png.slice(0, 64)), c => c.charCodeAt(0))
+  const v = new DataView(bytes.buffer)
+  return [v.getUint32(16), v.getUint32(20)].every(n => n >= 1 && n <= 1024)
+}
+
+export function critiqueInput(prompt, image) {
+  if (image === undefined) return prompt
+  return [{ role: 'user', content: [
+    { type: 'input_text', text: prompt + '\n\nThe attached image is the level as rendered by the engine. Judge what is visible in it: an element counts only if you can see it, drawn the way the user asked (water as water, houses as houses, paths as visible paths).' },
+    { type: 'input_image', detail: 'high', image_url: 'data:image/png;base64,' + image }] }]
+}
+
 export const critiquePrompt = (description, plan, bundle) =>
   JSON.stringify({ request: description.slice(0, 3000), plan: planSummary(plan, bundle) })
 
