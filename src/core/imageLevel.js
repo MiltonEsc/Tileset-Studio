@@ -1,3 +1,4 @@
+import {separateObject} from './objectMask.js'
 import {bytesToBase64,base64ToBytes} from '../lib/serialize.js'
 import {encodeGrid} from './materialGrid.js'
 
@@ -30,14 +31,15 @@ export function detectSurfaces(data,w,h,s){
 }
 
 function valid(value){if(!value)throw Error('Invalid image level')}
-export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=true},size){
+export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=true,segmented=false},size){
   valid(typeof name==='string'&&name.trim()&&name.length<=80)
   valid([32,64].includes(size)&&[w,h].every(v=>Number.isInteger(v)&&v>0&&v<=4096))
   const width=Math.ceil(w/size),height=Math.ceil(h/size),n=width*height
   valid(n<=1728&&w*h<=4194304&&typeof pixels==='string'&&pixels.length===4*Math.ceil(w*h*4/3))
-  valid(Array.isArray(regions)&&regions.length<=16&&typeof surfaces==='boolean')
+  valid(typeof segmented==='boolean'&&Array.isArray(regions)&&regions.length<=16&&typeof surfaces==='boolean')
   const data=base64ToBytes(pixels)
   valid(data.length===w*h*4)
+  const mask=surfaces?detectSurfaces(data,w,h,size):new Uint8Array(n)
   const layers=[],tilesets=[],assets=[],props=[]
   const taken=new Uint8Array(n)
   function read(x,y,cols,rows){
@@ -56,10 +58,9 @@ export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=tru
       valid(!taken[v*width+u])
       taken[v*width+u]=1
     }
-    assets.push({name:label.trim()||'Prop '+(i+1),cols,rows,tile_size:size,design:'cutout',pixels:read(x,y,cols,rows)})
+    assets.push({name:label.trim()||'Prop '+(i+1),cols,rows,tile_size:size,design:'cutout',pixels:segmented?bytesToBase64(separateObject(data,w,h,regions[i],size)):read(x,y,cols,rows)})
     props.push({id:'region-'+i,assetId:i,x,y})
   }
-  const mask=surfaces?detectSurfaces(data,w,h,size):new Uint8Array(n)
   const blank=encodeGrid(new Uint8Array(n))
   let span=8,depth=6,best=Infinity
   for(let x=1;x<=48;x++){
@@ -71,7 +72,7 @@ export function imageLevel({name,width:w,height:h,pixels,regions=[],surfaces=tru
     const tiles=[],manual=new Uint8Array(n)
     for(let y=top;y<Math.min(height,top+depth);y++)for(let x=left;x<Math.min(width,left+span);x++){
       const cell=y*width+x
-      if(!taken[cell])manual[cell]=tiles.push(read(x,y,1,1))
+      if(segmented||!taken[cell])manual[cell]=tiles.push(read(x,y,1,1))
     }
     if(!tiles.length)continue
     const label=name+' · '+(layers.length+1)
