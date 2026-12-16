@@ -1,0 +1,184 @@
+{
+ "name": "Aldea Vista Desde Arriba",
+ "sky": "night",
+ "seed": 792,
+ "perspective": "topdown",
+ "startX": 4,
+ "startY": 12,
+ "layers": [
+  {
+   "name": "suelo",
+   "biome": "g-dirt",
+   "colors": {
+    "primary": "#b2966a",
+    "secondary": "#c4a66f",
+    "border": "#7a5e3a",
+    "highlight": "#d1b77e",
+    "shadow": "#5d4527"
+   },
+   "blocks": false,
+   "regions": [
+    {
+     "shape": "box",
+     "x": 0,
+     "y": 0,
+     "w": 48,
+     "h": 24
+    }
+   ]
+  },
+  {
+   "name": "caminos",
+   "biome": "g-dirt",
+   "colors": {
+    "primary": "#945f28",
+    "secondary": "#aa7338",
+    "border": "#5a3a17",
+    "highlight": "#c28944",
+    "shadow": "#4a2d13"
+   },
+   "blocks": false,
+   "regions": [
+    {
+     "shape": "box",
+     "x": 3,
+     "y": 8,
+     "w": 7,
+     "h": 3
+    },
+    {
+     "shape": "box",
+     "x": 12,
+     "y": 14,
+     "w": 10,
+     "h": 3
+    },
+    {
+     "shape": "box",
+     "x": 26,
+     "y": 7,
+     "w": 6,
+     "h": 3
+    },
+    {
+     "shape": "box",
+     "x": 40,
+     "y": 11,
+     "w": 6,
+     "h": 3
+    },
+    {
+     "shape": "oval",
+     "x": 21,
+     "y": 5,
+     "w": 8,
+     "h": 5
+    }
+   ]
+  },
+  {
+   "name": "lago",
+   "biome": "ocean",
+   "colors": {
+    "primary": "#4a86e8",
+    "secondary": "#3d76d3",
+    "border": "#1e3a70",
+    "highlight": "#679ef7",
+    "shadow": "#2d4e8a"
+   },
+   "blocks": true,
+   "regions": [
+    {
+     "shape": "oval",
+     "x": 37,
+     "y": 5,
+     "w": 11,
+     "h": 11
+    }
+   ]
+  },
+  {
+   "name": "orilla",
+   "biome": "g-sand",
+   "colors": {
+    "primary": "#e6d1a3",
+    "secondary": "#dec79e",
+    "border": "#af9d6d",
+    "highlight": "#f3e4b6",
+    "shadow": "#a38e5b"
+   },
+   "blocks": false,
+   "regions": [
+    {
+     "shape": "oval",
+     "x": 36,
+     "y": 4,
+     "w": 13,
+     "h": 13
+    }
+   ]
+  }
+ ],
+ "props": [
+  {
+   "name": "casa1",
+   "design": "farm",
+   "palette": [
+    "#995533",
+    "#c87e4a",
+    "#7e5836",
+    "#d6a56d"
+   ],
+   "count": 1,
+   "x": 10,
+   "y": 10,
+   "w": 5,
+   "h": 4
+  },
+  {
+   "name": "casa2",
+   "design": "inn",
+   "palette": [
+    "#774433",
+    "#b36135",
+    "#5e3824",
+    "#d48a4f"
+   ],
+   "count": 1,
+   "x": 30,
+   "y": 13,
+   "w": 5,
+   "h": 4
+  },
+  {
+   "name": "árbol",
+   "design": "oak",
+   "palette": [
+    "#254117",
+    "#2e5d22",
+    "#1b3413",
+    "#548235"
+   ],
+   "count": 8,
+   "x": 0,
+   "y": 0,
+   "w": 8,
+   "h": 12
+  },
+  {
+   "name": "farola",
+   "design": "lamp",
+   "palette": [
+    "#86754a",
+    "#ad9c56",
+    "#5b572d",
+    "#dbc457"
+   ],
+   "count": 6,
+   "x": 8,
+   "y": 5,
+   "w": 7,
+   "h": 5
+  }
+ ]
+}

@@ -270,7 +270,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         {originals?<small>{es?'1 unidad de plano + 5 por una imagen opcional. Se pide confirmación. Si falla, se guardan los props locales.':'1 plan unit + 5 for an optional image. Confirmation required. Local props are saved if it fails.'}</small>:
         reference?<small>{es?'Plano con referencia - 1 unidad':'Reference plan - 1 unit'}</small>:
         <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>}
-        <small>{es?'Si el plano no se puede recorrer, se pide uno corregido (hasta 2 veces, 1 unidad cada una).':'If the plan cannot be crossed, a corrected one is requested (up to 2 times, 1 unit each).'}</small>
+        <small>{es?'Una segunda llamada comprueba que el nivel cumpla la descripción (+1 unidad). Si no se puede recorrer, faltan objetos o falta algo pedido, se pide un plano corregido (hasta 2 veces más). Máximo 6 unidades.':'A second call checks the level against the description (+1 unit). If it cannot be crossed, props are missing or something requested is absent, a corrected plan is requested (up to 2 more times). At most 6 units.'}</small>
         <StepList ids={DESCRIBE_STEPS} labels={DESCRIBE_LABELS} steps={steps} es={es}/>
         {review&&<ReviewBox review={review} es={es} saving={saving} onApprove={approve}/>}
         {loading&&drawing&&<small role="status">{es?'Dibujando objetos...':'Drawing props...'}</small>}

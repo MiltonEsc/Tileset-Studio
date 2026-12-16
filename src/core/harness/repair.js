@@ -37,8 +37,21 @@ export function joinDiagonals(grid, w, h) {
 // Also run by the server after rebuilding a plan, so saved levels match.
 export function repairBundle(bundle) {
   const { level } = bundle
-  const decoded = readLevelLayers(level)
   const repairs = []
+  // Top-down layers draw in order: water listed before a shore that overlaps it
+  // is hidden. Move liquids after the opaque layers (the floor stays first).
+  const top = level.layers[0]?.tileset?.profile?.perspective === 'topdown'
+  if (top && bundle.tilesets?.length === level.layers.length) {
+    const liquid = l => l.tileset?.definition?.biomeId === 'ocean'
+    const rest = level.layers.map((_, i) => i).slice(1)
+    const sorted = [0, ...rest.filter(i => !liquid(level.layers[i])), ...rest.filter(i => liquid(level.layers[i]))]
+    if (sorted.some((v, i) => v !== i)) {
+      level.layers = sorted.map(i => level.layers[i])
+      bundle.tilesets = sorted.map(i => bundle.tilesets[i])
+      repairs.push({ reordered: sorted })
+    }
+  }
+  const decoded = readLevelLayers(level)
   level.layers = level.layers.map((raw, i) => {
     const layer = decoded[i]
     if (layer.kind === 'manual' || layer.tileset?.liquid) return raw

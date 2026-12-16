@@ -21,6 +21,8 @@ export async function runPipeline(stages, input, opts = {}) {
   const { checkpoints = {}, budget = Infinity, onProgress = () => {}, signal } = opts
   const ctx = { input, results: {}, spent: 0, budget, reuse: opts.reuse || {}, feedback: {} }
   const report = []
+  // Stages may spend extra calls (ctx.charge(n)); the same budget applies.
+  ctx.charge = (n = 1) => charge({ id: 'extra', cost: n })
   const charge = stage => {
     const cost = stage.cost || 0
     if (ctx.spent + cost > budget) throw Object.assign(Error(`Budget exceeded at ${stage.id}`), { code: 'budget' })
@@ -58,8 +60,11 @@ export async function runPipeline(stages, input, opts = {}) {
   return { status, output: current, report, checkpoints, spent: ctx.spent }
 }
 
+// Fewer hard errors is better; among equals, fewer findings overall.
+const rank = issues => errorsOf(issues).filter(i => !i.soft).length * 1000 + errorsOf(issues).length * 10 + issues.length
+
 async function runWhole(stage, input, ctx, charge) {
-  let issues = [], output, attempts = 0
+  let issues = [], output, attempts = 0, best = null
   do {
     attempts++
     charge(stage)
@@ -69,9 +74,16 @@ async function runWhole(stage, input, ctx, charge) {
     })
     output = r.value?.out
     issues = r.issues || r.value.issues
+    if (r.value && (!best || rank(issues) < rank(best.issues))) best = { output, issues }
     // The next attempt can read what went wrong (e.g. to tell the model).
     ctx.feedback = { ...ctx.feedback, [stage.id]: errorsOf(issues) }
   } while (errorsOf(issues).length && attempts <= (stage.retry || 0))
+  // Retries can make things worse: keep the best attempt, not the last one.
+  if (errorsOf(issues).length && best && rank(best.issues) < rank(issues)) ({ output, issues } = best)
+  // Soft errors (judgement calls, e.g. a model's critique) never fail a run:
+  // once retries are exhausted they become findings for the user to review.
+  const left = errorsOf(issues)
+  if (left.length && left.every(i => i.soft)) issues = issues.map(i => i.soft ? { ...i, severity: 'review' } : i)
   return { output, issues, attempts }
 }
 

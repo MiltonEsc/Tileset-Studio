@@ -27,7 +27,8 @@ export function levelIssues(bundle, es) {
 
 // Landmarks (portal, ancient tree) mark the end of a side-scrolling route.
 export function routeGoal({ level, assets = [] }) {
-  const ends = (level.placed_props || []).filter(p => ['portal', 'ancient'].includes(assets[p.assetId]?.design))
+  // A landmark in the first half is scenery, not the end of a left-to-right route.
+  const ends = (level.placed_props || []).filter(p => ['portal', 'ancient'].includes(assets[p.assetId]?.design) && p.x >= level.width / 2)
   if (!ends.length) return null
   const p = ends.reduce((a, b) => b.x > a.x ? b : a)
   const a = assets[p.assetId]

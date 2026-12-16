@@ -13,9 +13,11 @@ try{
   const page=await browser.newPage({baseURL:'http://127.0.0.1:3080',viewport:{width:1600,height:1030}})
   page.setDefaultTimeout(30000)
   const errors=[],prompts=[]
+  let critiques=0
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/api/art',r=>{
     const body=r.request().postDataJSON()
+    if(body.kind==='text'&&body.critique){critiques++;return r.fulfill({json:{text:'{"requested":[],"missing":[]}'}})}
     if(body.kind!=='text'||!body.scene){errors.push('unexpected call '+body.kind);return r.abort()}
     prompts.push(body.prompt)
     return r.fulfill({json:{text:JSON.stringify(prompts.length===1?blocked:platformExample)}})
@@ -42,5 +44,6 @@ try{
   }
   await dialog.getByText('Guardado en tu biblioteca').waitFor()
   assert.deepEqual(errors,[])
+  assert.equal(critiques,1,'only the sound plan is critiqued')
   console.log('describe smoke OK; feedback sent:',prompts[1].split('rejected your previous plan: ')[1].split('.')[0])
 }finally{await browser.close()}
