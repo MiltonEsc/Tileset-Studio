@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Tileset Studio · Anotador de evaluación</title>
+<style>
+body{background:#101721;color:#e6eff6;font:14px system-ui;margin:0;display:grid;grid-template-columns:280px 1fr;height:100vh}
+aside{padding:14px;border-right:1px solid #2d3b50;overflow:auto;display:grid;gap:10px;align-content:start}
+button,input,select{background:#213042;color:#fff;border:1px solid #415069;padding:6px 8px;border-radius:4px;font:inherit}
+button.on{background:#2fd6a6;color:#0b1220}
+ol{margin:0;padding-left:20px;display:grid;gap:2px}li{cursor:pointer}li.sel{color:#2fd6a6;font-weight:700}li.done::after{content:" (máscara)";color:#8aa}
+main{overflow:auto;position:relative}canvas{image-rendering:pixelated;display:block}
+small{color:#8aa}label{display:grid;gap:4px}
+</style>
+<aside>
+  <strong>Anotador de máscaras</strong>
+  <label>Imagen de la escena <input type="file" id="img" accept="image/png"></label>
+  <label>annotation.json <input type="file" id="ann" accept="application/json"></label>
+  <div><button id="paint" class="on">Pincel</button> <button id="fill">Relleno</button></div>
+  <label>Tamaño del pincel <input type="range" id="brush" min="1" max="24" value="3"></label>
+  <label>Tolerancia del relleno <input type="range" id="tol" min="0" max="96" value="16"></label>
+  <label>Zoom <input type="range" id="zoom" min="1" max="8" value="2"></label>
+  <div><button id="clear">Vaciar máscara</button> <button id="undo">Deshacer</button></div>
+  <ol id="list"></ol>
+  <button id="export">Exportar (zip)</button>
+  <small>Clic izquierdo añade, clic derecho borra. El relleno solo actúa dentro de la caja del objeto. Pinta lo que es el objeto según tu criterio, no lo que el algoritmo detectaría.</small>
+</aside>
+<main><canvas id="view"></canvas></main>
+<script type="module" src="/src/eval/annotator.js"></script></html>

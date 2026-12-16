@@ -9,7 +9,7 @@ import path from 'node:path'
 import { decodePng, encodePng } from '../src/core/pngDecode.js'
 import { silhouette } from '../src/core/objectMask.js'
 import { detectSurfaces } from '../src/core/imageLevel.js'
-import { boxIoU, matchBoxes, fromNormalized, maskBounds, polygonMask, validateAnnotation } from '../src/core/evalMetrics.js'
+import { boxIoU, maskIoU, matchBoxes, fromNormalized, maskBounds, polygonMask, validateAnnotation } from '../src/core/evalMetrics.js'
 
 const root = 'docs/eval/scenes'
 const overlay = process.argv.includes('--overlay')
@@ -30,11 +30,23 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
     const [l, t, r, b] = [Math.max(0, o.box[0] - PAD), Math.max(0, o.box[1] - PAD), Math.min(w, o.box[2] + PAD), Math.min(h, o.box[3] + PAD)]
     const cw = r - l, ch = b - t, crop = new Uint8Array(cw * ch * 4)
     for (let y = 0; y < ch; y++) crop.set(data.subarray(((t + y) * w + l) * 4, ((t + y) * w + r) * 4), y * cw * 4)
-    const found = maskBounds(silhouette(crop, cw, ch), cw, ch)
+    const local = silhouette(crop, cw, ch)
+    const found = maskBounds(local, cw, ch)
     const iou = found ? boxIoU(o.box, [found[0] + l, found[1] + t, found[2] + l, found[3] + t]) : 0
-    return { label: o.label, size: o.size, iou: +iou.toFixed(3) }
+    const row = { label: o.label, size: o.size, iou: +iou.toFixed(3) }
+    if (o.mask) {
+      // Shape IoU, measured inside the padded box (the method never sees outside it).
+      const gt = decodePng(fs.readFileSync(path.join(dir, o.mask)))
+      if (gt.width !== w || gt.height !== h) throw Error(`${id}: mask ${o.mask} size mismatch`)
+      const truth = new Uint8Array(cw * ch)
+      for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) truth[y * cw + x] = gt.data[((t + y) * w + l + x) * 4 + 3] > 127 ? 1 : 0
+      row.maskIoU = +maskIoU(truth, local).toFixed(3)
+    }
+    return row
   })
   out.silhouetteMeanIoU = +(out.silhouette.reduce((s, x) => s + x.iou, 0) / out.silhouette.length).toFixed(3)
+  const shaped = out.silhouette.filter(x => x.maskIoU !== undefined)
+  if (shaped.length) out.silhouetteMeanMaskIoU = +(shaped.reduce((s, x) => s + x.maskIoU, 0) / shaped.length).toFixed(3)
 
   // 2. Local ledge detection (imageLevel.detectSurfaces) vs. the top cells of
   // annotated ground/platform polygons, with one cell of tolerance.
@@ -72,8 +84,8 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
 
 for (const r of results) {
   console.log(`\n${r.scene} [${r.status}] — ${r.objects} objects`)
-  console.log(`  silhouette box IoU (local): mean ${r.silhouetteMeanIoU}`)
-  for (const s of r.silhouette) console.log(`    ${s.iou.toFixed(2)}  ${s.label}`)
+  console.log(`  silhouette box IoU (local): mean ${r.silhouetteMeanIoU}` + (r.silhouetteMeanMaskIoU !== undefined ? `  |  mask IoU: mean ${r.silhouetteMeanMaskIoU}` : '  |  no masks yet'))
+  for (const s of r.silhouette) console.log(`    ${s.iou.toFixed(2)}${s.maskIoU !== undefined ? ' / ' + s.maskIoU.toFixed(2) : ''}  ${s.label}`)
   console.log(`  surfaces (local): recall ${r.surfaces.recall}  precision ${r.surfaces.precision}`)
   for (const [k, p] of Object.entries(r.predictions)) console.log(`  ${k}: recall ${p.recall} precision ${p.precision} meanIoU ${p.meanIoU}${p.missed.length ? ' missed: ' + p.missed.join(', ') : ''}`)
 }

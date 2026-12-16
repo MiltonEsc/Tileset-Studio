@@ -75,7 +75,7 @@ export function polygonMask(points, w, h) {
 export function validateAnnotation(a) {
   const box = b => Array.isArray(b) && b.length === 4 && b.every(Number.isInteger) && b[0] < b[2] && b[1] < b[3]
   if (!a || typeof a.image !== 'string' || !Number.isInteger(a.width) || !Number.isInteger(a.height)) throw Error('Invalid header')
-  for (const o of a.objects || []) if (!o.label || !box(o.box)) throw Error('Invalid object ' + JSON.stringify(o))
+  for (const o of a.objects || []) if (!o.label || !box(o.box) || (o.mask !== undefined && !/^masks\/[\w-]+\.png$/.test(o.mask))) throw Error('Invalid object ' + JSON.stringify(o))
   for (const t of a.terrain || []) if (!['ground', 'platform', 'water'].includes(t.kind) || !(t.polygon?.length >= 3)) throw Error('Invalid terrain')
   return a
 }

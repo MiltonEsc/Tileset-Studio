@@ -21,6 +21,17 @@ import {saveScene} from '../../lib/db.js'
 import {Btn} from '../ui/Btn.jsx'
 import {RECONSTRUCT_STEPS,STEP_LABELS} from '../../core/stepLabels.js'
 
+// The model's inventory in the docs/eval predictions format (save it as
+// docs/eval/scenes/<id>/predictions/openai.json and run scripts/eval.mjs).
+function downloadPrediction({inventory,width,height,name}){
+  const data={...inventory,meta:{source:name,width,height,recordedAt:new Date().toISOString()}}
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.download='openai.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
 function SceneImage({bundle}){
   const ref=useRef(null)
   useEffect(()=>{
@@ -290,6 +301,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
             <Btn variant="primary" onClick={()=>persist(draft)}>{es?'Reintentar guardado':'Retry save'}</Btn>
           </>}
           {saved&&<span role="status">{es?'Guardado en tu biblioteca':'Saved to your library'}</span>}
+          {draft.request.source?.inventory&&<Btn variant="ghost" size="sm" onClick={()=>downloadPrediction(draft.request.source)}>
+            {es?'Inventario para evaluación':'Inventory for evaluation'}
+          </Btn>}
           {!saving&&<Btn variant="outline" onClick={reset}>{es?'Otra escena':'Another scene'}</Btn>}
           {saved&&draft.request.source&&<Btn variant="outline" onClick={()=>useTemplate(saved)}>
             {es?'Usar como base':'Use as template'}

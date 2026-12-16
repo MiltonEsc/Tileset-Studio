@@ -15,6 +15,21 @@ El script no llama a ninguna API. Mide:
 2. **Superficies locales** (`imageLevel.detectSurfaces`): recall y precisión de las celdas de 32 px donde empieza el suelo o una plataforma, con una celda de tolerancia.
 3. **Inventarios del modelo**: cada `predictions/<método>.json` de la escena, con el esquema `inventoryFormat` de `decomposition.js` y coordenadas de 0 a 1000. Se emparejan con las cajas anotadas por IoU ≥ 0,5 y se mide recall, precisión, IoU media y los objetos que faltan. Para registrar una predicción real, guarda la respuesta `inventory` de una reconstrucción.
 
+## Pintar máscaras
+
+1. `npm run dev` y abre `http://localhost:3000/eval-annotator.html`.
+2. Carga `scene.png` y `annotation.json` de la escena.
+3. Elige un objeto de la lista y pinta su silueta. El pincel añade con el clic izquierdo y borra con el derecho. El relleno inunda por color, solo dentro de la caja del objeto, según la tolerancia.
+4. Pinta lo que es el objeto según tu criterio, no lo que crees que detectaría el algoritmo. Si no, la medida queda sesgada a favor del método local.
+5. Pulsa "Exportar (zip)" y descomprime el zip en la carpeta de la escena. Contiene `annotation.json`, con el campo `mask` en cada objeto, y la carpeta `masks/`.
+6. Para seguir otro día, vuelve a cargar los dos archivos y arrastra los PNG de `masks/` sobre la página.
+
+Con máscaras, el script también mide la IoU de forma de la silueta local dentro de la caja ampliada.
+
+## Registrar una predicción del modelo
+
+Después de una reconstrucción ("Crear con IA" → "Reconstruir por capas con IA"), pulsa "Inventario para evaluación". Guarda el archivo como `docs/eval/scenes/<id>/predictions/openai.json`. La imagen tiene que ser la misma `scene.png` de la escena.
+
 ## Añadir una escena
 
 ```
