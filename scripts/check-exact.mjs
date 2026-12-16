@@ -36,16 +36,40 @@ try{
   await page.getByLabel('Nombre del nivel',{exact:true}).fill(title)
   const original=fs.readFileSync(input)
   const w=original.readUInt32BE(16),h=original.readUInt32BE(20)
-  const zones=userSample?[[0,3,7,8,'Árbol'],[18,7,6,4,'Arco'],[15,0,8,4,'Planeta'],[7,9,2,2,'Farol']]:[[19,7,3,3,'Portal']]
-  for(const [i,[x,y,cols,rows,label]] of zones.entries()){
+  const zones=userSample?[[1,217,424,694,'\u00c1rbol',16],[1191,450,1493,694,'Arco',20],
+    [995,39,1427,256,'Planeta',14],[486,586,540,694,'Farol',22]]:
+    [[.828*w,.56*h,.925*w,.739*h,'Portal',16]]
+  for(const [i,[x,y,right,bottom,label,contrast]] of zones.entries()){
     await cut.scrollIntoViewIfNeeded()
     const b=await cut.boundingBox()
-    const move=(x,y)=>page.mouse.move(b.x+x*64*b.width/w,b.y+y*64*b.height/h)
-    await move(x+.3,y+.3);await page.mouse.down()
-    await move(x+cols-.3,y+rows-.3);await page.mouse.up()
+    const move=(x,y)=>page.mouse.move(b.x+(x+.5)*b.width/w,b.y+(y+.5)*b.height/h)
+    await move(x,y);await page.mouse.down()
+    await move(right-1,bottom-1);await page.mouse.up()
+    await dialog.locator('input[type=range]').last().fill(String(contrast))
     await dialog.getByLabel('Prop '+(i+1),{exact:true}).fill(label)
   }
-  await dialog.screenshot({path:out+'/exact-input.png'})
+  for(const [label,key] of [['Solo objetos','objects'],['Fondo reconstruido','background']]){
+    await click(label)
+    await cut.locator('canvas[data-view="'+key+'"]').waitFor()
+    const data=await cut.locator('canvas').evaluate(el=>el.toDataURL().split(',')[1])
+    fs.writeFileSync(out+'/seg-'+key+'.png',Buffer.from(data,'base64'))
+  }
+  // Composite the preview planes off their original anchors to expose seams.
+  const moved=await cut.locator('canvas').evaluate(async (canvas,url)=>{
+    const ctx=canvas.getContext('2d')
+    const image=new Image()
+    image.src='data:image/png;base64,'+url
+    await image.decode()
+    const bg=ctx.getImageData(0,0,canvas.width,canvas.height).data
+    if(!bg.every((v,i)=>i%4!==3||v===255))throw Error('Unexpected background holes')
+    const copy=canvas.cloneNode()
+    const draw=copy.getContext('2d')
+    draw.drawImage(canvas,0,0)
+    draw.drawImage(image,64,-32)
+    return copy.toDataURL().split(',')[1]
+  },fs.readFileSync(out+'/seg-objects.png','base64'))
+  fs.writeFileSync(out+'/seg-moved.png',Buffer.from(moved,'base64'))
+  await click('Original')
   await dialog.getByText(/Importar y guardar/).click()
   await dialog.locator('[role=status]').filter({hasText:'Guardado en tu biblioteca'}).waitFor()
   const [level]=await (await api.get('/api/items/levels')).json()
@@ -55,7 +79,7 @@ try{
   console.log('Spawn',spawn(playWorld({...level,layers})))
   assert.equal(level.placed_props.length,zones.length)
   assert.ok(collision.collision&&!collision.visible)
-  await dialog.screenshot({path:out+'/exact-result.png'})
+  await dialog.screenshot({path:out+'/seg-result.png'})
   await click('Abrir nivel')
   await page.locator('.level-toolbar-project').filter({hasText:title}).waitFor()
   await page.reload()
@@ -65,12 +89,12 @@ try{
   await page.locator('.scene-recent button').filter({hasText:title}).click()
   await page.locator('.level-toolbar-project').filter({hasText:title}).waitFor()
   await page.waitForTimeout(1300)
-  await page.screenshot({path:out+'/exact-editor.png',mask:[page.locator('.account-email')],maskColor:'#101827'})
+  await page.screenshot({path:out+'/seg-editor.png',mask:[page.locator('.account-email')],maskColor:'#101827'})
   const menu=page.locator('details:has(.export-popover) summary')
   await menu.click()
   const [download]=await Promise.all([page.waitForEvent('download'),click('PNG image')])
   const exported=fs.readFileSync(await download.path())
-  fs.writeFileSync(out+'/exact-export.png',exported)
+  fs.writeFileSync(out+'/seg-export.png',exported)
   const mismatches=await page.evaluate(async urls=>{
     const buffers=await Promise.all(urls.map(async url=>{
       const im=new Image();im.src='data:image/png;base64,'+url;await im.decode()

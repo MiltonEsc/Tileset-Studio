@@ -315,3 +315,13 @@ Imagen de referencia admite PNG, JPEG y WebP de hasta 12 MB. Composición y esti
 Niveles → Crear con IA → Imagen de referencia ofrece Importar imagen fiel de forma predeterminada. Divide el PNG, JPEG o WebP decodificado en tilesets manuales de hasta 48 piezas. El nivel almacena los píxeles en PostgreSQL local sin llamar a OpenAI. Se pueden separar rectángulos como props y generar una máscara de colisión lateral aproximada. Se mantiene Reinterpretar con IA como opción creativa independiente.
 
 195 pruebas superadas. En Playwright se guardó, recargó y exportó un PNG de 1672 × 941 con nueve tilesets y cuatro recortes. El resultado tuvo 0 píxeles RGBA diferentes de 1.573.352 en Chromium. También se comprobó la escena del repositorio con 0 diferencias sobre 1.327.104 píxeles. La imagen del usuario quedó fuera del repositorio. [Ejemplo reproducible](art-engine/exact-editor.png).
+
+## Siluetas y reconstrucción local del fondo
+
+Importar imagen fiel permite marcar cada objeto a nivel de píxel. El motor detecta automáticamente el contorno dominante dentro de la zona y estima el fondo oculto por difusión multiescala. El contraste es ajustable por zona. Las vistas Solo objetos y Fondo reconstruido permiten comprobar la separación antes de guardar. Se conserva la importación rectangular opcional y el formato anterior. No hay llamadas a OpenAI.
+
+La selección inicial es manual. Los detalles conectados pueden quedar unidos y los fondos amplios pierden textura. La igualdad de píxeles corresponde a la composición original, no a los detalles ocultos inferidos.
+
+198 pruebas y compilación correctas. Playwright con PostgreSQL local verificó el guardado, la reapertura y la exportación de dos escenas opacas con 0 diferencias RGBA sobre 1.327.104 y 1.573.352 píxeles. Se comprobó la opacidad del fondo y se simuló un desplazamiento de los objetos de 64 px a la derecha y 32 px hacia arriba en un lienzo de prueba. Reproducible con node scripts/check-exact.mjs en Docker local.
+
+[Original](art-engine/moon-map.png) · [Silueta](art-engine/seg-objects.png) · [Fondo](art-engine/seg-background.png) · [Desplazamiento](art-engine/seg-moved.png) · [Editor](art-engine/seg-editor.png)
