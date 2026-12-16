@@ -1,3 +1,4 @@
+import {nativeBounds} from '../../core/imageLevel.js'
 import {BackgroundPanel} from './BackgroundPanel.jsx'
 import {SceneGenerator} from './SceneGenerator.jsx'
 import { LightControls } from './SceneLight.jsx'
@@ -732,8 +733,9 @@ export function LevelsWorkspace({
 
   const exportLevelPNG = useCallback(() => {
     const out = document.createElement('canvas')
-    out.width = level.width * tileSize
-    out.height = level.height * tileSize
+    const [w,h]=nativeBounds(profile,level.width,level.height,tileSize)
+    out.width=w
+    out.height=h
     const ctx = out.getContext('2d')
     ctx.imageSmoothingEnabled = false
 
@@ -787,7 +789,7 @@ export function LevelsWorkspace({
     link.href = out.toDataURL('image/png')
     link.download = `level_${level.width}x${level.height}.png`
     link.click()
-  }, [assetsById, getCachedIndexMap, getCachedNativeSheet, level, renderTiles, tileSize])
+  }, [assetsById, getCachedIndexMap, getCachedNativeSheet, level, renderTiles, tileSize, profile])
 
   // Context passed to the engine-format exporters (Tiled / Godot / Unity).
   const exportCtx = useMemo(

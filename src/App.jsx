@@ -1098,6 +1098,7 @@ export default function App({ auth = null }) {
     if (loadedLayers.some(l=>l.tileset?.profile?.palette)) setCellPx(size)
     const mainDef = loadedLayers[0]?.tileset?.definition ?? row.tileset
     if(loadedLayers[0]?.tileset?.profile?.profileId==='ai'){
+      if(loadedLayers[0].tileset.profile.sourceImage)setShowLevelGrid(false)
       const area=levelCanvasAreaRef.current
       if(area)setCellPx(Math.floor(Math.min((area.clientWidth-48)/row.width,(area.clientHeight-48)/row.height)))
       setLevelMode('autotile')
