@@ -2,6 +2,8 @@
 
 Principio: la IA interpreta y propone; el motor construye, valida y repara. Un resultado defectuoso nunca se da por terminado.
 
+**Foco (2026-12-16): juegos de plataformas 2D con vista lateral.** La creación con IA solo genera niveles de plataformas. Los niveles en vista superior ya guardados se siguen abriendo y editando, pero no se invierte más en ellos.
+
 Se trabaja por bloques, en este orden. Un bloque no empieza hasta que el anterior esté validado.
 
 | Bloque | Contenido | Estado |
@@ -9,8 +11,8 @@ Se trabaja por bloques, en este orden. Un bloque no empieza hasta que el anterio
 | 0 | Documento de nivel v3, harness, validadores, reconstrucción con pasos | Hecho |
 | 1 | Conjunto de evaluación (10 escenas, anotador, borradores de máscaras) | Hecho en lo básico; las máscaras se revisan a medida que haga falta |
 | 2 | **Crear desde una descripción dentro del harness**: la IA propone el plano, el motor construye pieza a pieza, valida recorrido y estructura, repara y pide revisión | En curso |
-| 3 | Arte generado de calidad: props y tilesets por IA, uno a uno y transparentes, con el estilo de una imagen de referencia (se usa para el estilo, no se recorta) | Pendiente |
-| 4 | Gameplay: colisiones, autocorrección del recorrido, niveles grandes generados | Pendiente |
+| 3 | Arte de plataformas de calidad: tilesets laterales (bordes de césped, laterales, esquinas, plataformas flotantes) y props por IA, uno a uno y transparentes, con el estilo de una imagen de referencia | Pendiente |
+| 4 | Gameplay de plataformas: física de salto real en la validación, peligros, coleccionables, plataformas móviles, niveles más largos | Pendiente |
 | 5 | Luces y efectos configurables | Pendiente |
 | 6 | Rediseño del editor en Crear / Editar / Biblioteca / Jugar y exportar | Pendiente |
 | 7 | Reconstruir desde una imagen con segmentación precisa (SAM o similar), decidido con `docs/eval` | Aplazado |

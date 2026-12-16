@@ -100,7 +100,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const [saving,setSaving]=useState(false)
   const [failed,setFailed]=useState(false)
   const {run,loading,error,cancel,clearError}=useAIModel()
-  const example=es?'Bosque mágico visto desde arriba, con un lago al este, senderos de tierra, una posada, pinos y cristales azules.':'Top-down enchanted forest with a lake in the east, dirt paths, an inn, pines and blue crystals.'
+  const example=es?'Bosque de plataformas al atardecer: empieza en una pradera, cruza dos lagos saltando por plataformas flotantes, sube por escalones de piedra y termina en un portal antiguo arriba a la derecha. Pinos, farolas, rocas y flores.':'Sunset forest platformer: start in a meadow, cross two lakes on floating platforms, climb stone steps and finish at an ancient portal high on the right. Pines, lamps, rocks and flowers.'
   const persist=async data=>{
     setSaving(true)
     setFailed(false)
@@ -216,7 +216,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         </>:exact?<ImageImport es={es} reference={reference} save={async data=>{
           setDraft(data);setSaved(null);await persist(data)
         }}/>:<>
-        <label htmlFor="scene-description">{es?'Describe el entorno, los caminos y los objetos.':'Describe the environment, paths and objects.'}</label>
+        <label htmlFor="scene-description">{es?'Describe tu nivel de plataformas: el recorrido, los obstáculos, la meta y los objetos.':'Describe your platformer level: the route, obstacles, goal and props.'}</label>
         <textarea id="scene-description" className="ai-prompt" rows={5} maxLength={8000} value={prompt}
           onChange={e=>{setPrompt(e.target.value);describeCheckpoints.current={};setSteps({});setReview(null)}} disabled={loading} placeholder={reference&&mode==='layout'?(es?'Opcional: explica qué deseas cambiar':'Optional: describe what to change'):example}/>
         <div className="scene-actions">

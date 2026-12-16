@@ -1,6 +1,6 @@
 // Deterministic level checks. Each returns issues[] ({severity, code, message, ...}).
 import { packageIssues } from '../levelPackage.js'
-import { playWorld, spawn } from '../playtest.js'
+import { playWorld, spawn, advance } from '../playtest.js'
 
 const err = (code, message, extra) => ({ severity: 'error', code, message, ...extra })
 const review = (code, message, extra) => ({ severity: 'review', code, message, ...extra })
@@ -40,37 +40,53 @@ export function checkHoles({ layers, width: w, height: h }) {
   return out
 }
 
-// Coarse cell graph: platformer = walk, fall, jump up to JUMP cells high and
-// REACH cells across; top-down = 4-neighbour walking.
-const JUMP = 5, REACH = 4
+// Which cells can the player stand on, starting from the spawn? Top-down:
+// 4-neighbour walking. Platformers: simulated with the same physics as the
+// playtest (advance), so a jump counts exactly when the game allows it.
+const MAX_STEPS = 300 // 2.5 s of air time is far more than any jump
+function landings(world, x, y) {
+  const out = new Set()
+  const run = (plan) => {
+    const p = { x: x + 0.5, y: y + 1, vy: 0, grounded: true, facing: 1 }
+    let left = false
+    for (let t = 0; t < MAX_STEPS; t++) {
+      const [dx, jump] = plan(t)
+      advance(world, p, dx, 0, jump && !left)
+      if (!p.grounded) left = true
+      else if (left || Math.abs(p.x - (x + 0.5)) >= 1) {
+        out.add(Math.floor(p.x) + ',' + (Math.round(p.y) - 1))
+        return
+      }
+      if (p.y > world.height + 2) return
+    }
+  }
+  for (const d of [-1, 1]) {
+    run(() => [d, false])                         // walk to the next cell or off a ledge
+    run(() => [d, true])                          // full running jump
+    for (const k of [8, 16, 28, 40]) {
+      run(t => [t < k ? 0 : d, true])             // jump straight up, then steer
+      run(t => [t < k ? d : 0, true])             // short hop: steer, then let go
+    }
+  }
+  return out
+}
+
 export function reachableCells(level, assets = {}) {
   const world = playWorld(level, assets)
   const { width: w, height: h, top, fits } = world
-  const stand = (x, y) => top ? fits(x + 0.5, y + 0.72) : fits(x + 0.5, y + 1) && !fits(x + 0.5, y + 1.01)
+  // In a platformer the bottom edge of the map is a fall to death, not a floor.
+  const stand = (x, y) => top ? fits(x + 0.5, y + 0.72) : y < h - 1 && fits(x + 0.5, y + 1) && !fits(x + 0.5, y + 1.01)
   const start = spawn(world)
   if (!start) return { start: null, seen: new Set(), stand }
   const key = (x, y) => y * w + x
-  const free = (x, y) => fits(x + 0.5, y + 0.99)
-  // Jump arc: rise in column x to the apex, cross at the apex, drop in column nx.
-  const arc = (x, y, nx, ny) => {
-    const apex = Math.min(y, ny) - (ny < y || nx !== x ? 1 : 0)
-    if (apex < 0) return false
-    for (let j = y; j >= apex; j--) if (!free(x, j)) return false
-    for (let i = Math.min(x, nx); i <= Math.max(x, nx); i++) if (!free(i, apex)) return false
-    for (let j = apex; j <= ny; j++) if (!free(nx, j)) return false
-    return true
-  }
   const sx = Math.floor(start.x), sy = Math.round(start.y - (top ? 0.72 : 1))
   const seen = new Set([key(sx, sy)]), queue = [[sx, sy]]
   while (queue.length) {
     const [x, y] = queue.shift()
-    const next = []
-    if (top) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) next.push([x + dx, y + dy])
-    else for (let dx = -REACH; dx <= REACH; dx++) for (let ty = y - JUMP; ty < h; ty++) {
-      next.push([x + dx, ty])
-    }
+    const next = top ? [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy])
+      : [...landings(world, x, y)].map(c => c.split(',').map(Number))
     for (const [nx, ny] of next) {
-      if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen.has(key(nx, ny)) || !stand(nx, ny) || (!top && !arc(x, y, nx, ny))) continue
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen.has(key(nx, ny)) || !stand(nx, ny)) continue
       seen.add(key(nx, ny))
       queue.push([nx, ny])
     }

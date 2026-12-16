@@ -184,3 +184,11 @@ test('a render failure falls back to the text critique', async () => {
   await run(async () => JSON.stringify(platformExample), { render: () => { throw Error('no canvas') } }, async a => (args.push(a), OK))
   assert.equal(args[0].image, undefined)
 })
+
+test('the model may only propose platformer levels; saved top-down plans still validate', async () => {
+  const { sceneFormat } = await import('./sceneSpec.js')
+  const { sceneFixture } = await import('../../scripts/sceneFixture.mjs')
+  assert.deepEqual(sceneFormat.schema.properties.perspective.enum, ['platforms'])
+  assert.equal(sceneFixture.perspective, 'topdown')
+  assert.equal(validateScene(sceneFixture).perspective, 'topdown')
+})

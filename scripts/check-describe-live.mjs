@@ -8,7 +8,7 @@ import fs from 'node:fs'
 const cases=[
   ['bosque','Bosque de plataformas al atardecer: empieza en una pradera, cruza dos lagos con plataformas flotantes, sube por escalones de piedra y termina en un portal antiguo en lo alto a la derecha. Pinos, farolas, rocas y flores.'],
   ['cueva','Cueva nocturna de cristales con plataformas a distintas alturas, pozas de agua, hongos luminosos y un árbol ancestral como meta al final.'],
-  ['aldea','Aldea vista desde arriba con dos casas, caminos de tierra que conectan todo, un lago al este con orilla de arena, árboles y farolas a lo largo del camino.'],
+  ['canon','Cañón del desierto al mediodía: plataformas de roca a distintas alturas, un pozo de arena movediza que hay que saltar, cactus, rocas y un portal al final en lo alto.'],
 ]
 const out=process.argv[2]||'node_modules/live'
 fs.mkdirSync(out,{recursive:true})

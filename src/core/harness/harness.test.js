@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { runPipeline, retryItems, STATUS } from './pipeline.js'
-import { checkSeams, checkHoles, checkReachability, checkFidelity, checkConfidence } from './validators.js'
+import { checkSeams, checkHoles, checkReachability, checkFidelity, checkConfidence, reachableCells } from './validators.js'
 
 const layer = (w, h, cells) => {
   const grid = new Uint8Array(w * h)
@@ -81,4 +81,21 @@ test('thrown attempts are retried; aborts are not', async () => {
   let calls = 0
   const abort = { id: 'a', retry: 3, run: () => { calls++; throw Object.assign(Error('x'), { name: 'AbortError' }) } }
   assert.equal((await runPipeline([abort], 0)).status, STATUS.FAILED); assert.equal(calls, 1)
+})
+
+test('platform reachability follows the real jump physics', () => {
+  const w = 40, h = 16
+  // Start on the left, like a real platformer level.
+  const level = cells => ({ width: w, height: h, layers: [{ ...layer(w, h, cells), tileset: { profile: { spawn: [2, 14] } } }] })
+  const ground = (from, to, y = 15) => Array.from({ length: to - from }, (_, i) => [from + i, y])
+  const reach = (cells, x, y) => {
+    const r = reachableCells(level(cells))
+    return r.seen.has(r.key(x, y))
+  }
+  // Gaps: 6 empty cells is a normal running jump, 10 is not.
+  assert.ok(reach([...ground(0, 14), ...ground(20, 40)], 25, 14))
+  assert.ok(!reach([...ground(0, 14), ...ground(24, 40)], 30, 14))
+  // Ledges: 3 cells up is reachable, 8 is not.
+  assert.ok(reach([...ground(0, 40), ...ground(22, 28, 12)], 24, 11))
+  assert.ok(!reach([...ground(0, 40), ...ground(22, 28, 7)], 24, 6))
 })
