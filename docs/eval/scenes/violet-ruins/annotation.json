@@ -1,0 +1,321 @@
+{
+ "image": "scene.png",
+ "width": 1672,
+ "height": 941,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Árbol cian",
+   "box": [
+    10,
+    225,
+    420,
+    695
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Hongos izquierda",
+   "box": [
+    10,
+    575,
+    95,
+    660
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Hongo cian",
+   "box": [
+    238,
+    608,
+    310,
+    675
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Farol",
+   "box": [
+    493,
+    608,
+    530,
+    693
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Hongos plataforma",
+   "box": [
+    410,
+    462,
+    470,
+    520
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristal plataforma",
+   "box": [
+    738,
+    390,
+    812,
+    472
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Hongos pequeños",
+   "box": [
+    676,
+    436,
+    722,
+    472
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Hongo naranja",
+   "box": [
+    1070,
+    592,
+    1185,
+    695
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Portal de piedra",
+   "box": [
+    1205,
+    460,
+    1440,
+    690
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Cristales grandes",
+   "box": [
+    1412,
+    575,
+    1505,
+    693
+   ],
+   "size": "medium"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     693
+    ],
+    [
+     638,
+     693
+    ],
+    [
+     638,
+     900
+    ],
+    [
+     0,
+     900
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     780,
+     693
+    ],
+    [
+     1015,
+     693
+    ],
+    [
+     1015,
+     900
+    ],
+    [
+     780,
+     900
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1165,
+     693
+    ],
+    [
+     1625,
+     693
+    ],
+    [
+     1625,
+     900
+    ],
+    [
+     1165,
+     900
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1505,
+     512
+    ],
+    [
+     1625,
+     512
+    ],
+    [
+     1625,
+     693
+    ],
+    [
+     1505,
+     693
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     365,
+     520
+    ],
+    [
+     538,
+     520
+    ],
+    [
+     538,
+     585
+    ],
+    [
+     365,
+     585
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     650,
+     472
+    ],
+    [
+     830,
+     472
+    ],
+    [
+     830,
+     535
+    ],
+    [
+     650,
+     535
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     912,
+     450
+    ],
+    [
+     1055,
+     450
+    ],
+    [
+     1055,
+     515
+    ],
+    [
+     912,
+     515
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1078,
+     355
+    ],
+    [
+     1265,
+     355
+    ],
+    [
+     1265,
+     418
+    ],
+    [
+     1078,
+     418
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     638,
+     720
+    ],
+    [
+     780,
+     720
+    ],
+    [
+     780,
+     820
+    ],
+    [
+     638,
+     820
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     1015,
+     720
+    ],
+    [
+     1165,
+     720
+    ],
+    [
+     1165,
+     820
+    ],
+    [
+     1015,
+     820
+    ]
+   ]
+  }
+ ]
+}

@@ -33,7 +33,11 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
     const local = silhouette(crop, cw, ch)
     const found = maskBounds(local, cw, ch)
     const iou = found ? boxIoU(o.box, [found[0] + l, found[1] + t, found[2] + l, found[3] + t]) : 0
-    const row = { label: o.label, size: o.size, iou: +iou.toFixed(3) }
+    // Baseline: a method that returns the whole padded crop. Scores near it mean
+    // the silhouette did not isolate anything.
+    const baseline = boxIoU(o.box, [l, t, r, b])
+    const filled = local.reduce((s, v) => s + v, 0) / local.length
+    const row = { label: o.label, size: o.size, iou: +iou.toFixed(3), baseline: +baseline.toFixed(3), filled: +filled.toFixed(3) }
     if (o.mask) {
       // Shape IoU, measured inside the padded box (the method never sees outside it).
       const gt = decodePng(fs.readFileSync(path.join(dir, o.mask)))
@@ -45,6 +49,9 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
     return row
   })
   out.silhouetteMeanIoU = +(out.silhouette.reduce((s, x) => s + x.iou, 0) / out.silhouette.length).toFixed(3)
+  const avg = k => +(out.silhouette.reduce((s, x) => s + x[k], 0) / out.silhouette.length).toFixed(3)
+  out.silhouetteBaseline = avg('baseline')
+  out.silhouetteFilled = avg('filled')
   const shaped = out.silhouette.filter(x => x.maskIoU !== undefined)
   if (shaped.length) out.silhouetteMeanMaskIoU = +(shaped.reduce((s, x) => s + x.maskIoU, 0) / shaped.length).toFixed(3)
 
@@ -84,7 +91,7 @@ for (const id of fs.readdirSync(root).filter(d => fs.existsSync(path.join(root, 
 
 for (const r of results) {
   console.log(`\n${r.scene} [${r.status}] — ${r.objects} objects`)
-  console.log(`  silhouette box IoU (local): mean ${r.silhouetteMeanIoU}` + (r.silhouetteMeanMaskIoU !== undefined ? `  |  mask IoU: mean ${r.silhouetteMeanMaskIoU}` : '  |  no masks yet'))
+  console.log(`  silhouette box IoU (local): mean ${r.silhouetteMeanIoU}  (whole-crop baseline ${r.silhouetteBaseline}, crop filled ${Math.round(r.silhouetteFilled * 100)}%)` + (r.silhouetteMeanMaskIoU !== undefined ? `  |  mask IoU: mean ${r.silhouetteMeanMaskIoU}` : '  |  no masks yet'))
   for (const s of r.silhouette) console.log(`    ${s.iou.toFixed(2)}${s.maskIoU !== undefined ? ' / ' + s.maskIoU.toFixed(2) : ''}  ${s.label}`)
   console.log(`  surfaces (local): recall ${r.surfaces.recall}  precision ${r.surfaces.precision}`)
   for (const [k, p] of Object.entries(r.predictions)) console.log(`  ${k}: recall ${p.recall} precision ${p.precision} meanIoU ${p.meanIoU}${p.missed.length ? ' missed: ' + p.missed.join(', ') : ''}`)

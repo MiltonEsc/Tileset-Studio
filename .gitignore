@@ -8,3 +8,4 @@ dist-ssr
 .DS_Store
 *.log
 *.dump
+docs/eval/scenes/*/overlay.png

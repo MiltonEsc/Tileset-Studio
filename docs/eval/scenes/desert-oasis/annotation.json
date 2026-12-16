@@ -1,0 +1,392 @@
+{
+ "image": "scene.png",
+ "width": 1672,
+ "height": 941,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Cactus grande",
+   "box": [
+    62,
+    470,
+    160,
+    632
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cactus pequeño",
+   "box": [
+    145,
+    590,
+    185,
+    632
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Arco de piedra",
+   "box": [
+    180,
+    400,
+    368,
+    632
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Farol",
+   "box": [
+    420,
+    500,
+    492,
+    632
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Roca izquierda",
+   "box": [
+    35,
+    595,
+    80,
+    632
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cactus redondo",
+   "box": [
+    652,
+    498,
+    708,
+    560
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Arbusto seco",
+   "box": [
+    730,
+    522,
+    785,
+    560
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristal azul",
+   "box": [
+    722,
+    270,
+    785,
+    330
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Columna",
+   "box": [
+    1145,
+    455,
+    1212,
+    632
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Flores",
+   "box": [
+    1045,
+    570,
+    1125,
+    632
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Hierba seca",
+   "box": [
+    1215,
+    570,
+    1275,
+    632
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cactus derecha",
+   "box": [
+    1432,
+    562,
+    1495,
+    632
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca derecha",
+   "box": [
+    1508,
+    595,
+    1560,
+    632
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Arbusto seco alto",
+   "box": [
+    1430,
+    455,
+    1495,
+    505
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristal dorado",
+   "box": [
+    1525,
+    358,
+    1592,
+    428
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     22,
+     632
+    ],
+    [
+     680,
+     632
+    ],
+    [
+     680,
+     765
+    ],
+    [
+     22,
+     765
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1008,
+     632
+    ],
+    [
+     1648,
+     632
+    ],
+    [
+     1648,
+     765
+    ],
+    [
+     1008,
+     765
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     514,
+     600
+    ],
+    [
+     600,
+     600
+    ],
+    [
+     600,
+     632
+    ],
+    [
+     514,
+     632
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     600,
+     560
+    ],
+    [
+     798,
+     560
+    ],
+    [
+     798,
+     632
+    ],
+    [
+     600,
+     632
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1288,
+     560
+    ],
+    [
+     1365,
+     560
+    ],
+    [
+     1365,
+     632
+    ],
+    [
+     1288,
+     632
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1350,
+     508
+    ],
+    [
+     1515,
+     508
+    ],
+    [
+     1515,
+     632
+    ],
+    [
+     1350,
+     632
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1502,
+     428
+    ],
+    [
+     1648,
+     428
+    ],
+    [
+     1648,
+     632
+    ],
+    [
+     1502,
+     632
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     415,
+     370
+    ],
+    [
+     587,
+     370
+    ],
+    [
+     587,
+     435
+    ],
+    [
+     415,
+     435
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     684,
+     328
+    ],
+    [
+     855,
+     328
+    ],
+    [
+     855,
+     385
+    ],
+    [
+     684,
+     385
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     981,
+     408
+    ],
+    [
+     1113,
+     408
+    ],
+    [
+     1113,
+     462
+    ],
+    [
+     981,
+     462
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     680,
+     655
+    ],
+    [
+     1008,
+     655
+    ],
+    [
+     1008,
+     755
+    ],
+    [
+     680,
+     755
+    ]
+   ]
+  }
+ ]
+}

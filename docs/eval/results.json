@@ -1,5 +1,760 @@
 [
   {
+    "scene": "canyon-sunset",
+    "status": "draft",
+    "objects": 16,
+    "silhouette": [
+      {
+        "label": "Ruina con columnas",
+        "size": "large",
+        "iou": 0.942,
+        "baseline": 0.942,
+        "filled": 0.857
+      },
+      {
+        "label": "Estandarte",
+        "size": "medium",
+        "iou": 0.9,
+        "baseline": 0.9,
+        "filled": 0.881
+      },
+      {
+        "label": "Farol",
+        "size": "medium",
+        "iou": 0.881,
+        "baseline": 0.833,
+        "filled": 0.504
+      },
+      {
+        "label": "Cajas",
+        "size": "medium",
+        "iou": 0.844,
+        "baseline": 0.817,
+        "filled": 0.709
+      },
+      {
+        "label": "Cactus",
+        "size": "medium",
+        "iou": 0.817,
+        "baseline": 0.817,
+        "filled": 0.666
+      },
+      {
+        "label": "Esqueleto",
+        "size": "medium",
+        "iou": 0.866,
+        "baseline": 0.82,
+        "filled": 0.612
+      },
+      {
+        "label": "Cactus derecha",
+        "size": "medium",
+        "iou": 0.803,
+        "baseline": 0.803,
+        "filled": 0.727
+      },
+      {
+        "label": "Cofre",
+        "size": "small",
+        "iou": 0.73,
+        "baseline": 0.73,
+        "filled": 0.85
+      },
+      {
+        "label": "Cactus alto",
+        "size": "medium",
+        "iou": 0.855,
+        "baseline": 0.845,
+        "filled": 0.664
+      },
+      {
+        "label": "Rocas",
+        "size": "small",
+        "iou": 0.797,
+        "baseline": 0.797,
+        "filled": 0.782
+      },
+      {
+        "label": "Cascada de arena",
+        "size": "medium",
+        "iou": 0.846,
+        "baseline": 0.853,
+        "filled": 0.35
+      },
+      {
+        "label": "Roca 1",
+        "size": "small",
+        "iou": 0.843,
+        "baseline": 0.815,
+        "filled": 0.594
+      },
+      {
+        "label": "Roca 2",
+        "size": "small",
+        "iou": 0.788,
+        "baseline": 0.729,
+        "filled": 0.669
+      },
+      {
+        "label": "Rocas 3",
+        "size": "medium",
+        "iou": 0.879,
+        "baseline": 0.852,
+        "filled": 0.464
+      },
+      {
+        "label": "Rocas 4",
+        "size": "medium",
+        "iou": 0.834,
+        "baseline": 0.834,
+        "filled": 0.646
+      },
+      {
+        "label": "Roca 5",
+        "size": "small",
+        "iou": 0.788,
+        "baseline": 0.744,
+        "filled": 0.705
+      }
+    ],
+    "silhouetteMeanIoU": 0.838,
+    "silhouetteBaseline": 0.821,
+    "silhouetteFilled": 0.668,
+    "surfaces": {
+      "recall": 0.606,
+      "precision": 0.78
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "crystal-mine",
+    "status": "draft",
+    "objects": 21,
+    "silhouette": [
+      {
+        "label": "Grúa de madera",
+        "size": "large",
+        "iou": 0.919,
+        "baseline": 0.917,
+        "filled": 0.664
+      },
+      {
+        "label": "Farol 1",
+        "size": "small",
+        "iou": 0.796,
+        "baseline": 0.724,
+        "filled": 0.537
+      },
+      {
+        "label": "Farol 2",
+        "size": "small",
+        "iou": 0.818,
+        "baseline": 0.703,
+        "filled": 0.555
+      },
+      {
+        "label": "Vagoneta",
+        "size": "small",
+        "iou": 0.767,
+        "baseline": 0.767,
+        "filled": 0.774
+      },
+      {
+        "label": "Cristales 1",
+        "size": "small",
+        "iou": 0.845,
+        "baseline": 0.845,
+        "filled": 0.69
+      },
+      {
+        "label": "Cristales 2",
+        "size": "small",
+        "iou": 0.781,
+        "baseline": 0.781,
+        "filled": 0.662
+      },
+      {
+        "label": "Cristales repisa",
+        "size": "medium",
+        "iou": 0.863,
+        "baseline": 0.812,
+        "filled": 0.446
+      },
+      {
+        "label": "Poste con farol",
+        "size": "medium",
+        "iou": 0.871,
+        "baseline": 0.871,
+        "filled": 0.672
+      },
+      {
+        "label": "Caja y barril",
+        "size": "small",
+        "iou": 0.754,
+        "baseline": 0.754,
+        "filled": 0.874
+      },
+      {
+        "label": "Puente colgante",
+        "size": "large",
+        "iou": 0.865,
+        "baseline": 0.865,
+        "filled": 0.789
+      },
+      {
+        "label": "Cristales puente",
+        "size": "small",
+        "iou": 0.794,
+        "baseline": 0.758,
+        "filled": 0.568
+      },
+      {
+        "label": "Cristales grandes",
+        "size": "medium",
+        "iou": 0.845,
+        "baseline": 0.826,
+        "filled": 0.609
+      },
+      {
+        "label": "Hongos",
+        "size": "small",
+        "iou": 0.795,
+        "baseline": 0.775,
+        "filled": 0.585
+      },
+      {
+        "label": "Cristales abajo 1",
+        "size": "small",
+        "iou": 0.83,
+        "baseline": 0.772,
+        "filled": 0.531
+      },
+      {
+        "label": "Cristales abajo 2",
+        "size": "small",
+        "iou": 0.779,
+        "baseline": 0.779,
+        "filled": 0.681
+      },
+      {
+        "label": "Cristales 3",
+        "size": "small",
+        "iou": 0.755,
+        "baseline": 0.71,
+        "filled": 0.642
+      },
+      {
+        "label": "Hongo",
+        "size": "small",
+        "iou": 0.738,
+        "baseline": 0.698,
+        "filled": 0.614
+      },
+      {
+        "label": "Escalera",
+        "size": "medium",
+        "iou": 0.792,
+        "baseline": 0.792,
+        "filled": 0.843
+      },
+      {
+        "label": "Cajas",
+        "size": "small",
+        "iou": 0.825,
+        "baseline": 0.801,
+        "filled": 0.772
+      },
+      {
+        "label": "Cristales plataforma",
+        "size": "medium",
+        "iou": 0.837,
+        "baseline": 0.829,
+        "filled": 0.535
+      },
+      {
+        "label": "Cristales derecha",
+        "size": "small",
+        "iou": 0.742,
+        "baseline": 0.734,
+        "filled": 0.609
+      }
+    ],
+    "silhouetteMeanIoU": 0.81,
+    "silhouetteBaseline": 0.786,
+    "silhouetteFilled": 0.65,
+    "surfaces": {
+      "recall": 0.978,
+      "precision": 0.716
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "desert-oasis",
+    "status": "draft",
+    "objects": 15,
+    "silhouette": [
+      {
+        "label": "Cactus grande",
+        "size": "medium",
+        "iou": 0.849,
+        "baseline": 0.829,
+        "filled": 0.578
+      },
+      {
+        "label": "Cactus pequeño",
+        "size": "small",
+        "iou": 0.621,
+        "baseline": 0.598,
+        "filled": 0.723
+      },
+      {
+        "label": "Arco de piedra",
+        "size": "large",
+        "iou": 0.894,
+        "baseline": 0.894,
+        "filled": 0.851
+      },
+      {
+        "label": "Farol",
+        "size": "medium",
+        "iou": 0.814,
+        "baseline": 0.786,
+        "filled": 0.445
+      },
+      {
+        "label": "Roca izquierda",
+        "size": "small",
+        "iou": 0.695,
+        "baseline": 0.596,
+        "filled": 0.585
+      },
+      {
+        "label": "Cactus redondo",
+        "size": "small",
+        "iou": 0.751,
+        "baseline": 0.69,
+        "filled": 0.63
+      },
+      {
+        "label": "Arbusto seco",
+        "size": "small",
+        "iou": 0.743,
+        "baseline": 0.624,
+        "filled": 0.53
+      },
+      {
+        "label": "Cristal azul",
+        "size": "small",
+        "iou": 0.741,
+        "baseline": 0.7,
+        "filled": 0.548
+      },
+      {
+        "label": "Columna",
+        "size": "medium",
+        "iou": 0.811,
+        "baseline": 0.794,
+        "filled": 0.743
+      },
+      {
+        "label": "Flores",
+        "size": "small",
+        "iou": 0.782,
+        "baseline": 0.729,
+        "filled": 0.562
+      },
+      {
+        "label": "Hierba seca",
+        "size": "small",
+        "iou": 0.749,
+        "baseline": 0.698,
+        "filled": 0.495
+      },
+      {
+        "label": "Cactus derecha",
+        "size": "small",
+        "iou": 0.764,
+        "baseline": 0.717,
+        "filled": 0.56
+      },
+      {
+        "label": "Roca derecha",
+        "size": "small",
+        "iou": 0.716,
+        "baseline": 0.614,
+        "filled": 0.637
+      },
+      {
+        "label": "Arbusto seco alto",
+        "size": "small",
+        "iou": 0.728,
+        "baseline": 0.681,
+        "filled": 0.472
+      },
+      {
+        "label": "Cristal dorado",
+        "size": "small",
+        "iou": 0.781,
+        "baseline": 0.724,
+        "filled": 0.564
+      }
+    ],
+    "silhouetteMeanIoU": 0.763,
+    "silhouetteBaseline": 0.712,
+    "silhouetteFilled": 0.595,
+    "surfaces": {
+      "recall": 1,
+      "precision": 0.902
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "desert-temple",
+    "status": "draft",
+    "objects": 14,
+    "silhouette": [
+      {
+        "label": "Palmera",
+        "size": "medium",
+        "iou": 0.924,
+        "baseline": 0.924,
+        "filled": 0.835
+      },
+      {
+        "label": "Templo en ruinas",
+        "size": "large",
+        "iou": 0.959,
+        "baseline": 0.956,
+        "filled": 0.862
+      },
+      {
+        "label": "Estandarte 1",
+        "size": "medium",
+        "iou": 0.808,
+        "baseline": 0.808,
+        "filled": 0.777
+      },
+      {
+        "label": "Estandarte 2",
+        "size": "small",
+        "iou": 0.743,
+        "baseline": 0.743,
+        "filled": 0.919
+      },
+      {
+        "label": "Brasero 1",
+        "size": "small",
+        "iou": 0.759,
+        "baseline": 0.759,
+        "filled": 0.868
+      },
+      {
+        "label": "Brasero 2",
+        "size": "small",
+        "iou": 0.806,
+        "baseline": 0.755,
+        "filled": 0.458
+      },
+      {
+        "label": "Altar",
+        "size": "medium",
+        "iou": 0.846,
+        "baseline": 0.846,
+        "filled": 0.934
+      },
+      {
+        "label": "Cofre",
+        "size": "small",
+        "iou": 0.776,
+        "baseline": 0.742,
+        "filled": 0.874
+      },
+      {
+        "label": "Caja pequeña",
+        "size": "small",
+        "iou": 0.617,
+        "baseline": 0.617,
+        "filled": 0.903
+      },
+      {
+        "label": "Vasija",
+        "size": "small",
+        "iou": 0.69,
+        "baseline": 0.69,
+        "filled": 0.722
+      },
+      {
+        "label": "Cactus",
+        "size": "medium",
+        "iou": 0.844,
+        "baseline": 0.839,
+        "filled": 0.674
+      },
+      {
+        "label": "Esqueleto",
+        "size": "medium",
+        "iou": 0.878,
+        "baseline": 0.826,
+        "filled": 0.649
+      },
+      {
+        "label": "Calavera",
+        "size": "small",
+        "iou": 0.701,
+        "baseline": 0.701,
+        "filled": 0.786
+      },
+      {
+        "label": "Calavera derecha",
+        "size": "small",
+        "iou": 0.643,
+        "baseline": 0.643,
+        "filled": 0.645
+      }
+    ],
+    "silhouetteMeanIoU": 0.785,
+    "silhouetteBaseline": 0.775,
+    "silhouetteFilled": 0.779,
+    "surfaces": {
+      "recall": 0.734,
+      "precision": 0.495
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "dungeon",
+    "status": "draft",
+    "objects": 13,
+    "silhouette": [
+      {
+        "label": "Estandarte 1",
+        "size": "medium",
+        "iou": 0.918,
+        "baseline": 0.838,
+        "filled": 0.524
+      },
+      {
+        "label": "Estandarte 2",
+        "size": "medium",
+        "iou": 0.945,
+        "baseline": 0.842,
+        "filled": 0.448
+      },
+      {
+        "label": "Antorcha 1",
+        "size": "small",
+        "iou": 0.775,
+        "baseline": 0.754,
+        "filled": 0.694
+      },
+      {
+        "label": "Antorcha 2",
+        "size": "small",
+        "iou": 0.797,
+        "baseline": 0.763,
+        "filled": 0.539
+      },
+      {
+        "label": "Antorcha 3",
+        "size": "small",
+        "iou": 0.763,
+        "baseline": 0.763,
+        "filled": 0.893
+      },
+      {
+        "label": "Puerta de rejas",
+        "size": "large",
+        "iou": 0.939,
+        "baseline": 0.93,
+        "filled": 0.871
+      },
+      {
+        "label": "Jaula",
+        "size": "small",
+        "iou": 0.885,
+        "baseline": 0.783,
+        "filled": 0.76
+      },
+      {
+        "label": "Cajas",
+        "size": "small",
+        "iou": 0.805,
+        "baseline": 0.805,
+        "filled": 0.852
+      },
+      {
+        "label": "Barril",
+        "size": "small",
+        "iou": 0.693,
+        "baseline": 0.748,
+        "filled": 0.654
+      },
+      {
+        "label": "Huesos",
+        "size": "small",
+        "iou": 0.74,
+        "baseline": 0.701,
+        "filled": 0.611
+      },
+      {
+        "label": "Pinchos",
+        "size": "small",
+        "iou": 0.793,
+        "baseline": 0.793,
+        "filled": 0.516
+      },
+      {
+        "label": "Barril derecha",
+        "size": "small",
+        "iou": 0.746,
+        "baseline": 0.738,
+        "filled": 0.827
+      },
+      {
+        "label": "Calavera",
+        "size": "small",
+        "iou": 0.618,
+        "baseline": 0.578,
+        "filled": 0.719
+      }
+    ],
+    "silhouetteMeanIoU": 0.801,
+    "silhouetteBaseline": 0.772,
+    "silhouetteFilled": 0.685,
+    "surfaces": {
+      "recall": 0.896,
+      "precision": 0.907
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "green-forest",
+    "status": "draft",
+    "objects": 16,
+    "silhouette": [
+      {
+        "label": "Árbol grande",
+        "size": "large",
+        "iou": 0.982,
+        "baseline": 0.982,
+        "filled": 0.684
+      },
+      {
+        "label": "Farol",
+        "size": "medium",
+        "iou": 0.89,
+        "baseline": 0.876,
+        "filled": 0.679
+      },
+      {
+        "label": "Roca",
+        "size": "medium",
+        "iou": 0.887,
+        "baseline": 0.887,
+        "filled": 0.728
+      },
+      {
+        "label": "Hongos",
+        "size": "small",
+        "iou": 0.763,
+        "baseline": 0.763,
+        "filled": 0.894
+      },
+      {
+        "label": "Tocón",
+        "size": "medium",
+        "iou": 0.809,
+        "baseline": 0.799,
+        "filled": 0.827
+      },
+      {
+        "label": "Hongo",
+        "size": "small",
+        "iou": 0.598,
+        "baseline": 0.598,
+        "filled": 0.854
+      },
+      {
+        "label": "Cascada",
+        "size": "medium",
+        "iou": 0.863,
+        "baseline": 0.863,
+        "filled": 0.977
+      },
+      {
+        "label": "Cajas",
+        "size": "medium",
+        "iou": 0.854,
+        "baseline": 0.848,
+        "filled": 0.741
+      },
+      {
+        "label": "Caja alta",
+        "size": "small",
+        "iou": 0.725,
+        "baseline": 0.725,
+        "filled": 0.873
+      },
+      {
+        "label": "Roca derecha",
+        "size": "medium",
+        "iou": 0.809,
+        "baseline": 0.809,
+        "filled": 0.786
+      },
+      {
+        "label": "Árbol derecho",
+        "size": "large",
+        "iou": 0.944,
+        "baseline": 0.973,
+        "filled": 0.652
+      },
+      {
+        "label": "Hongos derecha",
+        "size": "small",
+        "iou": 0.737,
+        "baseline": 0.737,
+        "filled": 0.716
+      },
+      {
+        "label": "Roca derecha 2",
+        "size": "small",
+        "iou": 0.792,
+        "baseline": 0.773,
+        "filled": 0.772
+      },
+      {
+        "label": "Roca 1",
+        "size": "small",
+        "iou": 0.784,
+        "baseline": 0.784,
+        "filled": 0.502
+      },
+      {
+        "label": "Roca 2",
+        "size": "small",
+        "iou": 0.794,
+        "baseline": 0.736,
+        "filled": 0.753
+      },
+      {
+        "label": "Roca 3",
+        "size": "small",
+        "iou": 0.779,
+        "baseline": 0.719,
+        "filled": 0.715
+      }
+    ],
+    "silhouetteMeanIoU": 0.813,
+    "silhouetteBaseline": 0.805,
+    "silhouetteFilled": 0.76,
+    "surfaces": {
+      "recall": 1,
+      "precision": 0.831
+    },
+    "predictions": {}
+  },
+  {
     "scene": "moon-grotto",
     "status": "draft",
     "objects": 17,
@@ -7,93 +762,489 @@
       {
         "label": "Árbol izquierdo",
         "size": "large",
-        "iou": 0.905
+        "iou": 0.905,
+        "baseline": 0.89,
+        "filled": 0.741
       },
       {
         "label": "Árbol central",
         "size": "large",
-        "iou": 0.879
+        "iou": 0.879,
+        "baseline": 0.879,
+        "filled": 0.604
       },
       {
         "label": "Portal",
         "size": "large",
-        "iou": 0.884
+        "iou": 0.884,
+        "baseline": 0.844,
+        "filled": 0.788
       },
       {
         "label": "Cascada",
         "size": "medium",
-        "iou": 0.75
+        "iou": 0.75,
+        "baseline": 0.75,
+        "filled": 0.874
       },
       {
         "label": "Farol 1",
         "size": "small",
-        "iou": 0.66
+        "iou": 0.66,
+        "baseline": 0.612,
+        "filled": 0.518
       },
       {
         "label": "Farol 2",
         "size": "small",
-        "iou": 0.66
+        "iou": 0.66,
+        "baseline": 0.612,
+        "filled": 0.538
       },
       {
         "label": "Hongos rosas",
         "size": "small",
-        "iou": 0.662
+        "iou": 0.662,
+        "baseline": 0.647,
+        "filled": 0.63
       },
       {
         "label": "Roca turquesa alta",
         "size": "small",
-        "iou": 0.582
+        "iou": 0.582,
+        "baseline": 0.582,
+        "filled": 0.628
       },
       {
         "label": "Roca turquesa baja",
         "size": "small",
-        "iou": 0.571
+        "iou": 0.571,
+        "baseline": 0.571,
+        "filled": 0.742
       },
       {
         "label": "Cristales 1",
         "size": "small",
-        "iou": 0.615
+        "iou": 0.615,
+        "baseline": 0.533,
+        "filled": 0.569
       },
       {
         "label": "Cristales 2",
         "size": "small",
-        "iou": 0.541
+        "iou": 0.541,
+        "baseline": 0.529,
+        "filled": 0.635
       },
       {
         "label": "Cristales 3",
         "size": "small",
-        "iou": 0.694
+        "iou": 0.694,
+        "baseline": 0.533,
+        "filled": 0.493
       },
       {
         "label": "Cristales 4",
         "size": "small",
-        "iou": 0.549
+        "iou": 0.549,
+        "baseline": 0.538,
+        "filled": 0.651
       },
       {
         "label": "Hongo naranja",
         "size": "small",
-        "iou": 0.561
+        "iou": 0.561,
+        "baseline": 0.485,
+        "filled": 0.59
       },
       {
         "label": "Hongo turquesa",
         "size": "small",
-        "iou": 0.561
+        "iou": 0.561,
+        "baseline": 0.498,
+        "filled": 0.557
       },
       {
         "label": "Hongos derecha",
         "size": "small",
-        "iou": 0.652
+        "iou": 0.652,
+        "baseline": 0.652,
+        "filled": 0.692
       },
       {
         "label": "Hongo rosa portal",
         "size": "small",
-        "iou": 0.498
+        "iou": 0.498,
+        "baseline": 0.498,
+        "filled": 0.696
       }
     ],
     "silhouetteMeanIoU": 0.66,
+    "silhouetteBaseline": 0.627,
+    "silhouetteFilled": 0.644,
     "surfaces": {
       "recall": 1,
       "precision": 0.917
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "night-jungle",
+    "status": "draft",
+    "objects": 19,
+    "silhouette": [
+      {
+        "label": "Árbol morado",
+        "size": "large",
+        "iou": 0.983,
+        "baseline": 0.98,
+        "filled": 0.711
+      },
+      {
+        "label": "Farol",
+        "size": "medium",
+        "iou": 0.87,
+        "baseline": 0.854,
+        "filled": 0.516
+      },
+      {
+        "label": "Hongos",
+        "size": "medium",
+        "iou": 0.881,
+        "baseline": 0.837,
+        "filled": 0.701
+      },
+      {
+        "label": "Cristales",
+        "size": "small",
+        "iou": 0.755,
+        "baseline": 0.755,
+        "filled": 0.861
+      },
+      {
+        "label": "Roca",
+        "size": "small",
+        "iou": 0.763,
+        "baseline": 0.763,
+        "filled": 0.817
+      },
+      {
+        "label": "Hongos abajo",
+        "size": "small",
+        "iou": 0.862,
+        "baseline": 0.794,
+        "filled": 0.545
+      },
+      {
+        "label": "Roca abajo",
+        "size": "medium",
+        "iou": 0.788,
+        "baseline": 0.808,
+        "filled": 0.385
+      },
+      {
+        "label": "Cascada",
+        "size": "medium",
+        "iou": 0.869,
+        "baseline": 0.869,
+        "filled": 0.9
+      },
+      {
+        "label": "Arco de ruinas",
+        "size": "large",
+        "iou": 0.928,
+        "baseline": 0.928,
+        "filled": 0.834
+      },
+      {
+        "label": "Ruina derecha",
+        "size": "medium",
+        "iou": 0.858,
+        "baseline": 0.858,
+        "filled": 0.89
+      },
+      {
+        "label": "Hongo derecha",
+        "size": "small",
+        "iou": 0.806,
+        "baseline": 0.762,
+        "filled": 0.686
+      },
+      {
+        "label": "Cristales centro",
+        "size": "small",
+        "iou": 0.799,
+        "baseline": 0.77,
+        "filled": 0.621
+      },
+      {
+        "label": "Pilar pequeño",
+        "size": "small",
+        "iou": 0.762,
+        "baseline": 0.718,
+        "filled": 0.71
+      },
+      {
+        "label": "Cristales plataforma",
+        "size": "small",
+        "iou": 0.683,
+        "baseline": 0.683,
+        "filled": 0.687
+      },
+      {
+        "label": "Roca agua 1",
+        "size": "small",
+        "iou": 0.748,
+        "baseline": 0.748,
+        "filled": 0.868
+      },
+      {
+        "label": "Roca agua 2",
+        "size": "small",
+        "iou": 0.718,
+        "baseline": 0.707,
+        "filled": 0.785
+      },
+      {
+        "label": "Roca agua 3",
+        "size": "small",
+        "iou": 0.712,
+        "baseline": 0.712,
+        "filled": 0.635
+      },
+      {
+        "label": "Roca 4",
+        "size": "small",
+        "iou": 0.589,
+        "baseline": 0.772,
+        "filled": 0.34
+      },
+      {
+        "label": "Roca 5",
+        "size": "small",
+        "iou": 0.802,
+        "baseline": 0.765,
+        "filled": 0.711
+      }
+    ],
+    "silhouetteMeanIoU": 0.799,
+    "silhouetteBaseline": 0.794,
+    "silhouetteFilled": 0.695,
+    "surfaces": {
+      "recall": 0.945,
+      "precision": 0.752
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "violet-ruins",
+    "status": "draft",
+    "objects": 10,
+    "silhouette": [
+      {
+        "label": "Árbol cian",
+        "size": "large",
+        "iou": 0.943,
+        "baseline": 0.947,
+        "filled": 0.517
+      },
+      {
+        "label": "Hongos izquierda",
+        "size": "small",
+        "iou": 0.844,
+        "baseline": 0.768,
+        "filled": 0.595
+      },
+      {
+        "label": "Hongo cian",
+        "size": "small",
+        "iou": 0.836,
+        "baseline": 0.727,
+        "filled": 0.565
+      },
+      {
+        "label": "Farol",
+        "size": "small",
+        "iou": 0.69,
+        "baseline": 0.662,
+        "filled": 0.584
+      },
+      {
+        "label": "Hongos plataforma",
+        "size": "small",
+        "iou": 0.722,
+        "baseline": 0.69,
+        "filled": 0.591
+      },
+      {
+        "label": "Cristal plataforma",
+        "size": "medium",
+        "iou": 0.784,
+        "baseline": 0.751,
+        "filled": 0.567
+      },
+      {
+        "label": "Hongos pequeños",
+        "size": "small",
+        "iou": 0.634,
+        "baseline": 0.595,
+        "filled": 0.61
+      },
+      {
+        "label": "Hongo naranja",
+        "size": "medium",
+        "iou": 0.833,
+        "baseline": 0.811,
+        "filled": 0.64
+      },
+      {
+        "label": "Portal de piedra",
+        "size": "large",
+        "iou": 0.916,
+        "baseline": 0.904,
+        "filled": 0.835
+      },
+      {
+        "label": "Cristales grandes",
+        "size": "medium",
+        "iou": 0.804,
+        "baseline": 0.804,
+        "filled": 0.827
+      }
+    ],
+    "silhouetteMeanIoU": 0.801,
+    "silhouetteBaseline": 0.766,
+    "silhouetteFilled": 0.633,
+    "surfaces": {
+      "recall": 1,
+      "precision": 0.9
+    },
+    "predictions": {}
+  },
+  {
+    "scene": "volcano",
+    "status": "draft",
+    "objects": 16,
+    "silhouette": [
+      {
+        "label": "Entrada de mina",
+        "size": "medium",
+        "iou": 0.886,
+        "baseline": 0.886,
+        "filled": 0.919
+      },
+      {
+        "label": "Poste con farol",
+        "size": "medium",
+        "iou": 0.884,
+        "baseline": 0.865,
+        "filled": 0.671
+      },
+      {
+        "label": "Vagoneta",
+        "size": "small",
+        "iou": 0.785,
+        "baseline": 0.785,
+        "filled": 0.879
+      },
+      {
+        "label": "Barril",
+        "size": "small",
+        "iou": 0.81,
+        "baseline": 0.81,
+        "filled": 0.796
+      },
+      {
+        "label": "Barriles",
+        "size": "small",
+        "iou": 0.787,
+        "baseline": 0.787,
+        "filled": 0.816
+      },
+      {
+        "label": "Cristales 1",
+        "size": "small",
+        "iou": 0.793,
+        "baseline": 0.793,
+        "filled": 0.738
+      },
+      {
+        "label": "Cristales 2",
+        "size": "small",
+        "iou": 0.736,
+        "baseline": 0.736,
+        "filled": 0.7
+      },
+      {
+        "label": "Cristales 3",
+        "size": "medium",
+        "iou": 0.827,
+        "baseline": 0.827,
+        "filled": 0.609
+      },
+      {
+        "label": "Farol colgante",
+        "size": "small",
+        "iou": 0.711,
+        "baseline": 0.711,
+        "filled": 0.615
+      },
+      {
+        "label": "Santuario",
+        "size": "large",
+        "iou": 0.949,
+        "baseline": 0.943,
+        "filled": 0.668
+      },
+      {
+        "label": "Brasero 1",
+        "size": "small",
+        "iou": 0.716,
+        "baseline": 0.716,
+        "filled": 0.707
+      },
+      {
+        "label": "Brasero 2",
+        "size": "small",
+        "iou": 0.754,
+        "baseline": 0.754,
+        "filled": 0.697
+      },
+      {
+        "label": "Bloque de piedra",
+        "size": "medium",
+        "iou": 0.811,
+        "baseline": 0.811,
+        "filled": 0.833
+      },
+      {
+        "label": "Roca lava 1",
+        "size": "small",
+        "iou": 0.783,
+        "baseline": 0.767,
+        "filled": 0.225
+      },
+      {
+        "label": "Roca lava 2",
+        "size": "small",
+        "iou": 0.777,
+        "baseline": 0.777,
+        "filled": 0.745
+      },
+      {
+        "label": "Roca lava 3",
+        "size": "small",
+        "iou": 0.818,
+        "baseline": 0.818,
+        "filled": 0.43
+      }
+    ],
+    "silhouetteMeanIoU": 0.802,
+    "silhouetteBaseline": 0.799,
+    "silhouetteFilled": 0.691,
+    "surfaces": {
+      "recall": 0.806,
+      "precision": 0.808
     },
     "predictions": {}
   }

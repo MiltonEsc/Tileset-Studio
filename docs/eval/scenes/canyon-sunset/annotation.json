@@ -1,0 +1,423 @@
+{
+ "image": "scene.png",
+ "width": 1774,
+ "height": 887,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Ruina con columnas",
+   "box": [
+    45,
+    120,
+    415,
+    550
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Estandarte",
+   "box": [
+    115,
+    292,
+    310,
+    550
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Farol",
+   "box": [
+    478,
+    382,
+    578,
+    550
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cajas",
+   "box": [
+    575,
+    527,
+    748,
+    610
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cactus",
+   "box": [
+    868,
+    470,
+    965,
+    605
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Esqueleto",
+   "box": [
+    995,
+    530,
+    1182,
+    612
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cactus derecha",
+   "box": [
+    1356,
+    496,
+    1455,
+    605
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cofre",
+   "box": [
+    1475,
+    545,
+    1560,
+    605
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cactus alto",
+   "box": [
+    1612,
+    286,
+    1730,
+    448
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Rocas",
+   "box": [
+    385,
+    455,
+    490,
+    550
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cascada de arena",
+   "box": [
+    595,
+    615,
+    710,
+    810
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Roca 1",
+   "box": [
+    0,
+    675,
+    90,
+    755
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca 2",
+   "box": [
+    160,
+    700,
+    255,
+    755
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Rocas 3",
+   "box": [
+    328,
+    680,
+    475,
+    820
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Rocas 4",
+   "box": [
+    1020,
+    690,
+    1135,
+    830
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Roca 5",
+   "box": [
+    845,
+    780,
+    945,
+    840
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     390
+    ],
+    [
+     140,
+     390
+    ],
+    [
+     140,
+     555
+    ],
+    [
+     0,
+     555
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     105,
+     555
+    ],
+    [
+     555,
+     555
+    ],
+    [
+     555,
+     690
+    ],
+    [
+     105,
+     690
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     755
+    ],
+    [
+     305,
+     755
+    ],
+    [
+     305,
+     887
+    ],
+    [
+     0,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     548,
+     610
+    ],
+    [
+     1198,
+     610
+    ],
+    [
+     1198,
+     820
+    ],
+    [
+     548,
+     820
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1188,
+     718
+    ],
+    [
+     1312,
+     718
+    ],
+    [
+     1312,
+     830
+    ],
+    [
+     1188,
+     830
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1302,
+     612
+    ],
+    [
+     1605,
+     612
+    ],
+    [
+     1605,
+     830
+    ],
+    [
+     1302,
+     830
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1510,
+     455
+    ],
+    [
+     1774,
+     455
+    ],
+    [
+     1774,
+     700
+    ],
+    [
+     1510,
+     700
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1505,
+     755
+    ],
+    [
+     1774,
+     755
+    ],
+    [
+     1774,
+     887
+    ],
+    [
+     1505,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     305,
+     800
+    ],
+    [
+     1505,
+     800
+    ],
+    [
+     1505,
+     887
+    ],
+    [
+     305,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     750,
+     383
+    ],
+    [
+     905,
+     383
+    ],
+    [
+     905,
+     450
+    ],
+    [
+     750,
+     450
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1018,
+     338
+    ],
+    [
+     1173,
+     338
+    ],
+    [
+     1173,
+     405
+    ],
+    [
+     1018,
+     405
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1268,
+     253
+    ],
+    [
+     1445,
+     253
+    ],
+    [
+     1445,
+     320
+    ],
+    [
+     1268,
+     320
+    ]
+   ]
+  }
+ ]
+}

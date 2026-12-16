@@ -57,8 +57,26 @@ docs/eval/scenes/<id>/
 
 ## Estado
 
-| Escena | Estado | Notas |
-|---|---|---|
-| moon-grotto | borrador | 17 objetos y 11 zonas de terreno anotados por inspección visual (±4 px). Todavía sin máscaras de píxel. |
+10 escenas, todas en borrador. Cajas y terreno anotados a mano por inspección visual (±6 px); todavía sin máscaras de píxel ni predicciones del modelo.
 
-Objetivo del plan: entre 10 y 20 escenas en estado `final`, de estilos distintos, antes de comparar con SAM. Con una sola escena en borrador, los números sirven para comparar cambios entre sí, no como valores absolutos.
+| Escena | Estilo | Objetos |
+|---|---|---|
+| moon-grotto | gruta nocturna, plataformas (app) | 17 |
+| violet-ruins | ruinas violetas, lava morada | 10 |
+| desert-oasis | desierto sobre fondo de cuadrícula | 15 |
+| canyon-sunset | cañón al atardecer | 16 |
+| night-jungle | jungla nocturna con cascadas | 19 |
+| green-forest | bosque diurno | 16 |
+| crystal-mine | mina de cristales | 21 |
+| dungeon | mazmorra | 13 |
+| desert-temple | templo en el desierto | 14 |
+| volcano | volcán con lava | 16 |
+
+Criterio común: solo objetos del plano jugable. Se excluyen el fondo lejano (planetas, ruinas a lo lejos) y la vegetación menuda. Los líquidos (agua, lava) cuentan como `water`.
+
+## Primeros resultados (método local, sin máscaras)
+
+- **Silueta por contraste:** en las 9 escenas generadas con IA, la IoU de caja media (0,76–0,84) apenas supera la de devolver el recorte entero (+0,01 a +0,05), y la silueta conserva el 60–78 % del recorte. Es decir: con fondos detallados, el método local casi no aísla el objeto. La métrica de cajas no basta para cuantificarlo; hacen falta las máscaras.
+- **Bordes superiores del terreno:** recall 0,61–1,0 y precisión 0,50–0,92. Los peores casos son canyon-sunset y desert-temple, donde hay arena y bordes dorados parecidos al terreno.
+
+Mientras todas las escenas estén en borrador, estos números sirven para comparar métodos entre sí, no como valores absolutos.

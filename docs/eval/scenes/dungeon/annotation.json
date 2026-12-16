@@ -1,0 +1,330 @@
+{
+ "image": "scene.png",
+ "width": 1774,
+ "height": 887,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Estandarte 1",
+   "box": [
+    155,
+    155,
+    250,
+    355
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Estandarte 2",
+   "box": [
+    1485,
+    232,
+    1590,
+    415
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Antorcha 1",
+   "box": [
+    110,
+    335,
+    165,
+    470
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Antorcha 2",
+   "box": [
+    495,
+    340,
+    555,
+    470
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Antorcha 3",
+   "box": [
+    1660,
+    120,
+    1715,
+    278
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Puerta de rejas",
+   "box": [
+    220,
+    262,
+    495,
+    660
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Jaula",
+   "box": [
+    582,
+    185,
+    670,
+    282
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cajas",
+   "box": [
+    135,
+    555,
+    240,
+    660
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Barril",
+   "box": [
+    242,
+    572,
+    310,
+    660
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Huesos",
+   "box": [
+    515,
+    620,
+    610,
+    665
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Pinchos",
+   "box": [
+    1158,
+    615,
+    1295,
+    690
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Barril derecha",
+   "box": [
+    1688,
+    378,
+    1760,
+    452
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Calavera",
+   "box": [
+    1582,
+    418,
+    1625,
+    452
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     660
+    ],
+    [
+     718,
+     660
+    ],
+    [
+     718,
+     887
+    ],
+    [
+     0,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     928,
+     688
+    ],
+    [
+     1774,
+     688
+    ],
+    [
+     1774,
+     887
+    ],
+    [
+     928,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1495,
+     455
+    ],
+    [
+     1774,
+     455
+    ],
+    [
+     1774,
+     688
+    ],
+    [
+     1495,
+     688
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1060,
+     592
+    ],
+    [
+     1165,
+     592
+    ],
+    [
+     1165,
+     690
+    ],
+    [
+     1060,
+     690
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1315,
+     555
+    ],
+    [
+     1500,
+     555
+    ],
+    [
+     1500,
+     688
+    ],
+    [
+     1315,
+     688
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     568,
+     442
+    ],
+    [
+     848,
+     442
+    ],
+    [
+     848,
+     515
+    ],
+    [
+     568,
+     515
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     928,
+     345
+    ],
+    [
+     1108,
+     345
+    ],
+    [
+     1108,
+     412
+    ],
+    [
+     928,
+     412
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1180,
+     270
+    ],
+    [
+     1442,
+     270
+    ],
+    [
+     1442,
+     342
+    ],
+    [
+     1180,
+     342
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     718,
+     735
+    ],
+    [
+     928,
+     735
+    ],
+    [
+     928,
+     887
+    ],
+    [
+     718,
+     887
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,452 @@
+{
+ "image": "scene.png",
+ "width": 1774,
+ "height": 887,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Grúa de madera",
+   "box": [
+    52,
+    155,
+    272,
+    505
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Farol 1",
+   "box": [
+    205,
+    222,
+    260,
+    312
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Farol 2",
+   "box": [
+    478,
+    135,
+    530,
+    212
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Vagoneta",
+   "box": [
+    408,
+    422,
+    500,
+    500
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales 1",
+   "box": [
+    0,
+    405,
+    105,
+    505
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales 2",
+   "box": [
+    158,
+    415,
+    250,
+    505
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales repisa",
+   "box": [
+    490,
+    258,
+    645,
+    342
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Poste con farol",
+   "box": [
+    598,
+    410,
+    730,
+    640
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Caja y barril",
+   "box": [
+    708,
+    572,
+    802,
+    640
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Puente colgante",
+   "box": [
+    816,
+    565,
+    1192,
+    665
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Cristales puente",
+   "box": [
+    985,
+    515,
+    1070,
+    592
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales grandes",
+   "box": [
+    325,
+    608,
+    442,
+    730
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Hongos",
+   "box": [
+    18,
+    710,
+    152,
+    775
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales abajo 1",
+   "box": [
+    680,
+    760,
+    775,
+    840
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales abajo 2",
+   "box": [
+    1300,
+    735,
+    1390,
+    825
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales 3",
+   "box": [
+    1222,
+    568,
+    1280,
+    640
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Hongo",
+   "box": [
+    1505,
+    578,
+    1565,
+    640
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Escalera",
+   "box": [
+    1580,
+    410,
+    1640,
+    640
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cajas",
+   "box": [
+    1645,
+    548,
+    1760,
+    640
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales plataforma",
+   "box": [
+    1340,
+    148,
+    1520,
+    240
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cristales derecha",
+   "box": [
+    1698,
+    335,
+    1765,
+    412
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     505
+    ],
+    [
+     295,
+     505
+    ],
+    [
+     295,
+     770
+    ],
+    [
+     0,
+     770
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     295,
+     505
+    ],
+    [
+     640,
+     505
+    ],
+    [
+     640,
+     640
+    ],
+    [
+     295,
+     640
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     500,
+     640
+    ],
+    [
+     850,
+     640
+    ],
+    [
+     850,
+     830
+    ],
+    [
+     500,
+     830
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1158,
+     640
+    ],
+    [
+     1395,
+     640
+    ],
+    [
+     1395,
+     830
+    ],
+    [
+     1158,
+     830
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1395,
+     640
+    ],
+    [
+     1774,
+     640
+    ],
+    [
+     1774,
+     887
+    ],
+    [
+     1395,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     770
+    ],
+    [
+     240,
+     770
+    ],
+    [
+     240,
+     887
+    ],
+    [
+     0,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     752,
+     326
+    ],
+    [
+     990,
+     326
+    ],
+    [
+     990,
+     462
+    ],
+    [
+     752,
+     462
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1278,
+     235
+    ],
+    [
+     1575,
+     235
+    ],
+    [
+     1575,
+     380
+    ],
+    [
+     1278,
+     380
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1320,
+     485
+    ],
+    [
+     1510,
+     485
+    ],
+    [
+     1510,
+     578
+    ],
+    [
+     1320,
+     578
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1580,
+     410
+    ],
+    [
+     1774,
+     410
+    ],
+    [
+     1774,
+     520
+    ],
+    [
+     1580,
+     520
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     838,
+     740
+    ],
+    [
+     1300,
+     740
+    ],
+    [
+     1300,
+     830
+    ],
+    [
+     838,
+     830
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,361 @@
+{
+ "image": "scene.png",
+ "width": 1774,
+ "height": 887,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Palmera",
+   "box": [
+    0,
+    180,
+    140,
+    500
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Templo en ruinas",
+   "box": [
+    10,
+    20,
+    505,
+    580
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Estandarte 1",
+   "box": [
+    180,
+    160,
+    250,
+    370
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Estandarte 2",
+   "box": [
+    480,
+    450,
+    535,
+    565
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Brasero 1",
+   "box": [
+    180,
+    505,
+    268,
+    580
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Brasero 2",
+   "box": [
+    530,
+    305,
+    605,
+    390
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Altar",
+   "box": [
+    160,
+    580,
+    290,
+    725
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cofre",
+   "box": [
+    750,
+    613,
+    822,
+    690
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Caja pequeña",
+   "box": [
+    702,
+    648,
+    748,
+    690
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Vasija",
+   "box": [
+    824,
+    628,
+    880,
+    690
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cactus",
+   "box": [
+    955,
+    545,
+    1060,
+    718
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Esqueleto",
+   "box": [
+    1115,
+    650,
+    1292,
+    740
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Calavera",
+   "box": [
+    288,
+    675,
+    358,
+    730
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Calavera derecha",
+   "box": [
+    1455,
+    670,
+    1512,
+    712
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     720
+    ],
+    [
+     385,
+     720
+    ],
+    [
+     385,
+     887
+    ],
+    [
+     0,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     385,
+     690
+    ],
+    [
+     885,
+     690
+    ],
+    [
+     885,
+     887
+    ],
+    [
+     385,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     885,
+     718
+    ],
+    [
+     1380,
+     718
+    ],
+    [
+     1380,
+     887
+    ],
+    [
+     885,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1380,
+     690
+    ],
+    [
+     1560,
+     690
+    ],
+    [
+     1560,
+     887
+    ],
+    [
+     1380,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1560,
+     630
+    ],
+    [
+     1774,
+     630
+    ],
+    [
+     1774,
+     887
+    ],
+    [
+     1560,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1685,
+     330
+    ],
+    [
+     1774,
+     330
+    ],
+    [
+     1774,
+     630
+    ],
+    [
+     1685,
+     630
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     385,
+     555
+    ],
+    [
+     665,
+     555
+    ],
+    [
+     665,
+     690
+    ],
+    [
+     385,
+     690
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     755,
+     445
+    ],
+    [
+     930,
+     445
+    ],
+    [
+     930,
+     500
+    ],
+    [
+     755,
+     500
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     998,
+     372
+    ],
+    [
+     1175,
+     372
+    ],
+    [
+     1175,
+     437
+    ],
+    [
+     998,
+     437
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1555,
+     295
+    ],
+    [
+     1774,
+     295
+    ],
+    [
+     1774,
+     345
+    ],
+    [
+     1555,
+     345
+    ]
+   ]
+  }
+ ]
+}

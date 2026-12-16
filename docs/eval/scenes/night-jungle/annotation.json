@@ -1,0 +1,411 @@
+{
+ "image": "scene.png",
+ "width": 1774,
+ "height": 887,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Árbol morado",
+   "box": [
+    0,
+    0,
+    715,
+    520
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Farol",
+   "box": [
+    440,
+    305,
+    550,
+    522
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Hongos",
+   "box": [
+    305,
+    382,
+    448,
+    500
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cristales",
+   "box": [
+    35,
+    460,
+    145,
+    522
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca",
+   "box": [
+    150,
+    445,
+    240,
+    522
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Hongos abajo",
+   "box": [
+    18,
+    650,
+    145,
+    730
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca abajo",
+   "box": [
+    230,
+    640,
+    345,
+    740
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cascada",
+   "box": [
+    538,
+    585,
+    680,
+    780
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Arco de ruinas",
+   "box": [
+    1270,
+    272,
+    1590,
+    580
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Ruina derecha",
+   "box": [
+    1565,
+    410,
+    1700,
+    580
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Hongo derecha",
+   "box": [
+    1395,
+    500,
+    1480,
+    580
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales centro",
+   "box": [
+    1065,
+    620,
+    1175,
+    690
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Pilar pequeño",
+   "box": [
+    735,
+    505,
+    795,
+    580
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales plataforma",
+   "box": [
+    795,
+    248,
+    875,
+    292
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca agua 1",
+   "box": [
+    460,
+    730,
+    565,
+    790
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca agua 2",
+   "box": [
+    805,
+    750,
+    890,
+    800
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca agua 3",
+   "box": [
+    1010,
+    760,
+    1100,
+    810
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca 4",
+   "box": [
+    1285,
+    690,
+    1380,
+    770
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca 5",
+   "box": [
+    1545,
+    695,
+    1640,
+    770
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     522
+    ],
+    [
+     540,
+     522
+    ],
+    [
+     540,
+     770
+    ],
+    [
+     0,
+     770
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     675,
+     582
+    ],
+    [
+     878,
+     582
+    ],
+    [
+     878,
+     770
+    ],
+    [
+     675,
+     770
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1188,
+     582
+    ],
+    [
+     1774,
+     582
+    ],
+    [
+     1774,
+     770
+    ],
+    [
+     1188,
+     770
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     822,
+     690
+    ],
+    [
+     1195,
+     690
+    ],
+    [
+     1195,
+     770
+    ],
+    [
+     822,
+     770
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     762
+    ],
+    [
+     472,
+     762
+    ],
+    [
+     472,
+     887
+    ],
+    [
+     0,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1420,
+     762
+    ],
+    [
+     1774,
+     762
+    ],
+    [
+     1774,
+     887
+    ],
+    [
+     1420,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     698,
+     292
+    ],
+    [
+     948,
+     292
+    ],
+    [
+     948,
+     368
+    ],
+    [
+     698,
+     368
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     970,
+     432
+    ],
+    [
+     1188,
+     432
+    ],
+    [
+     1188,
+     505
+    ],
+    [
+     970,
+     505
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1508,
+     185
+    ],
+    [
+     1774,
+     185
+    ],
+    [
+     1774,
+     265
+    ],
+    [
+     1508,
+     265
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     472,
+     775
+    ],
+    [
+     1420,
+     775
+    ],
+    [
+     1420,
+     887
+    ],
+    [
+     472,
+     887
+    ]
+   ]
+  }
+ ]
+}

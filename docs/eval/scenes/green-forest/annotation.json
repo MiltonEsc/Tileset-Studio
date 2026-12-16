@@ -1,0 +1,360 @@
+{
+ "image": "scene.png",
+ "width": 1774,
+ "height": 887,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Árbol grande",
+   "box": [
+    0,
+    0,
+    760,
+    600
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Farol",
+   "box": [
+    355,
+    345,
+    490,
+    595
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Roca",
+   "box": [
+    0,
+    460,
+    170,
+    595
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Hongos",
+   "box": [
+    95,
+    530,
+    200,
+    598
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Tocón",
+   "box": [
+    562,
+    535,
+    708,
+    612
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Hongo",
+   "box": [
+    515,
+    572,
+    557,
+    612
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cascada",
+   "box": [
+    898,
+    640,
+    1040,
+    815
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Cajas",
+   "box": [
+    1312,
+    468,
+    1460,
+    600
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Caja alta",
+   "box": [
+    1512,
+    322,
+    1600,
+    378
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca derecha",
+   "box": [
+    1440,
+    510,
+    1572,
+    600
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Árbol derecho",
+   "box": [
+    1310,
+    0,
+    1774,
+    420
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Hongos derecha",
+   "box": [
+    1500,
+    688,
+    1592,
+    748
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca derecha 2",
+   "box": [
+    1592,
+    675,
+    1700,
+    748
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca 1",
+   "box": [
+    425,
+    735,
+    535,
+    815
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca 2",
+   "box": [
+    1080,
+    745,
+    1155,
+    815
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca 3",
+   "box": [
+    770,
+    762,
+    860,
+    815
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     595
+    ],
+    [
+     440,
+     595
+    ],
+    [
+     440,
+     800
+    ],
+    [
+     0,
+     800
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     435,
+     618
+    ],
+    [
+     900,
+     618
+    ],
+    [
+     900,
+     800
+    ],
+    [
+     435,
+     800
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1040,
+     605
+    ],
+    [
+     1675,
+     605
+    ],
+    [
+     1675,
+     800
+    ],
+    [
+     1040,
+     800
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1452,
+     378
+    ],
+    [
+     1774,
+     378
+    ],
+    [
+     1774,
+     605
+    ],
+    [
+     1452,
+     605
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1282,
+     748
+    ],
+    [
+     1774,
+     748
+    ],
+    [
+     1774,
+     887
+    ],
+    [
+     1282,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     840
+    ],
+    [
+     745,
+     840
+    ],
+    [
+     745,
+     887
+    ],
+    [
+     0,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     693,
+     405
+    ],
+    [
+     925,
+     405
+    ],
+    [
+     925,
+     485
+    ],
+    [
+     693,
+     485
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1010,
+     308
+    ],
+    [
+     1258,
+     308
+    ],
+    [
+     1258,
+     390
+    ],
+    [
+     1010,
+     390
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     640,
+     815
+    ],
+    [
+     1288,
+     815
+    ],
+    [
+     1288,
+     887
+    ],
+    [
+     640,
+     887
+    ]
+   ]
+  }
+ ]
+}

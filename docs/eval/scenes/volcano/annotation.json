@@ -1,0 +1,381 @@
+{
+ "image": "scene.png",
+ "width": 1774,
+ "height": 887,
+ "status": "draft",
+ "notes": "Anotación a mano por inspección visual (±6 px). Solo objetos del plano jugable; se excluyen fondo lejano y vegetación menuda. Líquidos (agua, lava) como water.",
+ "objects": [
+  {
+   "label": "Entrada de mina",
+   "box": [
+    45,
+    415,
+    245,
+    600
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Poste con farol",
+   "box": [
+    278,
+    368,
+    400,
+    598
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Vagoneta",
+   "box": [
+    120,
+    528,
+    250,
+    600
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Barril",
+   "box": [
+    0,
+    505,
+    62,
+    600
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Barriles",
+   "box": [
+    340,
+    520,
+    455,
+    600
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales 1",
+   "box": [
+    85,
+    250,
+    210,
+    330
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales 2",
+   "box": [
+    1322,
+    618,
+    1420,
+    675
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Cristales 3",
+   "box": [
+    90,
+    710,
+    240,
+    810
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Farol colgante",
+   "box": [
+    488,
+    85,
+    532,
+    200
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Santuario",
+   "box": [
+    1492,
+    170,
+    1774,
+    480
+   ],
+   "size": "large"
+  },
+  {
+   "label": "Brasero 1",
+   "box": [
+    1400,
+    415,
+    1482,
+    470
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Brasero 2",
+   "box": [
+    1680,
+    420,
+    1745,
+    520
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Bloque de piedra",
+   "box": [
+    1118,
+    587,
+    1272,
+    670
+   ],
+   "size": "medium"
+  },
+  {
+   "label": "Roca lava 1",
+   "box": [
+    560,
+    650,
+    640,
+    740
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca lava 2",
+   "box": [
+    930,
+    755,
+    1040,
+    830
+   ],
+   "size": "small"
+  },
+  {
+   "label": "Roca lava 3",
+   "box": [
+    1550,
+    725,
+    1690,
+    820
+   ],
+   "size": "small"
+  }
+ ],
+ "terrain": [
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     330
+    ],
+    [
+     270,
+     330
+    ],
+    [
+     270,
+     415
+    ],
+    [
+     0,
+     415
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     600
+    ],
+    [
+     545,
+     600
+    ],
+    [
+     545,
+     790
+    ],
+    [
+     0,
+     790
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     905,
+     672
+    ],
+    [
+     1562,
+     672
+    ],
+    [
+     1562,
+     790
+    ],
+    [
+     905,
+     790
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1335,
+     470
+    ],
+    [
+     1630,
+     470
+    ],
+    [
+     1630,
+     672
+    ],
+    [
+     1335,
+     672
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     1545,
+     570
+    ],
+    [
+     1774,
+     570
+    ],
+    [
+     1774,
+     887
+    ],
+    [
+     1545,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "ground",
+   "polygon": [
+    [
+     0,
+     780
+    ],
+    [
+     310,
+     780
+    ],
+    [
+     310,
+     887
+    ],
+    [
+     0,
+     887
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     540,
+     385
+    ],
+    [
+     790,
+     385
+    ],
+    [
+     790,
+     475
+    ],
+    [
+     540,
+     475
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     810,
+     272
+    ],
+    [
+     975,
+     272
+    ],
+    [
+     975,
+     350
+    ],
+    [
+     810,
+     350
+    ]
+   ]
+  },
+  {
+   "kind": "platform",
+   "polygon": [
+    [
+     1012,
+     432
+    ],
+    [
+     1196,
+     432
+    ],
+    [
+     1196,
+     515
+    ],
+    [
+     1012,
+     515
+    ]
+   ]
+  },
+  {
+   "kind": "water",
+   "polygon": [
+    [
+     280,
+     735
+    ],
+    [
+     1550,
+     735
+    ],
+    [
+     1550,
+     887
+    ],
+    [
+     280,
+     887
+    ]
+   ]
+  }
+ ]
+}
