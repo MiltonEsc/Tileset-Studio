@@ -66,7 +66,7 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
     // Level planning and its critique can use a stronger model (SCENE_MODEL);
     // reasoning models get a bounded effort so the output budget is not spent thinking.
     const planning=scene||critique
-    const model=text?(planning&&process.env.SCENE_MODEL)||'gpt-4.1-mini':'gpt-image-2'
+    const model=text?planning?process.env.SCENE_MODEL||'gpt-5.4-mini':'gpt-4.1-mini':'gpt-image-2'
     const reasoning=planning&&/^(gpt-5|gpt-6|o\d)/.test(model)?{reasoning:{effort:process.env.SCENE_REASONING||'low'}}:{}
     const options={model,prompt,quality,size:'1024x1024',n:1}
     const requestHeaders={Authorization:'Bearer '+key}

@@ -1,0 +1,28 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Comparación de modelos del plano</title>
+<style>
+body{background:#101721;color:#e6eff6;font:14px system-ui;margin:24px}
+h1{font-size:20px}p{color:#b4c6d8;max-width:900px}
+table{border-collapse:collapse}th,td{padding:8px;vertical-align:top}
+th{color:#2fd6a6;text-align:left}td img{width:420px;image-rendering:pixelated;display:block;border:1px solid #2d3b50}
+td small{color:#8aa;display:block;max-width:420px;margin-top:4px}
+</style>
+<h1>Niveles creados desde una descripción, con tres modelos (2026-12-16)</h1>
+<p>Mismas descripciones, mismo harness y colocación de props en el motor. Solo cambia el modelo que diseña el plano. Por defecto ahora: gpt-5.4-mini.</p>
+<p><b>Bosque:</b> plataformas al atardecer, cruza dos lagos con plataformas flotantes, sube por escalones de piedra y termina en un portal antiguo arriba a la derecha.<br>
+<b>Cueva:</b> cueva nocturna de cristales, plataformas a distintas alturas, pozas, hongos luminosos y un árbol ancestral como meta al final.<br>
+<b>Aldea:</b> vista desde arriba, dos casas, caminos de tierra que lo conectan todo, lago al este con orilla de arena, árboles y farolas a lo largo del camino.</p>
+<table>
+<tr><th></th><th>gpt-4.1-mini (anterior)</th><th>gpt-5.4-mini (por defecto)</th><th>gpt-5.5</th></tr>
+<tr><th>Bosque</th>
+<td><img src="bosque-gpt-4.1-mini.png"><small>Sin portal.</small></td>
+<td><img src="bosque-gpt-5.4-mini.png"><small>Dos lagos, escalones y portal arriba a la derecha.</small></td>
+<td><img src="bosque-gpt-5.5.png"><small>Correcto, muy parecido.</small></td></tr>
+<tr><th>Cueva</th>
+<td><img src="cueva-gpt-4.1-mini.png"><small>Hierba bajo la piedra, aspecto incoherente.</small></td>
+<td><img src="cueva-gpt-5.4-mini.png"><small>Ruta ascendente con pozas; la meta es un árbol normal.</small></td>
+<td><img src="cueva-gpt-5.5.png"><small>La más bonita; el árbol ancestral quedó al inicio (marcado para revisión).</small></td></tr>
+<tr><th>Aldea</th>
+<td><img src="aldea-gpt-4.1-mini.png"><small>Sin casas, bloques rojos sin sentido.</small></td>
+<td><img src="aldea-gpt-5.4-mini.png"><small>Casas, camino conectado, farolas y lago con orilla.</small></td>
+<td><img src="aldea-gpt-5.5.png"><small>La más completa.</small></td></tr>
+</table></html>
