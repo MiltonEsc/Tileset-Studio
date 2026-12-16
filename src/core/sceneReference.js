@@ -44,7 +44,7 @@ export async function readReference(file){
     s.drawImage(c,0,0,96,96)
     const colors=referenceColors(s.getImageData(0,0,96,96).data)
     if(!colors.length)throw Error('empty')
-    return {png:c.toDataURL('image/png').split(',')[1],colors,width:c.width,height:c.height}
+    return {file,originalWidth:image.width,originalHeight:image.height,png:c.toDataURL('image/png').split(',')[1],colors,width:c.width,height:c.height}
   }finally{image.close()}
 }
 

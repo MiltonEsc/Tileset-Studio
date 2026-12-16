@@ -74,7 +74,7 @@ app.use('/api',async(req,res,next)=>{
   if(!req.user)return res.sendStatus(401)
   next()
 })
-app.post('/api/scenes',express.json({limit:'5mb'}),async(req,res)=>{
+app.post('/api/scenes',express.json({limit:'24mb'}),async(req,res)=>{
   res.json(await saveScene(db,req.user.id,req.body||{}))
 })
 app.post('/api/art',async(req,res)=>{

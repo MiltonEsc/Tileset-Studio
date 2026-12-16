@@ -1,3 +1,4 @@
+import {imageLevel} from '../src/core/imageLevel.js'
 import {applyArtwork} from '../src/core/sceneArtwork.js'
 import {buildScene} from '../src/core/sceneBundle.js'
 import {randomUUID} from 'node:crypto'
@@ -7,11 +8,11 @@ const format=({content,...row})=>({...content,...row})
 
 // A retry with the same request id returns the original resources, even
 // when a first response was lost after COMMIT. Never update a user level.
-export async function saveScene(db,owner,{requestId,plan,size,background,artwork,colors}={}){
+export async function saveScene(db,owner,{requestId,plan,size,background,artwork,colors,source}={}){
   let bundle
   try{
     if(typeof requestId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(requestId))throw Error()
-    bundle=applyArtwork(buildScene(plan,size),artwork,colors)
+    bundle=source?imageLevel(source,size):applyArtwork(buildScene(plan,size),artwork,colors)
     if(background!==undefined){
       const {layers,width,height}=bundle.level
       const profile=layers[0].tileset.profile
@@ -47,7 +48,7 @@ export async function saveScene(db,owner,{requestId,plan,size,background,artwork
     for(const row of bundle.assets)assets.push(await insert('assets',row))
     for(const row of bundle.tilesets)tilesets.push(await insert('tilesets',row))
     bundle.level.layers[0].tileset.profile.assetIds=assets.map(a=>a.id)
-    bundle.level.layers.forEach((l,i)=>{l.tileset.savedId=tilesets[i].id})
+    tilesets.forEach((t,i)=>{bundle.level.layers[i].tileset.savedId=t.id})
     for(const prop of bundle.level.placed_props)prop.assetId=assets[prop.assetId].id
     const level=await insert('levels',bundle.level,requestId)
     await client.query('COMMIT')
