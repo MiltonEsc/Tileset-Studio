@@ -1,3 +1,5 @@
+// Renders the platform designs captured by check-gpt-live.mjs (specs.json) on a test map.
+//   node scripts/render-platform-specs.mjs <dir with specs.json>  →  <dir>/grid.png
 import fs from 'node:fs'
 globalThis.ImageData ??= class { constructor(d,w,h){this.data=d;this.width=w;this.height=h} }
 const {parsePlatformSpec}=await import('../src/core/artSpec.js')
