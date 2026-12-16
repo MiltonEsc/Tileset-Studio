@@ -1,0 +1,100 @@
+[
+  {
+    "scene": "moon-grotto",
+    "status": "draft",
+    "objects": 17,
+    "silhouette": [
+      {
+        "label": "Árbol izquierdo",
+        "size": "large",
+        "iou": 0.905
+      },
+      {
+        "label": "Árbol central",
+        "size": "large",
+        "iou": 0.879
+      },
+      {
+        "label": "Portal",
+        "size": "large",
+        "iou": 0.884
+      },
+      {
+        "label": "Cascada",
+        "size": "medium",
+        "iou": 0.75
+      },
+      {
+        "label": "Farol 1",
+        "size": "small",
+        "iou": 0.66
+      },
+      {
+        "label": "Farol 2",
+        "size": "small",
+        "iou": 0.66
+      },
+      {
+        "label": "Hongos rosas",
+        "size": "small",
+        "iou": 0.662
+      },
+      {
+        "label": "Roca turquesa alta",
+        "size": "small",
+        "iou": 0.582
+      },
+      {
+        "label": "Roca turquesa baja",
+        "size": "small",
+        "iou": 0.571
+      },
+      {
+        "label": "Cristales 1",
+        "size": "small",
+        "iou": 0.615
+      },
+      {
+        "label": "Cristales 2",
+        "size": "small",
+        "iou": 0.541
+      },
+      {
+        "label": "Cristales 3",
+        "size": "small",
+        "iou": 0.694
+      },
+      {
+        "label": "Cristales 4",
+        "size": "small",
+        "iou": 0.549
+      },
+      {
+        "label": "Hongo naranja",
+        "size": "small",
+        "iou": 0.561
+      },
+      {
+        "label": "Hongo turquesa",
+        "size": "small",
+        "iou": 0.561
+      },
+      {
+        "label": "Hongos derecha",
+        "size": "small",
+        "iou": 0.652
+      },
+      {
+        "label": "Hongo rosa portal",
+        "size": "small",
+        "iou": 0.498
+      }
+    ],
+    "silhouetteMeanIoU": 0.66,
+    "surfaces": {
+      "recall": 1,
+      "precision": 0.917
+    },
+    "predictions": {}
+  }
+]

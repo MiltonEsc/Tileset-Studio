@@ -1,0 +1,39 @@
+{
+  "image": "scene.png",
+  "width": 1536,
+  "height": 864,
+  "status": "draft",
+  "notes": "Primera anotación a mano por inspección visual; cajas aproximadas (±4 px). Sin máscaras de píxel todavía. Revisar antes de usar como referencia definitiva.",
+  "objects": [
+    {"label": "Árbol izquierdo", "box": [4, 490, 158, 706], "size": "large"},
+    {"label": "Árbol central", "box": [548, 522, 702, 738], "size": "large"},
+    {"label": "Portal", "box": [1282, 492, 1406, 642], "size": "large"},
+    {"label": "Cascada", "box": [196, 638, 250, 770], "size": "medium"},
+    {"label": "Farol 1", "box": [928, 646, 962, 704], "size": "small"},
+    {"label": "Farol 2", "box": [1024, 646, 1058, 704], "size": "small"},
+    {"label": "Hongos rosas", "box": [1122, 545, 1212, 578], "size": "small"},
+    {"label": "Roca turquesa alta", "box": [494, 545, 540, 578], "size": "small"},
+    {"label": "Roca turquesa baja", "box": [398, 641, 442, 673], "size": "small"},
+    {"label": "Cristales 1", "box": [226, 545, 258, 578], "size": "small"},
+    {"label": "Cristales 2", "box": [320, 641, 352, 673], "size": "small"},
+    {"label": "Cristales 3", "box": [768, 705, 800, 738], "size": "small"},
+    {"label": "Cristales 4", "box": [1248, 608, 1280, 642], "size": "small"},
+    {"label": "Hongo naranja", "box": [356, 641, 380, 673], "size": "small"},
+    {"label": "Hongo turquesa", "box": [162, 674, 188, 706], "size": "small"},
+    {"label": "Hongos derecha", "box": [994, 672, 1084, 706], "size": "small"},
+    {"label": "Hongo rosa portal", "box": [1218, 610, 1244, 642], "size": "small"}
+  ],
+  "terrain": [
+    {"kind": "ground", "polygon": [[0,703],[192,703],[192,800],[0,800]]},
+    {"kind": "ground", "polygon": [[288,670],[448,670],[448,800],[288,800]]},
+    {"kind": "ground", "polygon": [[544,735],[800,735],[800,800],[544,800]]},
+    {"kind": "ground", "polygon": [[864,703],[1088,703],[1088,800],[864,800]]},
+    {"kind": "ground", "polygon": [[1216,638],[1408,638],[1408,800],[1216,800]]},
+    {"kind": "platform", "polygon": [[160,575],[288,575],[288,640],[160,640]]},
+    {"kind": "platform", "polygon": [[416,575],[544,575],[544,640],[416,640]]},
+    {"kind": "platform", "polygon": [[1088,575],[1216,575],[1216,640],[1088,640]]},
+    {"kind": "water", "polygon": [[192,768],[288,768],[288,832],[192,832]]},
+    {"kind": "water", "polygon": [[448,768],[512,768],[512,832],[448,832]]},
+    {"kind": "water", "polygon": [[1120,768],[1216,768],[1216,832],[1120,832]]}
+  ]
+}
