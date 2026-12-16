@@ -2,7 +2,7 @@ import {inventoryFormat,inventoryInstructions,validateInventory} from '../src/co
 import {sceneReferenceInput} from '../src/core/sceneReference.js'
 import {directScene} from '../src/core/sceneDirection.js'
 import {buildScene} from '../src/core/sceneBundle.js'
-import {sceneFormat,sceneInstructions,parseScene,editPrompt} from '../src/core/sceneSpec.js'
+import {sceneFormat,sceneInstructions,parseScene,editPrompt,validateScene} from '../src/core/sceneSpec.js'
 import {paletteFormat,revisionFormat,revisionInstructions} from '../src/core/artSpec.js'
 import {critiqueFormat,critiqueInstructions,parseCritique,critiqueInput,validLevelPng} from '../src/core/planCritique.js'
 const headers={'Cache-Control':'no-store'}
@@ -63,7 +63,11 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
     if(input.image!==undefined&&kind==='text'&&(!critique||!validLevelPng(input.image)))return reply(400)
     operation=inventory?'inventory':scene?"scene":revision?"revision":critique?'critique':kind
     const format=inventory?inventoryFormat:scene?sceneFormat:revision?revisionFormat:critique?critiqueFormat:input.palette===true?paletteFormat:null
-    const model=text?'gpt-4.1-mini':'gpt-image-2'
+    // Level planning and its critique can use a stronger model (SCENE_MODEL);
+    // reasoning models get a bounded effort so the output budget is not spent thinking.
+    const planning=scene||critique
+    const model=text?(planning&&process.env.SCENE_MODEL)||'gpt-4.1-mini':'gpt-image-2'
+    const reasoning=planning&&/^(gpt-5|gpt-6|o\d)/.test(model)?{reasoning:{effort:process.env.SCENE_REASONING||'low'}}:{}
     const options={model,prompt,quality,size:'1024x1024',n:1}
     const requestHeaders={Authorization:'Bearer '+key}
     let body,path
@@ -78,7 +82,7 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
       path='images/edits'
     }else{
       requestHeaders['Content-Type']='application/json'
-      body=JSON.stringify(text?{model,instructions:inventory?inventoryInstructions:scene?[sceneInstructions,reference?.instructions].filter(Boolean).join(' '):revision?revisionInstructions:critique?critiqueInstructions:system,input:reference?.input??(critique?critiqueInput(prompt,input.image):scene?scenePrompt:prompt),...(format?{text:{format}}:{}),max_output_tokens:scene||inventory?12000:4096,store:false}:options)
+      body=JSON.stringify(text?{model,instructions:inventory?inventoryInstructions:scene?[sceneInstructions,reference?.instructions].filter(Boolean).join(' '):revision?revisionInstructions:critique?critiqueInstructions:system,input:reference?.input??(critique?critiqueInput(prompt,input.image):scene?scenePrompt:prompt),...(format?{text:{format}}:{}),max_output_tokens:scene||inventory?12000:4096,...reasoning,store:false}:options)
       path=text?'responses':'images/generations'
     }
     const units=text?1:({low:5,medium:10,high:20})[quality]
@@ -110,7 +114,7 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
       }
       if(scene){
         try{
-          const plan=directScene(parseScene(output),prompt)
+          const plan=validateScene(directScene(parseScene(output),prompt))
           buildScene(plan,16)
           return reply(200,{text:JSON.stringify(plan),model})
         }catch{return fail(422,'invalid_scene')}

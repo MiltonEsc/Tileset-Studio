@@ -1,3 +1,4 @@
+import {validateScene} from '../src/core/sceneSpec.js'
 import {platformExample} from '../src/core/platformExample.js'
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -166,7 +167,7 @@ test('a fluorescent forest description survives a generic night response without
   })
   assert.equal(calls,1)
   assert.equal(result.status,200)
-  assert.deepEqual(JSON.parse((await result.json()).text),moonPlan)
+  assert.deepEqual(JSON.parse((await result.json()).text),validateScene(moonPlan))
 })
 
 test('a scene reference uses a single vision input, and bad images are rejected before charging',async()=>{

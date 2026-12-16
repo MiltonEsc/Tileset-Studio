@@ -22,6 +22,8 @@ services:
       PGUSER: studio_api
       PGPASSWORD: ${STUDIO_PASSWORD}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SCENE_MODEL: ${SCENE_MODEL:-}
+      SCENE_REASONING: ${SCENE_REASONING:-}
     depends_on:
       db:
         condition: service_healthy

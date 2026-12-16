@@ -1,3 +1,4 @@
+import { validateScene } from './sceneSpec.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { describeStages, feedbackPrompt, placementIssues, droppedDesigns, buriedWater } from './describe.js'
@@ -163,7 +164,7 @@ test('retries edit the previous plan; the first attempt does not', async () => {
   const plan = crowded()
   await run(async args => (sent.push(args), JSON.stringify(sent.length === 1 ? plan : platformExample)))
   assert.equal(sent[0].previous, undefined)
-  assert.deepEqual(sent[1].previous, plan)
+  assert.deepEqual(sent[1].previous, validateScene(plan))
 })
 
 test('with a rendered image the critique can ask for an edit; without it only review', async () => {

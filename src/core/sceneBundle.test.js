@@ -1,3 +1,4 @@
+import {validateScene} from './sceneSpec.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {platformFixture,sceneFixture as sample} from '../../scripts/sceneFixture.mjs'
@@ -12,7 +13,15 @@ test('scene data is deterministic and props are reusable with bounded footprints
   assert.deepEqual(a,buildScene(plan,16))
   assert.equal(a.tilesets.length,4)
   assert.equal(a.assets.length,7)
-  assert.equal(a.level.placed_props.length,83)
+  // The engine never puts top-down props on paths or water; in this crowded map
+  // that leaves room for 78 of the requested copies.
+  assert.equal(a.level.placed_props.length,78)
+  const layersNow=readLevelLayers(a.level)
+  for(const p of a.level.placed_props){
+    const asset=a.assets[p.assetId]
+    for(let y=p.y;y<p.y+asset.rows;y++)for(let x=p.x;x<p.x+asset.cols;x++)
+      for(const l of layersNow.slice(1))assert.equal(l.grid[y*48+x],0,'prop on a path or water at '+x+','+y)
+  }
   const occupied=new Set()
   for(const prop of a.level.placed_props){
     const asset=a.assets[prop.assetId]
@@ -161,4 +170,19 @@ test('the moon forest player reaches the portal in six jumps',async()=>{
   }
   assert.ok(player.x>=42&&player.x<43)
   assert.equal(player.y,20)
+})
+
+test('top-down groups near a path line it, spill out of a small box and never block it',()=>{
+  const plan=validateScene({...sample,props:[{...sample.props.find(p=>p.design==='lamp'),count:8,x:0,y:0,w:1,h:2,near:'path'}]})
+  const {level,assets}=buildScene(plan,16)
+  const [floor,...rest]=readLevelLayers(level)
+  const path=new Uint8Array(48*24)
+  rest.forEach((l,i)=>{if(!plan.layers[i+1].blocks&&plan.layers[i+1].biome!=='ocean')l.grid.forEach((v,k)=>{if(v)path[k]=1})})
+  assert.equal(level.placed_props.length,8)
+  for(const p of level.placed_props){
+    const a=assets[p.assetId],fx=p.x,fy=p.y+a.rows-1
+    let close=false
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(path[(fy+dy)*48+fx+dx])close=true
+    assert.ok(close,'lamp at '+p.x+','+p.y+' is not next to a path')
+  }
 })

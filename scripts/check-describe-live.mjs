@@ -10,7 +10,8 @@ const cases=[
   ['cueva','Cueva nocturna de cristales con plataformas a distintas alturas, pozas de agua, hongos luminosos y un árbol ancestral como meta al final.'],
   ['aldea','Aldea vista desde arriba con dos casas, caminos de tierra que conectan todo, un lago al este con orilla de arena, árboles y farolas a lo largo del camino.'],
 ]
-const out='node_modules/live'
+const out=process.argv[2]||'node_modules/live'
+fs.mkdirSync(out,{recursive:true})
 const browser=await chromium.launch()
 const results=[]
 try{
@@ -22,9 +23,9 @@ try{
     page.on('response',async r=>{
       if(!r.url().endsWith('/api/art'))return
       const body=r.request().postDataJSON()
-      let text=''
-      try{text=(await r.json()).text||''}catch{}
-      calls.push({kind:body.kind,scene:!!body.scene,critique:!!body.critique,image:!!body.image,edit:!!body.previous,status:r.status(),feedback:body.prompt?.split('rejected your previous plan: ')[1]?.split('. Produce')[0]||null,text})
+      let text='',model=''
+      try{const j=await r.json();text=j.text||'';model=j.model||''}catch{}
+      calls.push({model,kind:body.kind,scene:!!body.scene,critique:!!body.critique,image:!!body.image,edit:!!body.previous,status:r.status(),feedback:body.prompt?.split('rejected your previous plan: ')[1]?.split('. Produce')[0]||null,text})
     })
     await page.request.post('/api/auth/signup',{data:{email:randomUUID()+'@example.invalid',password:randomUUID()}})
     const click=label=>page.getByText(label,{exact:true}).filter({visible:true}).first().click()

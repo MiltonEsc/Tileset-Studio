@@ -136,9 +136,73 @@ function populatePlatforms(plan,assets,terrain,props){
   }
 }
 
+// Distance in cells from every cell to the nearest marked one (4-neighbour BFS).
+function distanceField(mask){
+  const dist=new Int16Array(mask.length).fill(-1),queue=[]
+  mask.forEach((v,k)=>{if(v){dist[k]=0;queue.push(k)}})
+  for(let h=0;h<queue.length;h++){
+    const k=queue[h],x=k%width
+    for(const n of [x>0?k-1:-1,x<width-1?k+1:-1,k-width,k+width]){
+      if(n<0||n>=mask.length||dist[n]>=0)continue
+      dist[n]=dist[k]+1;queue.push(n)
+    }
+  }
+  return dist
+}
+
+// Top-down placement is spatial work the model does badly: it gives a box, a
+// count and what to stay near; the engine finds room for every copy, spills
+// out of a box that is too small, keeps paths and water clear and spreads
+// copies of one group apart.
+function placeTopdown(plan,grids,assets,props,used){
+  const path=new Uint8Array(width*height),water=new Uint8Array(width*height),edge=new Uint8Array(width*height)
+  plan.layers.forEach((layer,i)=>{
+    if(!i)return
+    const target=layer.biome==='ocean'||layer.blocks?water:path
+    grids[i].forEach((v,k)=>{if(v)target[k]=1})
+  })
+  for(let x=0;x<width;x++){edge[x]=edge[(height-1)*width+x]=1}
+  for(let y=0;y<height;y++){edge[y*width]=edge[y*width+width-1]=1}
+  const near={path:distanceField(path),water:distanceField(water),edge:distanceField(edge)}
+  for(const [i,group] of plan.props.entries()){
+    const asset=makeAsset(group,plan._size)
+    const id=assets.length
+    const {cols,rows}=asset
+    const spread=new Uint8Array(width*height)
+    const field=near[group.near]
+    const fits=(x,y)=>{
+      for(let v=y;v<y+rows;v++)for(let u=x;u<x+cols;u++){
+        const k=v*width+u
+        if(used[k]||spread[k]||path[k]||water[k])return false
+      }
+      return true
+    }
+    for(let n=0;n<group.count;n++){
+      let best=null,score=Infinity
+      for(let y=0;y+rows<=height;y++)for(let x=0;x+cols<=width;x++){
+        if(!fits(x,y))continue
+        const box=Math.max(group.x-x,0,x+cols-group.x-group.w)+Math.max(group.y-y,0,y+rows-group.y-group.h)
+        const foot=(y+rows-1)*width+x+Math.floor(cols/2)
+        // Being near what was asked outweighs staying inside the box.
+        const reach=field&&field[foot]>=0?Math.max(0,field[foot]-1)*8:0
+        const anchor=group.count===1?(Math.abs(x-group.x)+Math.abs(y-group.y))*.1:0
+        const s=box+reach+anchor+pickVariant(plan.seed+7919*i,y*width+x,65536)/65536
+        if(s<score){score=s;best=[x,y]}
+      }
+      if(!best)break
+      const [x,y]=best
+      for(let v=y;v<y+rows;v++)used.fill(1,v*width+x,v*width+x+cols)
+      // Keep a one-cell gap between copies of the same group so they line up instead of clumping.
+      for(let v=Math.max(0,y-1);v<Math.min(height,y+rows+1);v++)spread.fill(1,v*width+Math.max(0,x-1),v*width+Math.min(width,x+cols+1))
+      props.push({id:'prop-'+props.length,assetId:id,x,y})
+    }
+    assets.push(asset)
+  }
+}
+
 // Temporary indices are replaced with user-owned document IDs in one transaction.
-export function buildScene(plan,size){
-  validateScene(plan)
+export function buildScene(input,size){
+  const plan=validateScene(input)
   if(![8,16,32,64].includes(size))throw Error('Invalid scene')
   const top=plan.perspective==='topdown'
   const terrain=new Uint8Array(width*height)
@@ -174,30 +238,7 @@ export function buildScene(plan,size){
     populatePlatforms(plan,assets,terrain,props)
   }
   const used=new Uint8Array(width*height)
-  if(top)for(const [i,group] of plan.props.entries()){
-    const asset=makeAsset(group,size)
-    const id=assets.length
-    const {cols,rows}=asset
-    const x0=Math.min(width-cols,group.x),y0=Math.min(height-rows,group.y)
-    const dx=Math.max(1,Math.min(width-cols-x0+1,group.w-cols+1))
-    const dy=Math.max(1,Math.min(height-rows-y0+1,group.h-rows+1))
-    let count=0
-    for(let k=0;k<group.count*15+20&&count<group.count;k++){
-      const rand=n=>pickVariant(plan.seed+7919*i,k*5+n,65536)
-      const x=x0+(!k&&group.count===1?0:rand(1)%dx)
-      const y=y0+(!k&&group.count===1?0:rand(2)%dy)
-      let clear=true
-      for(let v=y;v<y+rows;v++)for(let u=x;u<x+cols;u++){
-        const cell=v*width+u
-        if(used[cell]||v===y+rows-1&&terrain[cell]===2)clear=false
-      }
-      if(!clear)continue
-      for(let v=y;v<y+rows;v++)used.fill(1,v*width+x,v*width+x+cols)
-      props.push({id:'prop-'+props.length,assetId:id,x,y})
-      count++
-    }
-    assets.push(asset)
-  }
+  if(top)placeTopdown({...plan,_size:size},grids,assets,props,used)
   if(!props.length)throw Error('Invalid scene')
   props.sort((a,b)=>(a.y+assets[a.assetId].rows)-(b.y+assets[b.assetId].rows))
   if(pad)for(const p of props)p.y+=pad
