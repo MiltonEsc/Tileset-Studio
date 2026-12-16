@@ -19,6 +19,6 @@ COPY src/core/harness/repair.js src/core/harness/
 COPY src/core/planCritique.js src/core/
 COPY src/engine/structural.js src/engine/
 COPY src/lib/serialize.js src/lib/
-COPY src/constants/biomes.js src/constants/bitmaskTable.js src/constants/
+COPY src/constants/biomes.js src/constants/bitmaskTable.js src/constants/platformMaterials.js src/constants/
 USER node
 CMD ["node","server/main.js"]

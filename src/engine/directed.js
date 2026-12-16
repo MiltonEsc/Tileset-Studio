@@ -151,8 +151,10 @@ export function detail(data,s,mask,type,art,inks,roll,field,canopy){
   if(art.decoration==='none'||!art.density||(!top&&!meadow&&type==='grass'))return
   const freq=art.density/100*Math.max(1,s/24)
   for(let i=0;i<Math.ceil(freq);i++){
-    if(roll(1120+i,100)>=(freq-i)*100)continue
-    const x=3+roll(1150+i,s-6)
+    // Decide per tile (its mask), not once for the whole set: otherwise every
+    // surface gets the same decorations in the same place, or none at all.
+    if(roll(1120+i+mask*7,100)>=(freq-i)*100)continue
+    const x=3+roll(1150+i+mask*13,s-6)
     const y=crown?Math.max(6,depth-2):4+roll(1200+i,s-5)
     const stamp={
       flowers:['..2..','.212.','..2..','.030.','..0..'],

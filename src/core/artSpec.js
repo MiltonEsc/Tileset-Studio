@@ -21,6 +21,46 @@ export const paletteFormat={
   }
 }
 
+// Side-view platform design (the editor's focus): a Forest-style surface cover
+// over a body material, both with their own 5-colour palette.
+import {BODY_MATERIALS} from '../constants/platformMaterials.js'
+const swatches={type:'object',additionalProperties:false,required:keys,
+  properties:Object.fromEntries(keys.map(k=>[k,{type:'string',pattern:'^#[a-fA-F0-9]{6}$'}]))}
+export const platformFormat={
+  type:'json_schema',name:'platform_tileset',strict:true,
+  schema:{type:'object',additionalProperties:false,required:['name','cover','coverColors','body','bodyColors','seed','art'],
+    properties:{
+      name:{type:'string',pattern:'^.{1,40}$'},
+      cover:{type:'boolean'},
+      coverColors:swatches,
+      body:{type:'string',enum:BODY_MATERIALS},
+      bodyColors:swatches,
+      seed:{type:'integer',minimum:0,maximum:4294967295},
+      art:directionSchema,
+    }},
+}
+export const platformInstructions=[
+  'Design a side-view 2D platformer terrain tileset in clean classic 16-bit pixel art (like a bright grassy forest platform over brown earth).',
+  'Return only JSON. cover: true when the ground has something growing or lying on top (grass, moss, snow, sand, ash, crystals), false for bare rock or bricks.',
+  'coverColors: the 5-colour palette of that top cover (primary main hue, secondary slightly darker, border darkest outline, highlight brightest, shadow dark). Covers are bright and saturated: grass lime-to-green, snow white-to-ice-blue, sand gold, moss teal-green, ash grey, crystals vivid.',
+  'body: the ground material under it, one of '+BODY_MATERIALS.join(', ')+' (dirt = earth with buried stones, brick = masonry, cobble = rounded stones, stone = rock slabs, sand/sandpebble = desert layers, snow/ice = frozen, lava = dark rock with glowing veins). bodyColors: its 5-colour palette, clearly darker and less saturated than the cover so the top edge pops.',
+  'art: integers 0..100. vegetation and height shape the cover blades (snow and sand: low vegetation 15-35 and height 40-60; grass: vegetation 70-95, height 80-100), roots only for grass over dirt, stones 0, intensity 55-75, density 20-45, variation 60-90, light left, budget 16. decoration: flowers, mushrooms or crystals when the user asks for them or they fit, else none; accent is their colour.',
+  'name: a short name in the language of the user.',
+].join(' ')
+
+export function parsePlatformSpec(raw){
+  const spec=parseArtJSON(raw)
+  const art=readDirection(spec?.art)
+  const ok=c=>keys.every(k=>typeof c?.[k]==='string'&&/^#[a-f0-9]{6}$/i.test(c[k]))
+  if(!art||!ok(spec.coverColors)||!ok(spec.bodyColors)||!BODY_MATERIALS.includes(spec.body)||typeof spec.cover!=='boolean'||
+    !Number.isInteger(spec.seed)||spec.seed<0||spec.seed>4294967295)throw Error('Invalid GPT palette')
+  const pick=c=>Object.fromEntries(keys.map(k=>[k,c[k]]))
+  // Rendered by the 'forest' side-view base with a layered body.
+  return {biomeId:'forest',label:typeof spec.name==='string'?spec.name.slice(0,40):'',colors:pick(spec.coverColors),
+    proceduralParams:{...BIOME_MAP.forest.proceduralParams,seed:spec.seed,art:{...art,stones:0},
+      layered:{body:spec.body,bodyColors:pick(spec.bodyColors),cover:spec.cover}}}
+}
+
 export function parseArtJSON(raw){
   const text=typeof raw==='string'?raw.trim():''
   const block=text.match(/^\x60{3}(?:json)?\s*([\s\S]*?)\s*\x60{3}$/i)

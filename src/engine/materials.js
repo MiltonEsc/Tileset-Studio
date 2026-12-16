@@ -218,6 +218,9 @@ export function artTiles(material,size,seed=4242,variant=0,params={platform:true
     custom=seven(tones.main)
     params={...params,directed:art,soil:seven(tones.ground),depth:.18+.23*art.height/100}
   }
+  // Layered platforms paint the soil in a marker ramp that is later replaced by
+  // another material (core/platformProcedural.js).
+  if(params.soilOverride)params={...params,soil:params.soilOverride}
   function render(mask,v,base){
     const roll=(n,max)=>pickVariant(seed+n*137,v+31,max)
     if(params.sideArt){

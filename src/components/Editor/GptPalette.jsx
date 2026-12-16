@@ -1,7 +1,7 @@
 ﻿import {useState} from 'react'
 import {useAIModel} from '../../hooks/useAIModel.js'
 import {generateText} from '../../core/aiText.js'
-import {parseSpec,instructions} from '../../core/artSpec.js'
+import {parsePlatformSpec} from '../../core/artSpec.js'
 import {tilesFromDefinition} from '../../core/tilesetDefinition.js'
 import {computeIndexMap} from '../../core/autotile.js'
 import {variantAtlas,visualIndex} from '../../core/tileVariants.js'
@@ -29,7 +29,9 @@ export function GptPalette({onApply,locked,size}){
   const {run,loading,error,cancel}=useAIModel()
   async function propose(){
     const next=await run(async signal=>{
-      const spec=parseSpec(await generateText({prompt,system:instructions,signal,palette:true}))
+      // Side-view platform design: the model only chooses colours, materials and
+      // art direction; the procedural engine draws every tile.
+      const spec=parsePlatformSpec(await generateText({prompt,signal,platform:true}))
       const tiles=tilesFromDefinition({mode:'procedural',...spec},size)
       return {spec,url:preview(tiles,size)}
     })
@@ -37,7 +39,7 @@ export function GptPalette({onApply,locked,size}){
   }
   return <div className="ai-panel">
     <textarea className="ai-prompt" value={prompt} disabled={loading} maxLength={1200}
-      placeholder={es?'Ej. Bosque esmeralda con sombras frías':'Emerald forest with cool shadows'}
+      placeholder={es?'Ej. Césped verde con flores amarillas sobre tierra con ladrillos':'Green grass with yellow flowers over brick earth'}
       onChange={e=>{setPrompt(e.target.value);setDraft(null)}} />
     <small>{es?'Solo se envía tu descripción · 1 unidad':'Only your description is sent · 1 unit'}</small>
     <button className="filter-chip on" onClick={loading?cancel:propose} disabled={!prompt.trim()}>
@@ -46,7 +48,7 @@ export function GptPalette({onApply,locked,size}){
     {error&&<small role="alert">{error==='Invalid GPT palette'?(es?'La propuesta no es v\u00e1lida. Vuelve a intentarlo.':'Invalid palette. Please try again.'):error}</small>}
     {draft&&<>
       <img style={{width:'100%',imageRendering:'pixelated'}} src={draft.url} alt={BIOME_MAP[draft.spec.biomeId].label}/>
-      <small>{BIOME_MAP[draft.spec.biomeId].label} · {draft.spec.proceduralParams.seed}</small>
+      <small>{draft.spec.label||BIOME_MAP[draft.spec.biomeId].label} · {draft.spec.proceduralParams.layered?.body||''} · {draft.spec.proceduralParams.seed}</small>
       {draft.spec.proceduralParams.art&&<small>
         {es?'Hasta':'Up to'} {draft.spec.proceduralParams.art.budget} {es?'colores':'colors'} &middot;
         {es?' Variación':' Variation'} {draft.spec.proceduralParams.art.variation}%

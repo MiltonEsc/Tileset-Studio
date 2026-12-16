@@ -1,6 +1,6 @@
 ﻿import {requestArt} from './openAI.js'
-export async function generateText({prompt,system='',signal,palette=false,revision=false,scene=false,critique=false,reference,previous,image}){
-  const result=await requestArt({kind:'text',prompt,system,palette,...(scene?{scene:true,reference}:{}),...(revision?{revision:true}:{}),...(critique?{critique:true,...(image?{image}:{})}:{}),...(scene&&previous?{previous}:{})},signal)
+export async function generateText({prompt,system='',signal,palette=false,platform=false,revision=false,scene=false,critique=false,reference,previous,image}){
+  const result=await requestArt({kind:'text',prompt,system,palette,...(scene?{scene:true,reference}:{}),...(revision?{revision:true}:{}),...(critique?{critique:true,...(image?{image}:{})}:{}),...(platform?{platform:true}:{}),...(scene&&previous?{previous}:{})},signal)
   if(typeof result.text!=='string'||!result.text.trim())throw Error('Invalid OpenAI response')
   return result.text
 }

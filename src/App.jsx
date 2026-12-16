@@ -579,7 +579,7 @@ export default function App({ auth = null }) {
 
   const handleLoadPreset = useCallback((preset) => {
     const base = BIOME_MAP[preset.biomeId] || BIOMES[0]
-    const fresh = { ...base, colors: cloneColors(preset.colors), proceduralParams: preset.proceduralParams || {} }
+    const fresh = { ...base, ...(preset.label ? { label: preset.label } : {}), colors: cloneColors(preset.colors), proceduralParams: preset.proceduralParams || {} }
     setEditorTileset(descriptorFromBiome(fresh))
     setEditorSourceDef({
       mode: 'procedural',

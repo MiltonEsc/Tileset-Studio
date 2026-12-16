@@ -3,6 +3,7 @@ import {getPixelIdx,setPixelRGBA} from './canvasUtils.js'
 import { BITS, validMasks, BITMASK_TO_INDEX } from '../constants/bitmaskTable.js'
 import { generateSpriteCookTiles } from './spritecookGen.js'
 import { artTiles } from '../engine/materials.js'
+import { generateLayeredPlatformTiles } from './platformProcedural.js'
 function rnd(x, y, seed) {
   let n = (x * 374761393 + y * 668265263 + seed * 2246822519) | 0
   n = Math.imul(n ^ (n >>> 13), 1274126177)
@@ -266,6 +267,13 @@ export function generateAllBiomeTiles(biome, tileSize, frameSeed = 0) {
   if (cached) return cached
 
   const p=biome.proceduralParams||{}
+  // Side-view platform: a Forest-style cover over any body material.
+  if (p.layered) {
+    const tiles = generateLayeredPlatformTiles({ coverColors: biome.colors, bodyColors: p.layered.bodyColors,
+      body: p.layered.body, cover: p.layered.cover !== false, art: p.art, seed: (p.seed ?? 4242) + frameSeed }, tileSize)
+    biomeTilesCache.set(sig, tiles)
+    return tiles
+  }
   const tiles=artTiles(p.patternFn||'dirt',tileSize,(p.seed??4242)+frameSeed,frameSeed,{
     ...p, colors:biome.colors,
     meadow:biome.id==='g-grass'||biome.id==='grassland',
