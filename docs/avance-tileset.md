@@ -325,3 +325,15 @@ La selección inicial es manual. Los detalles conectados pueden quedar unidos y 
 198 pruebas y compilación correctas. Playwright con PostgreSQL local verificó el guardado, la reapertura y la exportación de dos escenas opacas con 0 diferencias RGBA sobre 1.327.104 y 1.573.352 píxeles. Se comprobó la opacidad del fondo y se simuló un desplazamiento de los objetos de 64 px a la derecha y 32 px hacia arriba en un lienzo de prueba. Reproducible con node scripts/check-exact.mjs en Docker local.
 
 [Original](art-engine/moon-map.png) · [Silueta](art-engine/seg-objects.png) · [Fondo](art-engine/seg-background.png) · [Desplazamiento](art-engine/seg-moved.png) · [Editor](art-engine/seg-editor.png)
+
+## Reconstrucción automática por capas con OpenAI
+
+En Niveles → Crear con IA → Imagen de referencia, la opción inicial Reconstruir por capas con IA solicita una detección estructurada y una edición del fondo. El botón indica 6 unidades de cuota, una por análisis y cinco por edición. La imagen se envía reducida. Importar imagen fiel sigue disponible sin coste. Usar como base abre una copia sin ID, con los mismos recursos, que se puede guardar como otro nivel.
+
+Se admiten hasta 64 detecciones de objetos, 32 polígonos y 64 partículas. La lógica de plataformas busca bordes horizontales y componentes conectados a resolución original para corregir coordenadas imprecisas en escenas laterales con superficies brillantes. Los píxeles visibles de la referencia se distribuyen entre las hojas de fondo, suelo, agua, plataformas y props. Bajo las máscaras se integra un fondo generado con corrección local de color y difusión para elementos aislados del cielo. Las partículas se pueden pausar desde Escena.
+
+Prueba real de la gruta con una solicitud de análisis y una de edición. OpenAI devolvió 16 cajas y un contorno de suelo insuficiente. La detección local recuperó cuatro plataformas flotantes y dos estanques. Se guardó un nivel nuevo con 18 assets, 14 tilesets, 11 partículas y una capa de colisión en PostgreSQL local. Se reutilizaron las respuestas reales para verificar el flujo con Playwright sin repetir el gasto. No se incluyen datos del usuario en Git.
+
+202 pruebas superadas y compilación correcta. Chromium verificó la copia, la pausa de partículas, la reapertura y la exportación. Tanto en modo automático como manual hubo 0 píxeles RGBA distintos sobre 1.573.352 en la gruta y sobre 1.327.104 en la muestra del repositorio. El PNG corresponde al arte estático. Se puede reproducir la prueba sin cargos con node scripts/check-exact.mjs --auto en Docker local, usando respuestas simuladas de la muestra.
+
+La separación es aproximada. Pueden quedar objetos unidos, halos o restos de decorado, nombres imprecisos y colisiones que necesiten ajuste. La fidelidad de la composición no mide el detalle oculto reconstruido. [Resultado de prueba](art-engine/auto-result.png) · [Editor](art-engine/auto-editor.png) · [PNG](art-engine/auto-export.png)
