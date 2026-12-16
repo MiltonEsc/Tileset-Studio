@@ -1,4 +1,5 @@
 import { generatePlatformTiles } from './platformTiles.js'
+import { tilesFromPieces13 } from './pieces13.js'
 import { generateBiomeTiles, generateTilesFromTextures } from './proceduralGen.js'
 import { generateAllTiles } from './tileGenerator.js'
 import { downscaleRgba } from './imageResize.js'
@@ -75,6 +76,10 @@ function baseTilesFromDefinition(def, tileSize) {
     const side = Math.round(Math.sqrt(bytes.length / 4))
     return generateAllTiles(new ImageData(new Uint8ClampedArray(bytes), side, side), side)
   }
+  // 13 drawn platform pieces assembled into Blob-47 by quarters.
+  if (def?.mode === 'pieces13') {
+    return tilesFromPieces13(def, tileSize, (b64, size) => textureImageData(b64, size).data)
+  }
   // Side-view platformer terrain: AI body texture + optional surface cap.
   if (def?.mode === 'platform') {
     const body = textureImageData(def.bodyPixels, tileSize)
@@ -129,7 +134,7 @@ export function tilesFromDefinition(def, tileSize) {
 // Hand-edited override tiles are applied to every frame, so they stay static.
 function computeFramesFromDefinition(def, tileSize) {
   const count = Math.min(MAX_ANIM_FRAMES, def?.animationFrames | 0)
-  if (!def || def.mode === 'draw' || def.mode === 'textures' || def.mode === 'platform' || def.mode === 'manual-sheet' || count < 2) return null
+  if (!def || def.mode === 'draw' || def.mode === 'textures' || def.mode === 'platform' || def.mode === 'pieces13' || def.mode === 'manual-sheet' || count < 2) return null
   const base = BIOME_MAP[def.biomeId] || BIOMES[0]
   const biome = { ...base, proceduralParams:{...base.proceduralParams,...def?.proceduralParams}, colors: { ...base.colors, ...(def.colors || {}) } }
   const overrides = decodeDefinitionOverrides(def)

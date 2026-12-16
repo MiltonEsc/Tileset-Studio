@@ -51,6 +51,11 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
   const handlePlatform = async () => {
     setNote('')
     const result = await run(async signal => {
+      if (kind === 'pieces13') {
+        const { generatePieces13WithAI } = await import('../../core/pieces13.js')
+        const r = await generatePieces13WithAI({ subject: prompt, tileSize, reference: styleRef?.png, signal })
+        return { ...r, missing: r.issues.length ? ['pieces'] : [] }
+      }
       const { generatePlatformTilesetWithAI } = await import('../../core/aiPlatformTileset.js')
       return generatePlatformTilesetWithAI({ subject: prompt, tileSize, cover, underside, reference: styleRef?.png, signal, style: look })
     })
@@ -58,7 +63,7 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
     const { data, width, height } = result.sheet
     setPreview({ url: rgbaToDataURL(data, width, height), width, height, provider: 'openai' })
     if (result.missing.length) setNote(es
-      ? 'La IA no dibujó bien: ' + result.missing.map(m => m === 'cover' ? 'la capa superior' : 'el borde colgante').join(' ni ') + '. Se omitió esa parte.'
+      ? (result.missing[0] === 'pieces' ? 'Algunas piezas no salieron con la forma esperada; revisa los bordes y esquinas.' : 'La IA no dibujó bien: ' + result.missing.map(m => m === 'cover' ? 'la capa superior' : 'el borde colgante').join(' ni ') + '. Se omitió esa parte.')
       : 'The AI did not draw: ' + result.missing.join(', ') + '. That part was left out.')
     onPlatform(result.definition)
   }
@@ -125,10 +130,12 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
   return (
     <div className="ai-panel">
       {!importOnly && onPlatform && <div className="ai-kind" role="radiogroup" aria-label={es ? 'Tipo de tileset' : 'Tileset type'}>
+        {/* '13 piezas' (pieces13.js) is hidden: the image model draws each piece as a
+            separate outlined block, so composed tiles show a grid (see docs/tileset-ai/13-piezas-*). */}
         {[['platform', es ? 'Plataforma lateral' : 'Side-view platform'], ['texture', es ? 'Textura uniforme' : 'Uniform texture']].map(([k, label]) =>
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={'filter-chip' + (kind === k ? ' active' : '')} onClick={() => setKind(k)} disabled={loading}>{label}</button>)}
       </div>}
-      {!importOnly && kind === 'platform' && onPlatform && <>
+      {!importOnly && (kind === 'platform' || kind === 'pieces13') && onPlatform && <>
       <div className="ai-hint" style={{ marginTop: 0 }}>
         {es ? 'Describe el material del suelo. Una imagen (5 unidades) da el cuerpo, la capa de arriba, lo que cuelga debajo y el contorno; el motor compone los 47 tiles.'
             : 'Describe the ground material. One image (5 units) gives the body, the top cover, what hangs below and the rim; the engine composes the 47 tiles.'}
@@ -143,6 +150,7 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
       </div>
       <textarea className="ai-prompt" rows={3} value={prompt} onChange={e => setPrompt(e.target.value)} disabled={loading}
         placeholder={es ? 'p. ej. tierra rojiza con piedras, con césped encima' : 'e.g. reddish soil with stones, grass on top'} />
+      {kind === 'platform' && <>
       <div className="ai-kind" role="radiogroup" aria-label={es ? 'Estilo' : 'Style'}>
         {[['clean', es ? 'Limpio (colores planos)' : 'Clean (flat colours)'], ['detailed', es ? 'Detallado' : 'Detailed']].map(([k, label]) =>
           <button key={k} type="button" role="radio" aria-checked={look === k} className={'filter-chip' + (look === k ? ' active' : '')} onClick={() => setLook(k)} disabled={loading}>{label}</button>)}
@@ -151,6 +159,7 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
         {es ? 'Capa superior (césped, nieve, musgo...)' : 'Top cover (grass, snow, moss...)'}</label>
       <label className="ai-check"><input type="checkbox" checked={underside} onChange={e => setUnderside(e.target.checked)} disabled={loading} />
         {es ? 'Borde colgante bajo las plataformas' : 'Hanging underside below platforms'}</label>
+      </>}
       <label className="ai-check ai-ref">{es ? 'Estilo de referencia (opcional)' : 'Style reference (optional)'}
         <input type="file" accept="image/png,image/jpeg,image/webp" disabled={loading} onChange={e => pickStyle(e.target.files?.[0])} /></label>
       {styleRef && <small>{es ? 'Se copiará el estilo y la paleta de la imagen.' : 'The image style and palette will be copied.'}</small>}

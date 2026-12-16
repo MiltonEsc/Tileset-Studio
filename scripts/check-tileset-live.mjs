@@ -25,6 +25,7 @@ try{
   await page.waitForTimeout(1500)
   for(const [n,prompt] of prompts.entries()){
     if(!await page.locator('.ai-prompt:visible').count())await click('Imagen con OpenAI')
+    if(process.env.KIND)await page.getByText(process.env.KIND,{exact:true}).filter({visible:true}).first().click()
     await page.locator('.ai-prompt:visible').first().fill(prompt)
     const t0=Date.now()
     await page.getByText(/Generar tileset de plataforma|Generate tileset from prompt/).filter({visible:true}).first().click()

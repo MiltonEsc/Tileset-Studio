@@ -766,7 +766,7 @@ export default function App({ auth = null }) {
         ...overridesOut,
       }
     }
-    if (editorSourceDef?.mode === 'platform') return {
+    if (['platform', 'pieces13'].includes(editorSourceDef?.mode)) return {
       ...editorSourceDef,
       label: editorTileset.name || editorSourceDef.label,
       ...overridesOut,
@@ -838,7 +838,7 @@ export default function App({ auth = null }) {
       setDrawAiMeta(def.ai || null)
       return bytes
     }
-    if (def.mode === 'platform') {
+    if (def.mode === 'platform' || def.mode === 'pieces13') {
       setMode('procedural')
       setAiTextures(null)
       setDrawAiMeta(null)
@@ -998,7 +998,7 @@ export default function App({ auth = null }) {
       return
     }
 
-    if (editorSourceDef.mode === 'platform') {
+    if (editorSourceDef.mode === 'platform' || editorSourceDef.mode === 'pieces13') {
       tilesheetRef.current.generateFromDefinition(editorSourceDef, tileSize)
       return
     }

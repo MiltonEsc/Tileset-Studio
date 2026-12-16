@@ -85,7 +85,7 @@ function sample(data, side, x0, y0, step, size) {
 // point sampling at a large step would skip.
 // Alpha-weighted: transparent (keyed magenta) pixels add coverage but never
 // colour, so drawn pieces keep clean edges instead of a pink fringe.
-function area(data, side, x0, y0, step, size) {
+export function area(data, side, x0, y0, step, size) {
   const win = Math.min(side, Math.round(step * size))
   x0 = Math.max(0, Math.min(side - win, Math.round(x0))); y0 = Math.max(0, Math.min(side - win, Math.round(y0)))
   const out = new Uint8ClampedArray(size * size * 4)
