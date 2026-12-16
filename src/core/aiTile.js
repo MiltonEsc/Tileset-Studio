@@ -156,7 +156,7 @@ function nearestPaletteColor(r, g, b, palette) {
 // Quantize to <= maxColors using image-q (Wu palette + optional dithering),
 // replacing the hand-rolled median cut. Returns the quantized RGBA plus the
 // actually-used palette as [[r,g,b]] (for seam repair) — same shape as before.
-function quantizePixels(data, w, h, maxColors = MAX_TILE_COLORS, dither = DEFAULT_DITHER) {
+export function quantizePixels(data, w, h, maxColors = MAX_TILE_COLORS, dither = DEFAULT_DITHER) {
   const pc = iqUtils.PointContainer.fromUint8Array(data, w, h)
   const palette = buildPaletteSync([pc], {
     colors: maxColors,

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 if (!globalThis.ImageData) globalThis.ImageData = class { constructor(data, width, height) { this.data = data; this.width = width; this.height = height } }
-const { sheetToDefinition, platformTilesetPrompt, estimatePixelSize } = await import('./aiPlatformTileset.js')
+const { sheetToDefinition, platformTilesetPrompt, estimatePixelSize, despeckle } = await import('./aiPlatformTileset.js')
+const { base64ToBytes } = await import('../lib/serialize.js')
 const { tilesFromDefinition } = await import('./tilesetDefinition.js')
 
 // Synthetic 512px sheet: green band on magenta (TL), brown body (TR),
@@ -52,4 +53,38 @@ test('the drawn pixel size is measured from the art', () => {
     }
     assert.equal(estimatePixelSize(d, side), block)
   }
+})
+
+test('clean style flattens: few colours and no isolated pixels', () => {
+  // A noisy body: base brown with random single-pixel speckles.
+  const W = 512, d = new Uint8ClampedArray(W * W * 4)
+  let seed = 7
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff
+  for (let i = 0; i < d.length; i += 4) {
+    const q = (Math.floor(i / 4 / W) >= 256 ? 2 : 0) + ((i / 4) % W >= 256 ? 1 : 0)
+    const c = q === 0 || q === 2 ? [255, 0, 255] : [120 + Math.floor(rnd() * 60), 70 + Math.floor(rnd() * 40), 40 + Math.floor(rnd() * 30)]
+    d.set([...c, 255], i)
+  }
+  const image = { data: d, width: W, height: W }
+  const clean = base64ToBytes(sheetToDefinition(image, 32, { cover: false, underside: false, style: 'clean' }).bodyPixels)
+  const colors = new Set()
+  for (let i = 0; i < clean.length; i += 4) colors.add(clean[i] << 16 | clean[i + 1] << 8 | clean[i + 2])
+  assert.ok(colors.size <= 6, 'at most 6 colours, got ' + colors.size)
+  const detailed = base64ToBytes(sheetToDefinition(image, 32, { cover: false, underside: false, style: 'detailed' }).bodyPixels)
+  const dc = new Set()
+  for (let i = 0; i < detailed.length; i += 4) dc.add(detailed[i] << 16 | detailed[i + 1] << 8 | detailed[i + 2])
+  assert.ok(dc.size > colors.size)
+})
+
+test('despeckle replaces a lone pixel surrounded by one colour', () => {
+  const S = 4, px = new Uint8ClampedArray(S * S * 4)
+  for (let i = 0; i < px.length; i += 4) px.set([10, 20, 30, 255], i)
+  px.set([200, 0, 0, 255], (1 * S + 1) * 4)
+  const out = despeckle(px, S)
+  assert.deepEqual([...out.slice((S + 1) * 4, (S + 1) * 4 + 3)], [10, 20, 30])
+})
+
+test('the clean prompt asks for flat colours and sparse motifs', () => {
+  assert.match(platformTilesetPrompt('tierra'), /at most 5 or 6 flat colours/)
+  assert.doesNotMatch(platformTilesetPrompt('tierra', { style: 'detailed' }), /flat colours/)
 })

@@ -45,13 +45,14 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
   const [cover, setCover] = useState(true)
   const [underside, setUnderside] = useState(true)
   const [styleRef, setStyleRef] = useState(null)
+  const [look, setLook] = useState('clean')
   const [note, setNote] = useState('')
 
   const handlePlatform = async () => {
     setNote('')
     const result = await run(async signal => {
       const { generatePlatformTilesetWithAI } = await import('../../core/aiPlatformTileset.js')
-      return generatePlatformTilesetWithAI({ subject: prompt, tileSize, cover, underside, reference: styleRef?.png, signal })
+      return generatePlatformTilesetWithAI({ subject: prompt, tileSize, cover, underside, reference: styleRef?.png, signal, style: look })
     })
     if (!result) return
     const { data, width, height } = result.sheet
@@ -142,6 +143,10 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
       </div>
       <textarea className="ai-prompt" rows={3} value={prompt} onChange={e => setPrompt(e.target.value)} disabled={loading}
         placeholder={es ? 'p. ej. tierra rojiza con piedras, con césped encima' : 'e.g. reddish soil with stones, grass on top'} />
+      <div className="ai-kind" role="radiogroup" aria-label={es ? 'Estilo' : 'Style'}>
+        {[['clean', es ? 'Limpio (colores planos)' : 'Clean (flat colours)'], ['detailed', es ? 'Detallado' : 'Detailed']].map(([k, label]) =>
+          <button key={k} type="button" role="radio" aria-checked={look === k} className={'filter-chip' + (look === k ? ' active' : '')} onClick={() => setLook(k)} disabled={loading}>{label}</button>)}
+      </div>
       <label className="ai-check"><input type="checkbox" checked={cover} onChange={e => setCover(e.target.checked)} disabled={loading} />
         {es ? 'Capa superior (césped, nieve, musgo...)' : 'Top cover (grass, snow, moss...)'}</label>
       <label className="ai-check"><input type="checkbox" checked={underside} onChange={e => setUnderside(e.target.checked)} disabled={loading} />
