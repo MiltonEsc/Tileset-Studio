@@ -925,6 +925,10 @@ export function LevelsWorkspace({
             {profile?.profileId==='ai'&&profile.backdrop&&
               <BackgroundPanel levels={levels} profile={profile} apply={applyProfile} es={language==='es'}
                 width={level.width} height={level.height} size={tileSize} locked={carrier.locked||playtestMode}/>}
+            {profile?.particles?.length>0&&<Btn size="sm" variant="outline" disabled={carrier.locked||playtestMode}
+              onClick={()=>applyProfile({...profile,motion:profile.motion===false})}>
+              {profile.motion===false?(language==='es'?'Animar part\u00edculas':'Animate particles'):(language==='es'?'Pausar part\u00edculas':'Pause particles')}
+            </Btn>}
             <div className="scene-picks">
               {assets.filter(a=>profile?.profileId==='ai'?profile.assetIds?.includes(a.id):String(a.id).startsWith('studio.v1.')).map(a=>
                 <button key={a.id} title={a.name} className={'project-size-btn'+(levelTool==='props' && selectedAssetId===a.id?' on':'')}

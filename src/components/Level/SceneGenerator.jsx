@@ -36,8 +36,11 @@ function SceneImage({bundle}){
       if(!layer.visible)continue
       if(layer.kind==='manual'){
         const tiles=tilesFromDefinition(layer.tileset.definition,s)
+        const tile=document.createElement('canvas')
+        tile.width=tile.height=s
+        const paint=tile.getContext('2d')
         layer.manualTiles.forEach((slot,i)=>{
-          if(slot>=0)ctx.putImageData(tiles[slot],(i%width)*s,Math.floor(i/width)*s)
+          if(slot>=0){paint.putImageData(tiles[slot],0,0);ctx.drawImage(tile,(i%width)*s,Math.floor(i/width)*s)}
         })
         continue
       }
@@ -70,7 +73,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const dialog=useRef(null)
   const [prompt,setPrompt]=useState('')
   const [reference,setReference]=useState(null)
-  const [mode,setMode]=useState('exact')
+  const [mode,setMode]=useState('auto')
+  const [step,setStep]=useState(1)
+  const auto=!!reference&&mode==='auto'
   const exact=!!reference&&mode==='exact'
   const [reading,setReading]=useState(false)
   const [badFile,setBadFile]=useState(false)
@@ -110,6 +115,17 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const createExample=async()=>{
     const plan=platformExample
     const data={bundle:buildScene(plan,size),request:{requestId:crypto.randomUUID(),plan,size}}
+    setDraft(data)
+    setSaved(null)
+    await persist(data)
+  }
+  const rebuild=async()=>{
+    setStep(1)
+    const data=await run(async signal=>{
+      const {reconstruct}=await import('../../core/reconstruct.js')
+      return reconstruct(reference,signal,setStep,es)
+    })
+    if(!data)return
     setDraft(data)
     setSaved(null)
     await persist(data)
@@ -160,6 +176,11 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
     setFailed(false)
     clearError()
   }
+  const useTemplate=row=>{
+    close()
+    onOpen({...row,id:null,sceneId:undefined,created_at:null,updated_at:null,
+      name:(es?'Copia de ':'Copy of ')+row.name})
+  }
   const recent=levels.filter(row=>row.layers?.some(l=>l.tileset?.profile?.profileId==='ai')).slice().reverse()
   const bundle=draft?.bundle
   return <>
@@ -176,7 +197,14 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
       {!bundle?<div className="scene-input">
         <SceneReference es={es} value={reference} mode={mode} setMode={setMode} read={read} busy={reading}
           disabled={loading} error={badFile}/>
-        {exact?<ImageImport es={es} reference={reference} save={async data=>{
+        {auto?<>
+          <p>{es?'Se crear\u00e1 un nivel nuevo con fondo, tilesets, props y posibles part\u00edculas. Los elementos peque\u00f1os o superpuestos pueden quedar unidos.':'Creates a new level with background, tilesets, props and applicable particles. Small or overlapping objects may remain grouped.'}</p>
+          {loading&&<p role="status">{step}/3 {(es?['Detectando objetos y terreno','Reconstruyendo el fondo','Separando capas']:['Detecting objects and terrain','Rebuilding background','Separating layers'])[step-1]}</p>}
+          {error&&<p role="alert">{error}</p>}
+          <Btn variant="primary" full disabled={reading||saving} onClick={loading?cancel:rebuild}>
+            {loading?(es?'Cancelar':'Cancel'):(es?'Reconstruir y guardar (6 unidades)':'Reconstruct and save (6 units)')}
+          </Btn>
+        </>:exact?<ImageImport es={es} reference={reference} save={async data=>{
           setDraft(data);setSaved(null);await persist(data)
         }}/>:<>
         <label htmlFor="scene-description">{es?'Describe el entorno, los caminos y los objetos.':'Describe the environment, paths and objects.'}</label>
@@ -208,14 +236,22 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         </>}
         {recent.length>0&&<div className="scene-recent">
           <b>{es?'Mis escenas con IA':'My AI scenes'}</b>
-          {recent.map(row=><button key={row.id} disabled={loading} onClick={()=>{close();onOpen(row)}}>
+          {recent.map(row=><div className="scene-actions" key={row.id}><button disabled={loading} onClick={()=>{close();onOpen(row)}}>
             <span>{row.name}</span><small>{row.tile_size}px &middot; {row.layers.length} {es?'capas':'layers'}</small>
-          </button>)}
+          </button>
+            {row.layers.some(l=>l.tileset?.profile?.sourceImage)&&<button disabled={loading} onClick={()=>useTemplate(row)}>
+              {es?'Usar como base':'Use as template'}
+            </button>}
+          </div>)}
         </div>}
       </div>:<>
         <SceneImage bundle={bundle}/>
         {draft.requested>0&&<p className="scene-result">{draft.warning} {es?'Props de la hoja de IA':'AI sheet props'} {draft.request.artwork.length}/{draft.requested}
           {draft.request.artwork.length<draft.requested&&(es?' - Se conservaron los diseños locales restantes.':' - Remaining local designs retained.')}
+        </p>}
+        {draft.request.source?.inventory&&<p className="scene-result">
+          {es?'Objetos separados':'Extracted objects'} {bundle.assets.length}
+          {' / '}{draft.request.source.inventory.particles.length} {es?'part\u00edculas':'particles'}
         </p>}
         <div className="scene-inventory">
           <div><b>{bundle.tilesets.length} tilesets</b><small>{draft.request.source?bundle.level.width+' x '+bundle.level.height:bundle.tilesets.map(a=>a.name).join(' · ')}</small></div>
@@ -229,6 +265,9 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
           </>}
           {saved&&<span role="status">{es?'Guardado en tu biblioteca':'Saved to your library'}</span>}
           {!saving&&<Btn variant="outline" onClick={reset}>{es?'Otra escena':'Another scene'}</Btn>}
+          {saved&&draft.request.source&&<Btn variant="outline" onClick={()=>useTemplate(saved)}>
+            {es?'Usar como base':'Use as template'}
+          </Btn>}
           {saved&&<Btn icon="layers" variant="primary" onClick={()=>{close();onOpen(saved)}}>{es?'Abrir nivel':'Open level'}</Btn>}
         </div>
       </>}

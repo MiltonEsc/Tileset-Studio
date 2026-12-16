@@ -53,9 +53,13 @@ export function animateScene(canvas,width,height,placed,assets,profile){
     if(!strip&&!forest&&kind!=='lamp')continue
     items.push({p,kind,w:a.cols*16,h:a.rows*16,strip})
   }
-  if(!items.length&&!forest)return
+  if(!items.length&&!forest&&!profile.particles?.length)return
+  const source=profile.sourceImage
   const particles=forest?Array.from({length:42},(_,i)=>({
     x:(profile.seed*7+i*211)%(width*16),y:height*16*(.26+(i*37%53)/100),i,
+  })):source?.size&&Array.isArray(profile.particles)?profile.particles.slice(0,64).map(({x,y,color},i)=>({
+    x:x*source.width*16/(1000*source.size),y:y*source.height*16/(1000*source.size),i,
+    color:/^#[0-9a-f]{6}$/i.test(color)?color:null,
   })):[]
   function glow(x,y,r,color,strength){
     const gradient=ctx.createRadialGradient(x,y,0,x,y,r)
@@ -89,10 +93,10 @@ export function animateScene(canvas,width,height,placed,assets,profile){
       else glow(0,0,w*.85,color,pulse)
       ctx.restore()
     }
-    for(const {x,y,i} of particles){
+    for(const {x,y,i,color} of particles){
       const u=Math.round(x+7*Math.cos(phase+i)),v=Math.round(y+4*Math.sin(phase*2+i))
-      glow(u,v,5,'#28ffff',.4+.3*Math.cos(i+phase))
-      ctx.fillStyle='#bdfffb'
+      glow(u,v,5,color||'#28ffff',.4+.3*Math.cos(i+phase))
+      ctx.fillStyle=color||'#bdfffb'
       ctx.fillRect(u,v,1,1)
     }
   }
