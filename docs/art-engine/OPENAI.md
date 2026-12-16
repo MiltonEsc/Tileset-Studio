@@ -45,3 +45,14 @@ En Niveles → Crear con IA, pulsa Imagen de referencia y elige un PNG, JPEG o W
 El plano reserva una unidad de Studio. La imagen opcional reserva otras cinco si se acepta. Los cargos externos dependen de la cuenta API y del contenido. Si rechazas la hoja o hay recortes defectuosos, se conserva el arte local correspondiente. Cancelar la generación detiene el flujo. Reintentar el guardado reutiliza el plano y los píxeles ya recibidos.
 
 Se guardan los recursos generados y la paleta en PostgreSQL. La referencia original no se incorpora al proyecto. El motor adapta las posiciones a las celdas disponibles, así que el encuadre y las formas pueden variar.
+
+## Importar imagen fiel
+
+Este modo es la opción inicial al elegir una imagen en Niveles. El modo de visión descrito anteriormente se llama ahora Reinterpretar con IA.
+
+1. Selecciona la referencia y elige celdas de 32 o 64 px antes de marcar recortes. Se admiten hasta 4.194.304 píxeles, 4096 px por lado y 1728 celdas.
+2. Para guardar props opcionales, arrastra rectángulos y escribe sus nombres. Admite 16 zonas de hasta 100 celdas cada una, sin solapamientos. Cada zona incluye los píxeles del fondo. Moverla deja un hueco transparente.
+3. Activa o desactiva la detección aproximada de plataformas. Revisa la capa Colisiones antes de jugar. La máscara usa bordes horizontales brillantes y puede omitir terreno oscuro o confundir adornos con plataformas.
+4. Pulsa Importar y guardar. El servidor local conserva las piezas y los props. No se usa la API de OpenAI. La cuadrícula se completa con transparencia. PNG image recorta el margen sobrante a la dimensión original mientras el mapa conserve sus dimensiones. Los motores de destino reciben celdas enteras.
+
+La fidelidad se refiere a los píxeles decodificados en el navegador. El archivo exportado puede tener otra compresión y metadatos. Los elementos de una ilustración plana no tienen animación ni fondo oculto recuperable.

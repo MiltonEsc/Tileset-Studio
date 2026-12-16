@@ -68,6 +68,7 @@ try{
   await file.setInputFiles(ref)
   await modal.locator('.reference-card img').waitFor()
   assert.ok(await modal.locator('.reference-swatches span').count()>3)
+  await modal.locator('.reference-card select').selectOption('layout')
   await modal.locator('.scene-originals input').check()
   await shot('input')
   await click('Generar y guardar')

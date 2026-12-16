@@ -137,3 +137,9 @@ La muestra APNG recorre los 24 fotogramas del editor en 1,92 segundos. Para repr
 La prueba usa [el santuario](moon-map.png) como entrada y un plano de prueba basado en su distribución. La hoja se construye con tres sprites del proyecto y una cuarta celda vacía. Tres recortes se guardan en Assets y el hongo conserva su diseño local. El ajuste cromático acerca el pino verde a la paleta azul del bosque. Las imágenes demuestran el procesado y el guardado. No permiten valorar la interpretación visual de un modelo en vivo.
 
 Ejecutar node scripts/check-reference.mjs contra Docker local en el puerto 3080. El script usa una cuenta temporal, procesa la petición con el controlador de arte y sustituye el transporte a OpenAI por respuestas fijas.
+
+## Importación por celdas
+
+[Original](moon-map.png) · [Selección](exact-input.png) · [Resultado](exact-result.png) · [Editor](exact-editor.png) · [PNG exportado](exact-export.png)
+
+Ejecutar node scripts/check-exact.mjs con Docker local. La prueba verifica que se puede separar una región, guardar, recargar y exportar el mismo contenido RGBA sin enviar la imagen al proveedor.

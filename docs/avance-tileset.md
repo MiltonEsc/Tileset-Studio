@@ -309,3 +309,9 @@ En Niveles → Crear con IA, Props originales con IA solicita una hoja opcional 
 Imagen de referencia admite PNG, JPEG y WebP de hasta 12 MB. Composición y estilo usa visión y permite dejar vacío el texto. Solo paleta requiere una descripción y extrae hasta ocho colores sin enviar los píxeles. El motor armoniza el fondo, el terreno y los objetos estáticos con los tonos de referencia. El mapa conserva capas editables y el formato de proyectos anteriores. [Guía](art-engine/OPENAI.md) · [Comparativa](art-engine/VISUAL-REPORT.md).
 
 192 pruebas superadas y compilación de producción correcta. Playwright verificó ambos modos, una celda vacía en la hoja de prueba, guardado y recarga PostgreSQL, regresiones de vista superior y lateral, exportación y manejo de errores. Se simuló OpenAI. Queda pendiente medir la calidad de las composiciones y la separación de hojas con respuestas reales.
+
+## Importación fiel de referencias
+
+Niveles → Crear con IA → Imagen de referencia ofrece Importar imagen fiel de forma predeterminada. Divide el PNG, JPEG o WebP decodificado en tilesets manuales de hasta 48 piezas. El nivel almacena los píxeles en PostgreSQL local sin llamar a OpenAI. Se pueden separar rectángulos como props y generar una máscara de colisión lateral aproximada. Se mantiene Reinterpretar con IA como opción creativa independiente.
+
+195 pruebas superadas. En Playwright se guardó, recargó y exportó un PNG de 1672 × 941 con nueve tilesets y cuatro recortes. El resultado tuvo 0 píxeles RGBA diferentes de 1.573.352 en Chromium. También se comprobó la escena del repositorio con 0 diferencias sobre 1.327.104 píxeles. La imagen del usuario quedó fuera del repositorio. [Ejemplo reproducible](art-engine/exact-editor.png).
