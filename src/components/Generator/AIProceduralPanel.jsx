@@ -6,6 +6,7 @@ import { PIXEL_SNAPPER_COLOR_OPTIONS, snapImageFile } from '../../core/pixelSnap
 import { rawToPreview } from '../../core/exportRaw.js'
 import { useAIModel } from '../../hooks/useAIModel.js'
 import { RawAIPreview } from './RawAIPreview.jsx'
+import { surprisePrompt } from '../../core/surprisePrompt.js'
 import { rgbaToDataURL } from '../../core/exportRaw.js'
 
 // Side-view platformer presets (Spanish/English label, material description).
@@ -148,6 +149,7 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
           </button>
         ))}
       </div>
+      <button type="button" className="filter-chip" onClick={() => setPrompt(surprisePrompt('platform'))} disabled={loading}>{es ? 'Sorpréndeme' : 'Surprise me'}</button>
       <textarea className="ai-prompt" rows={3} value={prompt} onChange={e => setPrompt(e.target.value)} disabled={loading}
         placeholder={es ? 'p. ej. tierra rojiza con piedras, con césped encima' : 'e.g. reddish soil with stones, grass on top'} />
       {kind === 'platform' && <>
@@ -191,6 +193,7 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
         ))}
       </div>
 
+      <button type="button" className="filter-chip" onClick={() => setPrompt(surprisePrompt('texture'))} disabled={loading}>{es ? 'Sorpréndeme' : 'Surprise me'}</button>
       <textarea
         className="ai-prompt"
         rows={3}
