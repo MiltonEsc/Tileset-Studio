@@ -13,7 +13,6 @@ import { GalleryDock }     from './components/BiomeGallery/GalleryDock.jsx'
 // bulk of the bundle) and Assets is secondary — load both on demand.
 const LevelsWorkspace = lazy(() => import('./components/Level/LevelsWorkspace.jsx').then(m => ({ default: m.LevelsWorkspace })))
 const AssetsView = lazy(() => import('./components/Assets/AssetsView.jsx').then(m => ({ default: m.AssetsView })))
-const SpriteCookWorkspace = lazy(() => import('./components/SpriteCook/SpriteCookWorkspace.jsx').then(m => ({ default: m.SpriteCookWorkspace })))
 import { useDrawingCanvas } from './hooks/useDrawingCanvas.js'
 import { useTilesheet }     from './hooks/useTilesheet.js'
 import { useLevelMap }      from './hooks/useLevelMap.js'
@@ -224,7 +223,7 @@ export default function App({ auth = null }) {
   // Restore the last navigation context so a reload doesn't always dump the user
   // back on Editor ▸ Tileset (persisted in the effect below).
   const [templateRequest,setTemplateRequest]=useState(0)
-  const [activeView, setActiveView] = useState(() => readUI('activeView', 'editor')) // 'editor' | 'level' | 'spritecook'
+  const [activeView, setActiveView] = useState(() => readUI('activeView', 'editor') === 'level' ? 'level' : 'editor') // 'editor' | 'level'
   const [editorKind, setEditorKind] = useState(() => readUI('editorKind', 'tileset')) // 'tileset' | 'prop'
   const [tileSize, setTileSize]     = useState(32)
   const [regenerating, setRegenerating] = useState(false) // overlay while high-res tiles rebuild
@@ -923,7 +922,7 @@ export default function App({ auth = null }) {
     showLevelNotice(`â€œ${name}â€ is ready on a new autotile layer using the current editor sheet.`)
   }, [currentTilesetDefinition, editorTileset.name, level, tileSize, showLevelNotice])
 
-  const handleUseSpriteCookInLevel = useCallback(({ name, tileSize: sourceTileSize, definition, savedId = null }) => {
+  const handleUseSheetInLevel = useCallback(({ name, tileSize: sourceTileSize, definition, savedId = null }) => {
     if (sourceTileSize !== tileSize) handleTileSizeChange(sourceTileSize)
     const layerKind = isAutotileDefinition(definition) ? 'autotile' : 'manual'
     level.addLayer({ name, tileSize: sourceTileSize, definition, ...(savedId ? { savedId } : {}) }, layerKind)
@@ -932,14 +931,14 @@ export default function App({ auth = null }) {
     setLevelTool('terrain')
     setActiveView('level')
     showLevelNotice(layerKind === 'autotile'
-      ? `“${name}” is ready on a new SpriteCook autotile layer. Paint terrain normally.`
+      ? `“${name}” is ready on a new autotile layer. Paint terrain normally.`
       : `“${name}” is ready on a new manual layer. Choose a tile in Terrain options and paint.`)
   }, [level, tileSize])
 
   const handleLoadTileset = useCallback((row) => {
     const size = row.tile_size
     if (row.definition?.mode === 'manual-sheet') {
-      handleUseSpriteCookInLevel({
+      handleUseSheetInLevel({
         name: row.name,
         tileSize: size,
         definition: row.definition,
@@ -977,7 +976,7 @@ export default function App({ auth = null }) {
     }
     // The saved-tileset effect (draw branch) loads the recolored base pixels, so
     // no drawing.loadPixels here — doing both double-loads + double-pushes history.
-  }, [drawing, applyTilesetDefinition, editorKind, handleUseSpriteCookInLevel])
+  }, [drawing, applyTilesetDefinition, editorKind, handleUseSheetInLevel])
 
   useEffect(() => {
     if (activeView !== 'editor' || editorKind !== 'tileset') return
@@ -1332,10 +1331,8 @@ export default function App({ auth = null }) {
   const showTileset = activeView === 'editor' && editorKind === 'tileset'
   const showAssets  = activeView === 'editor' && editorKind === 'prop'
   const showLevel   = activeView === 'level'
-  const showSpriteCook = activeView === 'spritecook'
   const everAssets = useRef(false); everAssets.current = everAssets.current || showAssets
   const everLevel  = useRef(false); everLevel.current  = everLevel.current  || showLevel
-  const everSpriteCook = useRef(false); everSpriteCook.current = everSpriteCook.current || showSpriteCook
 
   // Remember the navigation context across reloads (see readUI above).
   useEffect(() => {
@@ -1356,7 +1353,6 @@ export default function App({ auth = null }) {
     const prefetch = () => {
       import('./components/Assets/AssetsView.jsx').catch(() => {})
       import('./components/Level/LevelsWorkspace.jsx').catch(() => {})
-      import('./components/SpriteCook/SpriteCookWorkspace.jsx').catch(() => {})
     }
     if (window.requestIdleCallback) {
       const id = window.requestIdleCallback(prefetch)
@@ -1444,12 +1440,10 @@ export default function App({ auth = null }) {
 
         <Segmented
           size="sm"
-          value={activeView === 'level' ? 'level' : activeView === 'spritecook' ? 'spritecook' : (editorKind === 'tileset' ? 'tileset' : 'prop')}
+          value={activeView === 'level' ? 'level' : (editorKind === 'tileset' ? 'tileset' : 'prop')}
           onChange={(tab) => {
             if (tab === 'level') {
               setActiveView('level')
-            } else if (tab === 'spritecook') {
-              setActiveView('spritecook')
             } else {
               setActiveView('editor')
               setEditorKind(tab)
@@ -1457,7 +1451,6 @@ export default function App({ auth = null }) {
           }}
           options={[
             { value: 'tileset', label: t('tileset'), icon: 'grid' },
-            { value: 'spritecook', label: 'Base Gen', icon: 'spark' },
             { value: 'prop', label: t('assets'), icon: 'image' },
             { value: 'level', label: t('levels'), icon: 'layers' }
           ]}
@@ -1530,13 +1523,6 @@ export default function App({ auth = null }) {
         </div>
       )}
 
-      {everSpriteCook.current && (
-        <div className={`view-pane ${showSpriteCook ? '' : 'view-hidden'}`}>
-          <Suspense fallback={<div className="level-empty">Loading…</div>}>
-            <SpriteCookWorkspace onSave={tilesets.save} onUseInLevel={handleUseSpriteCookInLevel} />
-          </Suspense>
-        </div>
-      )}
 
       {everLevel.current && (
         <div className={`view-pane ${showLevel ? '' : 'view-hidden'}`}>
@@ -1602,7 +1588,7 @@ export default function App({ auth = null }) {
         </div>
       )}
 
-      {!showSpriteCook && galleryDock}
+      {galleryDock}
 
       {regenerating && (
         <div className="regen-overlay">

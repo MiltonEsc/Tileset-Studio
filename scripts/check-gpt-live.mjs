@@ -29,9 +29,15 @@ try{
     if(!await page.locator('.ai-prompt:visible').count())await click('Crear con GPT')
     await page.locator('.ai-prompt:visible').first().fill(prompt)
     const t0=Date.now()
+    // The server allows one call every 3 s; wait for this proposal's own answer
+    // (the sheet from the previous one stays on screen until it arrives).
+    await page.waitForTimeout(3500)
+    const answer=page.waitForResponse(r=>r.url().endsWith('/api/art'),{timeout:120000})
     await page.locator('button.filter-chip.on:visible').first().click()
-    await page.getByText('Aplicar propuesta',{exact:true}).filter({visible:true}).first().waitFor({timeout:120000})
-    await click('Aplicar propuesta')
+    const res=await answer
+    if(!res.ok())throw Error(`proposal ${n} failed: ${res.status()} ${await res.text()}`)
+    await page.waitForTimeout(800)
+    await click('Aplicar ficha')
     await page.waitForTimeout(2500)
     await page.locator('.stage').first().screenshot({path:`${out}/${n}.png`})
     // Back to the create step for the next description.

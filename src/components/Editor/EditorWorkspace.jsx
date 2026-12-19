@@ -1,6 +1,5 @@
 import {useRevisions,RevisionPanel,RevisionPreview} from './GptRevision.jsx'
 import {SceneDownload,SceneOptions,ScenePreview,OutputPreview,useScene} from './ScenePreview.jsx'
-import {ArtDirection} from './ArtDirection.jsx'
 import {GptPalette} from './GptPalette.jsx'
 import { usePresets } from "../../hooks/usePresets.js"
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
@@ -15,7 +14,6 @@ import { JsonImportExport } from './JsonImportExport.jsx'
 import { composeNativeSheet } from '../../core/composeSheet.js'
 import { exportTilesheet } from '../../core/exportSheet.js'
 import { ANIM_FRAME_MS } from '../../core/tilesetDefinition.js'
-import { spriteCookDefaultPadding } from '../../core/spritecookGen.js'
 import { useI18n } from '../../i18n.jsx'
 
 // AI panels pull in the OpenAI request code; load them only when the
@@ -158,7 +156,7 @@ export function EditorWorkspace({
   const testing=step==='test', exporting=step==='export'
   const editing=step==='edit', creating=step==='create'
   const revision=useRevisions(biome,onRevise,es)
-  const canEditGPT=editing&&mode==='procedural'&&canRevise&&editingTile==null&&biome.proceduralParams?.engine!=='spritecook'
+  const canEditGPT=editing&&mode==='procedural'&&canRevise&&editingTile==null
   const revising=canEditGPT&&revision.open
   const inScene=testing||(creating&&mode==='procedural')
   const steps=[
@@ -301,47 +299,12 @@ export function EditorWorkspace({
                   <Btn size="sm" variant="outline" icon="reset" full onClick={onResetColors}>{t('reset')}</Btn>
                 </div>
               </Section>
-              {biome.proceduralParams?.engine!=='spritecook'&&
-                <Section title={es?'Direcci\u00f3n de arte 2.1':'Art direction 2.1'} defaultOpen={false} icon="grid">
-                  <ArtDirection biome={biome} onChange={onProceduralParamChange} es={es} size={tileSize}/>
-                </Section>}
               <Section title={t('generatorSettings')} defaultOpen={false} icon="grid">
-                <label className="field-label">{es?'Acabado':'Finish'}</label>
-                <Segmented
-                  full
-                  size="sm"
-                  value={biome.proceduralParams?.engine ?? 'default'}
-                  onChange={v => onProceduralParamChange?.('engine', v)}
-                  options={[{ value: 'default', label: 'Pixel Art' }, { value: 'spritecook', label: 'SpriteCook' }]}
-                />
-                
-                {biome.proceduralParams?.engine === 'spritecook' ? (
-                  <>
-                    <label className="field-label" style={{ marginTop: 12 }}>Transparent edge padding</label>
-                    <input type="range" min="0" max={Math.floor(tileSize / 3)} value={biome.proceduralParams?.padding ?? spriteCookDefaultPadding(tileSize)} onChange={e => onProceduralParamChange?.('padding', parseInt(e.target.value, 10))} className="slider" />
-                    
-                    <label className="field-label" style={{ marginTop: 12 }}>Corner Radius</label>
-                    <input type="range" min="0" max={Math.floor(tileSize / 2)} value={biome.proceduralParams?.cornerRadius ?? Math.floor(tileSize * 0.2)} onChange={e => onProceduralParamChange?.('cornerRadius', parseInt(e.target.value, 10))} className="slider" />
-                    
-                    <label className="field-label" style={{ marginTop: 12 }}>Edge Noise</label>
-                    <input type="range" min="0" max="100" value={Math.round((biome.proceduralParams?.edgeNoise ?? 2.0) * 20)} onChange={e => onProceduralParamChange?.('edgeNoise', parseInt(e.target.value, 10) / 20)} className="slider" />
-                    
-                    <label className="field-label" style={{ marginTop: 12 }}>Texture Noise</label>
-                    <input type="range" min="0" max="100" value={Math.round((biome.proceduralParams?.textureNoise ?? 0.1) * 200)} onChange={e => onProceduralParamChange?.('textureNoise', parseInt(e.target.value, 10) / 200)} className="slider" />
-                    
-                    <label className="field-label" style={{ marginTop: 12 }}>Flecks</label>
-                    <input type="range" min="0" max="100" value={Math.round((biome.proceduralParams?.flecks ?? 0.05) * 400)} onChange={e => onProceduralParamChange?.('flecks', parseInt(e.target.value, 10) / 400)} className="slider" />
-                  </>
-                ) : (
-                  <>
-                    <label className="field-label" style={{ marginTop: 12 }}>{es?'Grosor del borde':'Edge thickness'}</label>
-                    <input type="range" min="1" max={Math.max(4, Math.floor(tileSize / 2))} value={biome.proceduralParams?.edgeWidth ?? Math.max(2, Math.round(tileSize / 6))} onChange={e => onProceduralParamChange?.('edgeWidth', parseInt(e.target.value, 10))} className="slider" />
-                    
-                    <label className="field-label">{language==='es'?'Semilla':'Seed'}</label>
-                    <input className="text-input" type="number" value={biome.proceduralParams?.seed??4242}
-                      onChange={e=>onProceduralParamChange?.('seed',Number(e.target.value)>>>0)} />
-                  </>
-                )}
+                <label className="field-label">{es?'Grosor del borde':'Edge thickness'}</label>
+                <input type="range" min="1" max={Math.max(4, Math.floor(tileSize / 2))} value={biome.proceduralParams?.edgeWidth ?? Math.max(2, Math.round(tileSize / 6))} onChange={e => onProceduralParamChange?.('edgeWidth', parseInt(e.target.value, 10))} className="slider" />
+                <label className="field-label">{language==='es'?'Semilla':'Seed'}</label>
+                <input className="text-input" type="number" value={biome.proceduralParams?.seed??4242}
+                  onChange={e=>onProceduralParamChange?.('seed',Number(e.target.value)>>>0)} />
               </Section>
               {canAnimate&&<Section title={es?'Fotogramas':'Frames'} icon="image" defaultOpen={false}>
                 <Segmented full size="sm" value={animFrameCount} onChange={setAnimFrameCount}

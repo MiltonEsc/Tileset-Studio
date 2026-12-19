@@ -337,3 +337,7 @@ Prueba real de la gruta con una solicitud de análisis y una de edición. OpenAI
 202 pruebas superadas y compilación correcta. Chromium verificó la copia, la pausa de partículas, la reapertura y la exportación. Tanto en modo automático como manual hubo 0 píxeles RGBA distintos sobre 1.573.352 en la gruta y sobre 1.327.104 en la muestra del repositorio. El PNG corresponde al arte estático. Se puede reproducir la prueba sin cargos con node scripts/check-exact.mjs --auto en Docker local, usando respuestas simuladas de la muestra.
 
 La separación es aproximada. Pueden quedar objetos unidos, halos o restos de decorado, nombres imprecisos y colisiones que necesiten ajuste. La fidelidad de la composición no mide el detalle oculto reconstruido. [Resultado de prueba](art-engine/auto-result.png) · [Editor](art-engine/auto-editor.png) · [PNG](art-engine/auto-export.png)
+
+## Retirada de Base Gen y del panel Dirección de arte 2.1 · 2026-12-17
+
+Se eliminaron la pestaña Base Gen (generador SpriteCook integrado y su copia en public/vendor), el acabado SpriteCook del modo procedural y el panel Dirección de arte 2.1. Los parámetros artísticos siguen en las definiciones y los propone GPT; ya no se editan a mano.

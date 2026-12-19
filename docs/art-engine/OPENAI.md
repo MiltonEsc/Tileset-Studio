@@ -14,7 +14,7 @@ Cada propuesta o refinamiento consume una unidad de texto. Se envían el identif
 
 El historial local conserva hasta diez aplicaciones. Revertir GPT y Rehacer GPT funcionan en el panel, también mediante Ctrl+Z y Ctrl+Mayús+Z o sus equivalentes con Cmd. Cambiar de plantilla, editar manualmente la configuración o recargar termina la cadena. Se guardan los ajustes aplicados. Los textos y el historial quedan fuera del archivo del proyecto.
 
-Disponible para el modo procedural Pixel Art. Los dibujos, las imágenes importadas y SpriteCook usan sus controles propios. Cambiar parámetros artísticos en un diseño sin dirección de arte activa los ajustes 2.1 y puede modificar formas. La opción Solo paleta mantiene los parámetros actuales.
+Disponible para el modo procedural Pixel Art. Los dibujos y las imágenes importadas usan sus controles propios. La opción Solo paleta mantiene los parámetros actuales.
 
 ## Generar un nivel desde una descripción
 
