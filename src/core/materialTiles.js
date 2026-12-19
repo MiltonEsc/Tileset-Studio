@@ -1,7 +1,7 @@
 // Side-view autotiles from drawn material (definition: platform, version 2).
 //
 // Everything is computed at ART pixels per tile, in WORLD coordinates that
-// repeat every SPAN tiles. The material is a patch of SPAN x SPAN tiles and a
+// repeat every SPAN tiles (see spanOf). The material is a patch of SPAN x SPAN tiles and a
 // cell shows the part its position falls on, so a stone crosses from one tile to
 // the next. Silhouette, outline and shading come from one field, the distance to
 // the nearest open air, so borders also continue across tiles and corners.
@@ -11,9 +11,11 @@
 import { BITS, INDEX_TO_BITMASK } from '../constants/bitmaskTable.js'
 import { downscaleRgba } from './imageResize.js'
 import { periodic, periodicX, graft } from './quilt.js'
+import { flatten, coverTones, drawCover } from './cartoon.js'
 
-export const ART = 32
-export const SPAN = 2
+export const ART = 32 // default; a style sheet may ask for 16 (see buildKit)
+export const CELL = 64 // art pixels along a drawn patch, whatever its style
+const spanOf = art => CELL / art // tiles along the patch: 2 at 32 art pixels, 4 at 16
 const FILL = 47
 const PATCHES = 3 // versions of the whole SPAN x SPAN patch, with the same border
 const SWAPS = 1 // extra interiors of each fully buried tile
@@ -43,12 +45,28 @@ function tone(c, f) {
   return [c[0] * (f + h * 0.2), c[1] * (f - s * 0.22 + h * 0.1), c[2] * (f + s * 0.1 - h * 0.3)]
 }
 
-const CORNER = 5
+// How the composer draws contours. Without a style sheet: the original look.
+// Lengths follow the art resolution (u = 1 at 32 art pixels per tile).
+function contour(look, art) {
+  const u = art / 32
+  if (!look) return { u, line: 1, radius: 5, rough: true, shade: true, wrap: false }
+  const line = look.outline === 'none' ? 0 : look.outline === 'thick' ? Math.max(1, Math.round(2 * u)) : 1
+  return { u, line, radius: look.corners === 'square' ? 0 : Math.max(2, Math.round(6 * u)), rough: look.edge !== 'straight',
+    // Version 2 looks: flat drawings get one stepped band at the bottom instead of side shading.
+    shade: look.version === 2 ? look.shading === 'soft' : look.shading !== 'flat', lip: look.version === 2 && look.shading === 'cel', wrap: line > 0 }
+}
 const bend = (x, r) => x >= r ? 0 : Math.round(r - Math.sqrt(r * r - (r - x - 0.5) ** 2))
 
-// kit: { body, cap?, capLine, under?, span, outline }; strips are ART tall.
+// Is there open air within n pixels, sideways or up (down for undersides)?
+const reach = (n, gap, down) => {
+  for (let k = 1; k <= n; k++) if (gap(k, 0) || gap(-k, 0) || gap(0, down ? k : -k)) return true
+  return false
+}
+
+// kit: { body, cap?, capLine, under?, span, outline, art, look }; strips are one tile tall.
 function render(kit, mask, px, py, fill) {
-  const { body, cap, under, span, outline } = kit
+  const { body, cap, under, span, outline, art: ART } = kit
+  const { u: unit, line, radius, rough, shade, lip, wrap } = kit.look
   const P = span * ART, out = new Uint8ClampedArray(ART * ART * 4)
   const open = b => !(mask & b)
   const l = open(BITS.L), r = open(BITS.R), t = open(BITS.T), b = open(BITS.B)
@@ -70,55 +88,64 @@ function render(kit, mask, px, py, fill) {
     if (r) near(gx, false)
     if (ft) near(fy, true)
     if (fb) near(gy, false)
-    const round = (on, a, c2, light) => { if (on && a < CORNER && c2 < CORNER) near(CORNER - Math.hypot(CORNER - a, CORNER - c2), light) }
+    const round = (on, a, c2, light) => { if (on && a < radius && c2 < radius) near(radius - Math.hypot(radius - a, radius - c2), light) }
     round(l && ft, fx, fy, true); round(r && ft, gx, fy, false)
     round(l && fb, fx, gy, false); round(r && fb, gx, gy, false)
     for (const [on, sx, sy, light] of diag) if (on) near(Math.hypot(sx ? gx : fx, sy ? gy : fy), light)
 
+    if (lip && fb && gy - line < (2.5 + noise(X, 0, P, 4, 11) * 3) * 2 * unit) c = tone(c, 0.74)
+
     let alpha = 255
     if (d < 14) {
-      const inset = Math.round(noise(X, Y, P, 4, 3) * 1.7)
+      const inset = rough ? Math.round(noise(X, Y, P, 4, 3) * 1.7 * unit) : 0
       const depth = d - inset
       if (depth < 0) alpha = 0
-      else if (depth < 1) c = outline
-      else {
+      else if (depth < line) c = outline
+      else if (shade) {
         const ragged = noise(X, Y, P, 4, 8)
-        if (lit) { if (depth < 2 && ragged > 0.3) c = tone(c, 1.22) }
-        else if (depth < 2.5 + ragged * 2.5) c = tone(c, 0.7)
-        else if (depth < 5.5 + ragged * 4) c = tone(c, 0.86)
+        const deep = depth - line // from the inside of the outline
+        if (lit) { if (deep < 1 && ragged > 0.3) c = tone(c, 1.22) }
+        else if (deep < (1.5 + ragged * 2.5) * unit) c = tone(c, 0.7)
+        else if (deep < (4.5 + ragged * 4) * unit) c = tone(c, 0.86)
       }
     }
 
     if (hung) {
-      const u = (y * P + X) * 4, start = kit.underLine + Math.round(noise(X, 0, P, 4, 5) * 3)
+      const u = (y * P + X) * 4, start = kit.underLine + Math.round(noise(X, 0, P, 4, 5) * 3 * unit)
       if (y >= start) {
         if (!under[u + 3]) alpha = 0
-        else if (alpha) c = [under[u], under[u + 1], under[u + 2]]
+        else if (alpha && !(c === outline && wrap)) {
+          const gap = (dx, dy) => y + dy >= ART || !under[((y + dy) * P + (X + dx + P) % P) * 4 + 3]
+          c = wrap && reach(line, gap, true) ? outline : [under[u], under[u + 1], under[u + 2]]
+        }
       }
     }
 
     if (capped) {
       // The cover bends down at the open ends of a ledge and hangs over them.
-      const drop = Math.max(l ? bend(x, CORNER) : 0, r ? bend(ART - 1 - x, CORNER) : 0)
+      const drop = Math.max(l ? bend(x, radius) : 0, r ? bend(ART - 1 - x, radius) : 0)
       const sy = y - drop, q = sy >= 0 ? (sy * P + X) * 4 : -1
       if (q >= 0 && cap[q + 3]) {
         const end = (l && x === 0) || (r && x === ART - 1)
         c = [cap[q], cap[q + 1], cap[q + 2]]; alpha = 255
-        if (end) c = tone(c, 0.62)
-        else if (r && ART - 1 - x < 3) c = tone(c, 0.82)
+        const gap = (dx, dy) => sy + dy < 0 || (sy + dy <= kit.capLine && !cap[((sy + dy) * P + (X + dx + P) % P) * 4 + 3])
+        if (wrap && ((l && x < line) || (r && ART - 1 - x < line) || reach(line, gap, false))) c = outline
+        else if (end && !wrap) c = tone(c, 0.62)
+        else if (shade && r && ART - 1 - x < 3 * unit) c = tone(c, 0.82)
       } else if (sy < kit.capLine) alpha = 0
       else if (alpha && c !== outline) {
+        const shadow = unit < 1 ? [0, 0.6, 0.82] : [0, 0.55, 0.7, 0.86], far = shadow.length
         let gap = 1
-        while (gap < 4 && !(sy - gap >= 0 && cap[((sy - gap) * P + X) * 4 + 3])) gap++
-        if (gap < 4) c = tone(c, [0, 0.55, 0.7, 0.86][gap])
+        while (gap < far && !(sy - gap >= 0 && cap[((sy - gap) * P + X) * 4 + 3])) gap++
+        if (gap < far) c = tone(c, shadow[gap])
       }
     } else if (cap) {
       // Next to a ledge the cover climbs a few pixels onto the wall.
       for (const [on, sx, sy] of diag) if (on && !sy) {
         const a = sx ? ART - 1 - x : x, q = (y * P + X) * 4
-        const reach = 5 - Math.abs(y - kit.capLine - 1) * 0.55
-        if (a < reach && cap[q + 3]) { c = [cap[q], cap[q + 1], cap[q + 2]]; alpha = 255 }
-        else if (a < reach + 1 && alpha && c !== outline) c = tone(c, 0.7)
+        const climb = 5 * unit - Math.abs(y - kit.capLine - 1) * 0.55
+        if (a < climb && cap[q + 3]) { c = [cap[q], cap[q + 1], cap[q + 2]]; alpha = 255 }
+        else if (a < climb + 1 && alpha && c !== outline) c = tone(c, 0.7)
       }
     }
     if (alpha) { out[k] = c[0]; out[k + 1] = c[1]; out[k + 2] = c[2]; out[k + 3] = 255 }
@@ -128,7 +155,7 @@ function render(kit, mask, px, py, fill) {
 
 // ART pixels → the requested tile size. Bigger: whole pixels. Smaller: averaged,
 // then back to colours the material really has, so it does not turn blurry.
-function scale(art, size, palette) {
+function scale(art, size, palette, ART) {
   if (size === ART) return art
   if (size > ART) return downscaleRgba(art, ART, ART, size, size)
   const pre = new Uint8ClampedArray(art), out = new Uint8ClampedArray(size * size * 4), f = ART / size
@@ -166,11 +193,24 @@ function crop(data, w, x0, y0, cw, ch) {
   return out
 }
 
-function buildKit({ body, cap, capLine = 0, under, underLine = 0, alt }) {
-  const P = SPAN * ART
+// What the style sheet promises about the drawing itself.
+function simplify({ body, alt, cap, capLine }, art, look) {
+  const flat = look.shading !== 'soft', small = { large: 10, mixed: 5, small: 2 }[look.shapes] * (art / 16) ** 2
+  if (flat) [body, alt] = flatten([body, alt].filter(Boolean), CELL, CELL, look.colors, small)
+  // Tufts are the model's own drawing. The other edges are drawn here, in the
+  // cover's colours, because the model rarely respects thickness or drops.
+  const tones = cap && flat && look.coverEdge !== 'tufted' && coverTones(cap)
+  if (tones) { cap = drawCover(tones, CELL, art, { thick: look.cover === 'thick', edge: look.coverEdge }); capLine = 0 }
+  return { body, alt, cap, capLine }
+}
+
+function buildKit({ body, cap, capLine = 0, under, underLine = 0, alt, art = 32, look }) {
+  const ART = art === 16 ? 16 : 32, SPAN = spanOf(ART)
+  const P = CELL
+  if (look?.version === 2) ({ body, alt, cap, capLine } = simplify({ body, alt, cap, capLine }, ART, look))
   const swatches = colorsOf(body).sort((a, b) => luma(a, 0) - luma(b, 0))
-  const outline = tone(swatches[0], 0.5)
-  const world = { body, cap, capLine, under, underLine, span: SPAN, outline, alt }
+  const outline = tone(swatches[0], look?.version === 2 && look.outline === 'thick' ? 0.4 : 0.5)
+  const world = { body, cap, capLine, under, underLine, span: SPAN, outline, alt, art: ART, look: contour(look, ART) }
   const strip = s => s && periodicX({ data: crop(s, P, 0, 0, ART, ART), w: ART, h: ART }).data
   const single = { ...world, span: 1, cap: strip(cap), under: strip(under),
     body: periodic({ data: crop(body, P, 0, 0, ART, ART), w: ART, h: ART }).data }
@@ -189,8 +229,8 @@ function grain(px) {
 }
 
 // Share of changed pixels in the tile of the patch that changed least.
-function novelty(a, b) {
-  const P = SPAN * ART, count = new Array(SPAN * SPAN).fill(0)
+function novelty(a, b, ART) {
+  const P = CELL, SPAN = spanOf(ART), count = new Array(SPAN * SPAN).fill(0)
   for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
     const i = (y * P + x) * 4
     if (a[i] !== b[i] || a[i + 1] !== b[i + 1]) count[Math.floor(y / ART) * SPAN + Math.floor(x / ART)]++
@@ -203,28 +243,29 @@ function novelty(a, b) {
 // tiles vary too. Among the clean joins the most different ones win: the very
 // cleanest are those that hardly change anything. Materials that match nowhere
 // keep the single patch.
-function patches({ body, alt }) {
-  const P = SPAN * ART, limit = Math.max(6, grain(body) * 1.15), found = [], chosen = [body]
-  for (const source of [alt, body]) if (source) for (let y = 0; y < P; y += 8) for (let x = 0; x < P; x += 8) {
+function patches({ body, alt, art: ART }) {
+  if (ART < 32) return [body] // 4 x 4 tiles of drawing are varied enough
+  const P = CELL, move = ART >> 2, limit = Math.max(6, grain(body) * 1.15), found = [], chosen = [body]
+  for (const source of [alt, body]) if (source) for (let y = 0; y < P; y += move) for (let x = 0; x < P; x += move) {
     if (source === body && !x && !y) continue
     const { data, error } = graft(body, crop(source, P, x, y, P, P), P)
-    if (error <= limit) found.push({ data, score: novelty(data, body) })
+    if (error <= limit) found.push({ data, score: novelty(data, body, ART) })
   }
   while (chosen.length < PATCHES) {
     const best = found.reduce((a, b) => (b.score > (a?.score ?? 0.1) ? b : a), null)
     if (!best) break
     chosen.push(best.data)
-    for (const f of found) f.score = Math.min(f.score, novelty(f.data, best.data))
+    for (const f of found) f.score = Math.min(f.score, novelty(f.data, best.data, ART))
   }
   return chosen
 }
 
 // Other interiors for one buried tile, joined where the drawing matches.
-function swaps(body, alt, px, py) {
-  const P = SPAN * ART, tile = crop(body, P, px * ART, py * ART, ART, ART), limit = Math.max(6, grain(tile) * 0.8), found = []
+function swaps(body, alt, px, py, ART) {
+  const P = CELL, tile = crop(body, P, px * ART, py * ART, ART, ART), limit = Math.max(6, grain(tile) * 0.8), found = []
   for (const source of [alt, body]) if (source) for (let n = 0; n < 48; n++) {
     const x = Math.floor(hash(n, px + py * 2, 21) * P), y = Math.floor(hash(n, px + py * 2, 22) * P)
-    const far = v => Math.min(v, P - v) >= 8
+    const far = v => Math.min(v, P - v) >= ART >> 2
     if (source === body && !far(Math.abs(x - px * ART)) && !far(Math.abs(y - py * ART))) continue
     found.push(graft(tile, crop(source, P, x, y, ART, ART), ART))
   }
@@ -239,7 +280,7 @@ export function materialTiles(parts, size) {
   const kit = buildKit(parts)
   return INDEX_TO_BITMASK.map((mask, i) => {
     if (!i) return new ImageData(new Uint8ClampedArray(size * size * 4), size, size)
-    const tile = new ImageData(new Uint8ClampedArray(scale(render(kit.single, mask, 0, 0), size, kit.palette)), size, size)
+    const tile = new ImageData(new Uint8ClampedArray(scale(render(kit.single, mask, 0, 0), size, kit.palette, kit.world.art)), size, size)
     origin.set(tile, kit)
     return tile
   })
@@ -253,18 +294,18 @@ export function materialAtlas(source) {
   const size = source.tileSize, tiles = source.tiles.slice(), origins = [], slots = new Map()
   const { world, palette } = origin.get(source.tiles.find(t => origin.has(t)))
   const add = (idx, art) => {
-    tiles.push(new ImageData(new Uint8ClampedArray(scale(art, size, palette)), size, size))
+    tiles.push(new ImageData(new Uint8ClampedArray(scale(art, size, palette, world.art)), size, size))
     origins.push(idx)
     return tiles.length - 1
   }
-  const bodies = patches(world)
+  const bodies = patches(world), SPAN = world.span
   bodies.forEach((body, n) => {
     const kit = { ...world, body }
     for (let py = 0; py < SPAN; py++) for (let px = 0; px < SPAN; px++) {
       const at = (n * SPAN * SPAN + py * SPAN + px) * 48
       for (let i = 1; i < 48; i++) if (origin.has(source.tiles[i]))
         slots.set(at + i, [add(i, render(kit, INDEX_TO_BITMASK[i], px, py))])
-      if (slots.has(at + FILL)) for (const art of swaps(body, world.alt, px, py))
+      if (slots.has(at + FILL)) for (const art of swaps(body, world.alt, px, py, world.art))
         slots.get(at + FILL).push(add(FILL, render(kit, 0xFF, px, py, art)))
     }
   })
@@ -275,17 +316,20 @@ export function materialAtlas(source) {
     return options ? options[Math.floor(hash(x, y, 77) * options.length)] : idx
   }
   const first = (idx, px, py) => slots.get((py * SPAN + px) * 48 + idx)?.[0] ?? idx
-  const atlas = { ...source, tiles, first, origins, resolve, frames: undefined, material: true }
+  const atlas = { ...source, tiles, first, span: SPAN, origins, resolve, frames: undefined, material: true }
   cache.set(source, atlas)
   return atlas
 }
+
+// Tiles along the patch of a drawn material, or 0 for other tilesets.
+export const materialSpan = tiles => origin.get(tiles?.find(t => origin.has(t)))?.world.span || 0
 
 // The sheet as SPAN x SPAN blocks of 48: use block (y % SPAN) * SPAN + x % SPAN
 // for the cell at x, y. Returns null for other kinds of tileset.
 export function materialBlocks(tiles, tileSize) {
   if (!isMaterial({ tiles })) return null
   const atlas = materialAtlas({ tiles, tileSize })
-  const blocks = []
+  const blocks = [], SPAN = atlas.span
   for (let n = 0; n < SPAN * SPAN; n++)
     blocks.push(tiles.map((tile, i) => i ? atlas.tiles[atlas.first(i, n % SPAN, Math.floor(n / SPAN))] : tile))
   return blocks

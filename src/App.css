@@ -1275,5 +1275,11 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .sheet-lock { font: 600 10px var(--ui); padding: 2px 7px; cursor: pointer; border-radius: var(--r-btn);
   border: var(--bw) solid var(--line); background: var(--surface-2); color: var(--ink-dim); }
 .sheet-lock.on { border-color: var(--accent); color: var(--accent); }
+.style-sheet { margin: 8px 0; }
+.style-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-dim); margin: 4px 0; }
+.style-saved { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.style-saved .field-label { flex-basis: 100%; margin: 0; }
+.style-chip { display: inline-flex; }
+.block-controls input[type=range] { width: 100%; accent-color: var(--accent); }
 .sheet-seed { display: flex; gap: 6px; }
 .sheet-seed .text-input { flex: 1; min-width: 0; }

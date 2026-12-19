@@ -5,6 +5,7 @@ import {buildScene} from '../src/core/sceneBundle.js'
 import {sceneFormat,sceneInstructions,parseScene,editPrompt,validateScene} from '../src/core/sceneSpec.js'
 import {paletteFormat,platformFormat,platformInstructions,revisionFormat,revisionInstructions} from '../src/core/artSpec.js'
 import {critiqueFormat,critiqueInstructions,parseCritique,critiqueInput,validLevelPng} from '../src/core/planCritique.js'
+import {styleFormat,styleInstructions,styleInput,parseStyle,validReferencePng} from '../src/core/styleSheet.js'
 const headers={'Cache-Control':'no-store'}
 const reply=(status,data={})=>Response.json(data,{status,headers})
 const png=s=>typeof s==='string' && s.startsWith('iVBORw0KGgo') && s.length<=12000000 && /^[A-Za-z0-9+/]+=*$/.test(s)
@@ -60,12 +61,14 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
     }
     const revision=text&&input.revision===true
     const critique=text&&input.critique===true&&!scene&&!inventory&&!revision
-    if(input.image!==undefined&&kind==='text'&&(!critique||!validLevelPng(input.image)))return reply(400)
-    operation=inventory?'inventory':scene?"scene":revision?"revision":critique?'critique':kind
-    const format=inventory?inventoryFormat:scene?sceneFormat:revision?revisionFormat:critique?critiqueFormat:input.platform===true?platformFormat:input.palette===true?paletteFormat:null
+    const style=text&&input.style===true&&!scene&&!inventory&&!revision&&!critique
+    if(style){if(!validReferencePng(input.image))return reply(400)}
+    else if(input.image!==undefined&&kind==='text'&&(!critique||!validLevelPng(input.image)))return reply(400)
+    operation=style?'style':inventory?'inventory':scene?"scene":revision?"revision":critique?'critique':kind
+    const format=style?styleFormat:inventory?inventoryFormat:scene?sceneFormat:revision?revisionFormat:critique?critiqueFormat:input.platform===true?platformFormat:input.palette===true?paletteFormat:null
     // Level planning and its critique can use a stronger model (SCENE_MODEL);
     // reasoning models get a bounded effort so the output budget is not spent thinking.
-    const planning=scene||critique||(text&&input.platform===true)
+    const planning=scene||critique||style||(text&&input.platform===true)
     const model=text?planning?process.env.SCENE_MODEL||'gpt-5.4-mini':'gpt-4.1-mini':'gpt-image-2'
     const reasoning=planning&&/^(gpt-5|gpt-6|o\d)/.test(model)?{reasoning:{effort:process.env.SCENE_REASONING||'low'}}:{}
     const options={model,prompt,quality,size:'1024x1024',n:1}
@@ -82,7 +85,7 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
       path='images/edits'
     }else{
       requestHeaders['Content-Type']='application/json'
-      body=JSON.stringify(text?{model,instructions:inventory?inventoryInstructions:scene?[sceneInstructions,reference?.instructions].filter(Boolean).join(' '):revision?revisionInstructions:critique?critiqueInstructions:input.platform===true?platformInstructions:system,input:reference?.input??(critique?critiqueInput(prompt,input.image):scene?scenePrompt:prompt),...(format?{text:{format}}:{}),max_output_tokens:scene||inventory?12000:4096,...reasoning,store:false}:options)
+      body=JSON.stringify(text?{model,instructions:style?styleInstructions:inventory?inventoryInstructions:scene?[sceneInstructions,reference?.instructions].filter(Boolean).join(' '):revision?revisionInstructions:critique?critiqueInstructions:input.platform===true?platformInstructions:system,input:reference?.input??(style?styleInput(prompt,input.image):critique?critiqueInput(prompt,input.image):scene?scenePrompt:prompt),...(format?{text:{format}}:{}),max_output_tokens:scene||inventory?12000:4096,...reasoning,store:false}:options)
       path=text?'responses':'images/generations'
     }
     const units=text?1:({low:5,medium:10,high:20})[quality]
@@ -118,6 +121,10 @@ export async function handle(req,{auth,charge,refund,key,send=fetch}){
           buildScene(plan,16)
           return reply(200,{text:JSON.stringify(plan),model})
         }catch{return fail(422,'invalid_scene')}
+      }
+      if(style){
+        try{return reply(200,{text:JSON.stringify(parseStyle(output)),model})}
+        catch{return fail(502,'invalid_response')}
       }
       if(critique){
         try{return reply(200,{text:JSON.stringify({missing:parseCritique(output)}),model})}

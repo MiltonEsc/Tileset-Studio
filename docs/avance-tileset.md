@@ -352,3 +352,15 @@ La IA pinta solo material: una hoja de 2 × 2 celdas (capa superior, cuerpo, bor
 - Los 48 tiles base son una versión de un solo tile que repite por sí sola. La exportación PNG 4 × 48 y el ZIP de escena usan las cuatro posiciones.
 
 Los tilesets guardados antes (sin `version: 2`) se siguen dibujando como antes. Para revisar hojas guardadas sin llamar a la API: `node scripts/render-sheets.mjs <salida> 32 docs/tileset-ai/hoja-ia-*.png` (con `PW_CHANNEL=msedge` si falta el navegador de Playwright).
+
+## Bloques geométricos
+
+En Crear → Bloques geométricos hay cinco diseños de partida. Se ajustan la figura, el marco, el relieve, las esquinas, la textura y la unión. Se dibujan por código, sin IA ni unidades, y se guardan y exportan como cualquier tileset procedural.
+
+## Ficha de estilo
+
+La imagen de referencia se analiza una vez (1 unidad) y da una ficha editable: píxeles por tile, contorno, esquinas, colores, sombreado, formas, capa superior y notas. El texto decide el material y la ficha decide cómo se dibuja. Las fichas se guardan con nombre en el navegador. Ejemplo: `docs/tileset-ai/estilo-castillo.png`.
+
+## Estilo cartoon garantizado por código
+
+La ficha ya no es solo una petición a GPT: el compositor aplana los colores, quita motas y dibuja la capa superior en tres tonos planos (`cartoon.js`). En Editar → Estilo de dibujo se cambia el estilo de un tileset guardado al momento y sin gastar unidades.

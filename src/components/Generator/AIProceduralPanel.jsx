@@ -6,6 +6,7 @@ import { PIXEL_SNAPPER_COLOR_OPTIONS, snapImageFile } from '../../core/pixelSnap
 import { rawToPreview } from '../../core/exportRaw.js'
 import { useAIModel } from '../../hooks/useAIModel.js'
 import { RawAIPreview } from './RawAIPreview.jsx'
+import { StyleSheetEditor, SavedStyles } from './StyleSheetEditor.jsx'
 import { surprisePrompt } from '../../core/surprisePrompt.js'
 import { rgbaToDataURL } from '../../core/exportRaw.js'
 
@@ -47,6 +48,8 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
   const [underside, setUnderside] = useState(true)
   const [styleRef, setStyleRef] = useState(null)
   const [look, setLook] = useState('clean')
+  const [sheet, setSheet] = useState(null) // { style, name }: how the reference is drawn
+  const [analysing, setAnalysing] = useState(false)
   const [note, setNote] = useState('')
 
   const handlePlatform = async () => {
@@ -58,7 +61,7 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
         return { ...r, missing: r.issues.length ? ['pieces'] : [] }
       }
       const { generatePlatformTilesetWithAI } = await import('../../core/aiPlatformTileset.js')
-      return generatePlatformTilesetWithAI({ subject: prompt, tileSize, cover, underside, reference: styleRef?.png, signal, style: look })
+      return generatePlatformTilesetWithAI({ subject: prompt, tileSize, cover, underside, reference: styleRef?.png, signal, style: look, sheet: sheet?.style })
     })
     if (!result) return
     const { data, width, height } = result.sheet
@@ -69,7 +72,15 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
     onPlatform(result.definition)
   }
 
+  const analyse = async () => {
+    setNote(''); setAnalysing(true)
+    const style = await run(async signal => (await import('../../core/aiPlatformTileset.js')).analyseStyle(styleRef.png, signal))
+    setAnalysing(false)
+    if (style) setSheet({ style, name: '' })
+  }
+
   const pickStyle = async file => {
+    setSheet(null)
     if (!file) return setStyleRef(null)
     const { readReference } = await import('../../core/sceneReference.js')
     try { setStyleRef(await readReference(file)) } catch { setStyleRef(null); setNote(es ? 'No se pudo leer la imagen de referencia.' : 'Could not read the reference image.') }
@@ -153,10 +164,10 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
       <textarea className="ai-prompt" rows={3} value={prompt} onChange={e => setPrompt(e.target.value)} disabled={loading}
         placeholder={es ? 'p. ej. tierra rojiza con piedras, con césped encima' : 'e.g. reddish soil with stones, grass on top'} />
       {kind === 'platform' && <>
-      <div className="ai-kind" role="radiogroup" aria-label={es ? 'Estilo' : 'Style'}>
+      {!sheet && !styleRef && <div className="ai-kind" role="radiogroup" aria-label={es ? 'Estilo' : 'Style'}>
         {[['clean', es ? 'Limpio (colores planos)' : 'Clean (flat colours)'], ['detailed', es ? 'Detallado' : 'Detailed']].map(([k, label]) =>
           <button key={k} type="button" role="radio" aria-checked={look === k} className={'filter-chip' + (look === k ? ' active' : '')} onClick={() => setLook(k)} disabled={loading}>{label}</button>)}
-      </div>
+      </div>}
       <label className="ai-check"><input type="checkbox" checked={cover} onChange={e => setCover(e.target.checked)} disabled={loading} />
         {es ? 'Capa superior (césped, nieve, musgo...)' : 'Top cover (grass, snow, moss...)'}</label>
       <label className="ai-check"><input type="checkbox" checked={underside} onChange={e => setUnderside(e.target.checked)} disabled={loading} />
@@ -164,10 +175,19 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
       </>}
       <label className="ai-check ai-ref">{es ? 'Estilo de referencia (opcional)' : 'Style reference (optional)'}
         <input type="file" accept="image/png,image/jpeg,image/webp" disabled={loading} onChange={e => pickStyle(e.target.files?.[0])} /></label>
-      {styleRef && <small>{es ? 'La IA estudiará su paleta, agrupación de píxeles, trazo e iluminación, sin copiar el dibujo.' : 'The AI will study its palette, pixel clusters, line and lighting, without copying the drawing.'}</small>}
+      {kind === 'platform' && <>
+        {styleRef && !sheet && <>
+          <small>{es ? 'GPT mira la imagen y escribe una ficha con su estilo, no con su contenido. Podrás corregirla antes de generar.' : 'GPT looks at the image and writes a sheet with its style, not its content. You can correct it before generating.'}</small>
+          <button type="button" className="ai-generate-btn" onClick={analyse} disabled={loading}>
+            {analysing ? (es ? 'Analizando...' : 'Analysing...') : (es ? 'Analizar estilo · 1 unidad' : 'Analyse style · 1 unit')}</button>
+        </>}
+        {sheet && <StyleSheetEditor key={sheet.name} sheet={sheet.style} name={sheet.name} es={es} disabled={loading}
+          onChange={style => setSheet(s => ({ ...s, style }))} onSaved={name => setSheet(s => ({ ...s, name }))} onRemove={() => setSheet(null)} />}
+        {!sheet && <SavedStyles es={es} disabled={loading} onPick={(style, name) => setSheet({ style, name })} />}
+      </>}
       {loading && <button type="button" className="filter-chip" onClick={cancel}>{es ? 'Cancelar' : 'Cancel'}</button>}
-      <button className="ai-generate-btn" onClick={handlePlatform} disabled={loading || !prompt.trim()}>
-        {loading ? (es ? 'Generando...' : 'Generating...') : (es ? 'Generar tileset de plataforma' : 'Generate platform tileset')}
+      <button className="ai-generate-btn" onClick={handlePlatform} disabled={loading || !prompt.trim() || (kind === 'platform' && !!styleRef && !sheet)}>
+        {loading && !analysing ? (es ? 'Generando...' : 'Generating...') : (es ? 'Generar tileset de plataforma' : 'Generate platform tileset')}
       </button>
       {note && <p className="ai-hint" role="status">{note}</p>}
       </>}

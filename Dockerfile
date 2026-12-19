@@ -13,9 +13,9 @@ COPY --from=build /studio/dist dist
 COPY package.json ./
 COPY server server
 COPY src/core/artSpec.js src/core/direction.js src/core/
-COPY src/core/platformVision.js src/core/decomposition.js src/core/objectMask.js src/core/imageLevel.js src/core/referenceTones.js src/core/sceneReference.js src/core/sceneArtwork.js src/core/sceneDirection.js src/core/moonProps.js src/core/platformSprites.js src/core/sceneProps.js src/core/sceneSpec.js src/core/sceneBundle.js src/core/profileArt.js src/core/proceduralProps.js src/core/canvasUtils.js src/core/tileVariants.js src/core/materialTiles.js src/core/quilt.js src/core/imageResize.js src/core/materialGrid.js src/core/playtest.js src/core/
+COPY src/core/platformVision.js src/core/decomposition.js src/core/objectMask.js src/core/imageLevel.js src/core/referenceTones.js src/core/sceneReference.js src/core/sceneArtwork.js src/core/sceneDirection.js src/core/moonProps.js src/core/platformSprites.js src/core/sceneProps.js src/core/sceneSpec.js src/core/sceneBundle.js src/core/profileArt.js src/core/proceduralProps.js src/core/canvasUtils.js src/core/tileVariants.js src/core/materialTiles.js src/core/quilt.js src/core/cartoon.js src/core/imageResize.js src/core/materialGrid.js src/core/playtest.js src/core/
 COPY src/core/harness/repair.js src/core/harness/
-COPY src/core/planCritique.js src/core/
+COPY src/core/planCritique.js src/core/styleSheet.js src/core/
 COPY src/engine/structural.js src/engine/
 COPY src/lib/serialize.js src/lib/
 COPY src/constants/biomes.js src/constants/bitmaskTable.js src/constants/platformMaterials.js src/constants/

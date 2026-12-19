@@ -1,6 +1,7 @@
 // Renders saved AI sheets through the real pipeline, without calling any API.
 //   node scripts/render-sheets.mjs <outDir> <tileSize> sheet.png [...]
 // Writes <name>-scene.png (a level with every kind of edge) and <name>-sheet.png.
+// STYLE='{"pixels":16,"outline":"thick"}' composes them with a style sheet.
 // Without Playwright's own browser: PW_CHANNEL=msedge (or chrome).
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +20,8 @@ await page.goto('http://127.0.0.1:4517/art-lab.html').catch(() => {})
 fs.mkdirSync(out, { recursive: true })
 for (const file of files) {
   const url = 'data:image/png;base64,' + fs.readFileSync(file).toString('base64')
-  const result = await page.evaluate(async ({ url, size, scene }) => {
+  const result = await page.evaluate(async ({ url, size, scene, style }) => {
+    const { readStyle } = await import('/src/core/styleSheet.js')
     const { sheetToDefinition } = await import('/src/core/aiPlatformTileset.js')
     const { tilesFromDefinition } = await import('/src/core/tilesetDefinition.js')
     const { variantAtlas, visualIndex } = await import('/src/core/tileVariants.js')
@@ -28,7 +30,7 @@ for (const file of files) {
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height
     const g = c.getContext('2d'); g.drawImage(img, 0, 0)
     const t0 = performance.now()
-    const def = sheetToDefinition(g.getImageData(0, 0, c.width, c.height), {})
+    const def = sheetToDefinition(g.getImageData(0, 0, c.width, c.height), { sheet: style && readStyle(style) })
     const tiles = tilesFromDefinition(def, size)
     const atlas = variantAtlas({ tiles, tileSize: size })
     const ms = Math.round(performance.now() - t0)
@@ -48,7 +50,7 @@ for (const file of files) {
       scene: draw(W, H, put => map.forEach((id, i) => { const x = i % W, y = Math.floor(i / W); if (id) put(atlas.tiles[visualIndex(atlas, id, -1, x, y)], x, y) })),
       sheet: draw(8, 6, put => tiles.forEach((t, i) => put(t, i % 8, i >> 3))),
     }
-  }, { url, size: +size, scene })
+  }, { url, size: +size, scene, style: process.env.STYLE ? JSON.parse(process.env.STYLE) : null })
   const name = path.basename(file, '.png')
   for (const k of ['scene', 'sheet']) fs.writeFileSync(path.join(out, `${name}-${k}.png`), Buffer.from(result[k].split(',')[1], 'base64'))
   console.log(name, result.ms + 'ms', result.slots + ' slots', result.bytes + ' bytes', result.keys)

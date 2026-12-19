@@ -88,6 +88,7 @@ function baseTilesFromDefinition(def, tileSize) {
       body: art(def.bodyPixels), alt: art(def.altPixels),
       cap: art(def.capPixels), capLine: def.capLine,
       under: art(def.underPixels), underLine: def.underLine,
+      art: def.art, look: def.look,
     }, tileSize)
   }
   // Version 1 (saved before 2026-12-19): one-tile textures.

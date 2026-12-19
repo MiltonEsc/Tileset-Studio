@@ -1499,9 +1499,10 @@ export default function App({ auth = null }) {
           onLoadPreset={handleLoadPreset} onBrowseTemplates={()=>setTemplateRequest(n=>n+1)}
           onResetColors={handleResetBiomeColors} onShuffleColors={handleShuffleBiomeColors}
           drawing={drawing} tiles={displayTiles} source={editorLayerTile}
-          canRevise={editorSourceDef?.mode==='procedural'&&!aiTextures}
+          canRevise={editorSourceDef?.mode==='procedural'&&!aiTextures&&!editorTileset.proceduralParams?.blocks}
           onRevise={(before,next)=>setEditorTileset(current=>current===before?next:current)}
-          onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural} onAIPlatform={handleAIPlatform}
+          onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural} onAIPlatform={handleAIPlatform} onRestyle={def=>handleAIPlatform({...def,label:editorTileset.name})}
+          platform={mode==='procedural'&&!aiTextures&&editorSourceDef?.mode==='platform'&&editorSourceDef.version===2?editorSourceDef:null}
           onAIRecolor={handleAIRecolor}
           biomeId={editorTileset.biomeId} savedCount={tilesets.tilesets.length}
           editingTile={editingTile} overrideDraw={overrideDraw}
@@ -1509,7 +1510,7 @@ export default function App({ auth = null }) {
           onEditTile={handleEditTile} onApplyTileEdit={handleApplyTileEdit}
           onCancelTileEdit={handleCancelTileEdit} onResetTileOverride={handleResetTileOverride}
           animFrameCount={animFrameCount} setAnimFrameCount={setAnimFrameCount}
-          canAnimate={!aiTextures} animFrames={editorAnimFrames}
+          canAnimate={!aiTextures&&!editorTileset.proceduralParams?.blocks} animFrames={editorAnimFrames}
           onUseInLevel={handleUseCurrentTilesetInLevel}
           active={showTileset}
         />

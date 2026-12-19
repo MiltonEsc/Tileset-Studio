@@ -3,6 +3,7 @@ import {getPixelIdx,setPixelRGBA} from './canvasUtils.js'
 import { BITS, validMasks, BITMASK_TO_INDEX } from '../constants/bitmaskTable.js'
 import { artTiles } from '../engine/materials.js'
 import { generateLayeredPlatformTiles } from './platformProcedural.js'
+import { generateBlockTiles } from './blockTiles.js'
 function rnd(x, y, seed) {
   let n = (x * 374761393 + y * 668265263 + seed * 2246822519) | 0
   n = Math.imul(n ^ (n >>> 13), 1274126177)
@@ -263,7 +264,16 @@ export function generateAllBiomeTiles(biome, tileSize, frameSeed = 0) {
   const cached = biomeTilesCache.get(sig)
   if (cached) return cached
 
+  if (biomeTilesCache.size >= BIOME_CACHE_MAX) {
+    biomeTilesCache.delete(biomeTilesCache.keys().next().value)
+  }
   const p=biome.proceduralParams||{}
+  // Geometric framed blocks. They do not animate: every frame is the same.
+  if (p.blocks) {
+    const tiles = generateBlockTiles(p.blocks, biome.colors, tileSize, p.seed ?? 4242)
+    biomeTilesCache.set(sig, tiles)
+    return tiles
+  }
   // Side-view platform: a Forest-style cover over any body material.
   if (p.layered) {
     const tiles = generateLayeredPlatformTiles({ coverColors: biome.colors, bodyColors: p.layered.bodyColors,
@@ -277,9 +287,6 @@ export function generateAllBiomeTiles(biome, tileSize, frameSeed = 0) {
     platform:biome.id==='forest', depth:biome.id==='forest' ? .43 : .28,
   })
 
-  if (biomeTilesCache.size >= BIOME_CACHE_MAX) {
-    biomeTilesCache.delete(biomeTilesCache.keys().next().value)
-  }
   biomeTilesCache.set(sig, tiles)
   return tiles
 }

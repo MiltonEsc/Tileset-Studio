@@ -1,6 +1,8 @@
 import {useRevisions,RevisionPanel,RevisionPreview} from './GptRevision.jsx'
 import {SceneDownload,SceneOptions,ScenePreview,OutputPreview,useScene} from './ScenePreview.jsx'
 import {GptPalette} from './GptPalette.jsx'
+import {BlockControls,BlockPresets} from './BlockControls.jsx'
+import {TilesetStyle} from '../Generator/StyleSheetEditor.jsx'
 import { usePresets } from "../../hooks/usePresets.js"
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
@@ -13,7 +15,7 @@ import { TilePreviewMosaic } from './TilePreviewMosaic.jsx'
 import { JsonImportExport } from './JsonImportExport.jsx'
 import { composeNativeSheet } from '../../core/composeSheet.js'
 import { exportTilesheet } from '../../core/exportSheet.js'
-import { isMaterial } from '../../core/materialTiles.js'
+import { materialSpan } from '../../core/materialTiles.js'
 import { ANIM_FRAME_MS } from '../../core/tilesetDefinition.js'
 import { useI18n } from '../../i18n.jsx'
 
@@ -142,7 +144,7 @@ const OVERRIDE_TOOLS = [
 export function EditorWorkspace({
   mode, setMode, tileSize, setTileSize, biome, onColorChange, onProceduralParamChange, onResetColors, onShuffleColors,
   onLoadPreset,onBrowseTemplates,
-  drawing, tiles, source, canRevise, onRevise, onGenerate, onAITile, onAIProcedural, onAIPlatform, onAIRecolor, biomeId, savedCount,
+  drawing, tiles, source, canRevise, onRevise, onGenerate, onAITile, onAIProcedural, onAIPlatform, platform, onRestyle, onAIRecolor, biomeId, savedCount,
   editingTile = null, overrideDraw, overriddenTiles = [],
   onEditTile, onApplyTileEdit, onCancelTileEdit, onResetTileOverride,
   animFrameCount = 1, setAnimFrameCount, canAnimate = false, animFrames = null,
@@ -171,6 +173,11 @@ export function EditorWorkspace({
   }
   useEffect(()=>{panel.current.scrollTop=0},[step])
   const [create,setCreate]=useState("")
+  const blocks=biome.proceduralParams?.blocks
+  const applyBlocks=preset=>{
+    if(overriddenTiles.length&&!window.confirm(es?'Se perderán los retoques hechos a mano en este tileset. ¿Continuar?':'Hand edits in this tileset will be lost. Continue?'))return
+    onLoadPreset(preset)
+  }
   const { presets, savePreset, removePreset, importPreset } = usePresets()
   const [autoFit,setAutoFit]=useState(true)
   const [zoom, setZoom] = useState(() => fitSheetZoom(tileSize))
@@ -210,9 +217,9 @@ export function EditorWorkspace({
   },[active,history])
 
   const [pickedFormat, setExportFormat] = useState(null)
-  const continuous = isMaterial({ tiles })
+  const span = materialSpan(tiles), continuous = span > 0
   const exportFormat = pickedFormat === '192' && !continuous ? '48' : pickedFormat || (continuous ? '192' : '48')
-  const exportBlocks = exportFormat === '192' ? 4 : 1 + (animFrames?.length || 0)
+  const exportBlocks = exportFormat === '192' ? span * span : 1 + (animFrames?.length || 0)
 
   const handleExport = () => {
     if (!tiles) return
@@ -240,11 +247,11 @@ export function EditorWorkspace({
               size="sm"
               value={exportFormat}
               onChange={setExportFormat}
-              options={[...(continuous ? [{ value: '192', label: '4 × 48' }] : []), { value: '48', label: '48 tiles' }, { value: '16', label: '16 tiles' }]}
+              options={[...(continuous ? [{ value: '192', label: `${span * span} × 48` }] : []), { value: '48', label: '48 tiles' }, { value: '16', label: '16 tiles' }]}
             />
             {exportFormat === '192' && <small>{es
-              ? 'Cuatro bloques de 48 para que el dibujo continúe entre tiles. Bloque para la celda x, y: (y % 2) × 2 + x % 2. El ZIP de escena ya lo aplica.'
-              : 'Four blocks of 48 so the drawing continues across tiles. Block for cell x, y: (y % 2) × 2 + x % 2. The scene ZIP already applies it.'}</small>}
+              ? `${span * span} bloques de 48 para que el dibujo continúe entre tiles. Bloque para la celda x, y: (y % ${span}) × ${span} + x % ${span}. El ZIP de escena ya lo aplica.`
+              : `${span * span} blocks of 48 so the drawing continues across tiles. Block for cell x, y: (y % ${span}) × ${span} + x % ${span}. The scene ZIP already applies it.`}</small>}
             <label className="field-label" style={{ marginTop: 12 }}>{es?'Escala':'Scale'}</label>
             <Segmented
               full
@@ -284,14 +291,23 @@ export function EditorWorkspace({
               <Section title={es?'Crear':'Create'} icon="spark">
                 <div className="art-create">
                   <button aria-expanded={create==='gpt'} onClick={()=>setCreate(create==='gpt'?'':'gpt')}>{es?'Crear con GPT':'Create with GPT'}</button>
+                  <button aria-expanded={create==='blocks'} onClick={()=>setCreate(create==='blocks'?'':'blocks')}>{es?'Bloques geométricos':'Geometric blocks'}</button>
                   <button onClick={()=>{setCreate('');onBrowseTemplates()}}>{es?'Explorar plantillas':'Browse templates'}</button>
                   <button aria-expanded={create==='import'} onClick={()=>setCreate(create==='import'?'':'import')}>{es?'Importar imagen':'Import image'}</button>
                 </div>
                 {create==='gpt'&&<GptPalette key={tileSize} size={tileSize} onApply={spec=>{onLoadPreset(spec);navigate('edit')}} locked={!!overriddenTiles.length||editingTile!=null}/>}
+                {create==='blocks'&&<>
+                  <small>{es?'Elige un punto de partida y ajústalo. Se dibuja al momento, sin gastar unidades. Los colores se cambian en Editar.':'Pick a starting point and adjust it. Drawn instantly, no units used. Change the colours in Edit.'}</small>
+                  <BlockPresets es={es} active={blocks?(biome.label||biome.name):null} onApply={applyBlocks}/>
+                  {blocks&&<BlockControls params={biome.proceduralParams} onChange={onProceduralParamChange} es={es}/>}
+                </>}
                 {create==='import'&&<Suspense fallback="..."><AIProceduralPanel importOnly tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAIProcedural} onRecolor={onAIRecolor} canRecolor={!!biomeId}/></Suspense>}
               </Section>
               </div>
               <div hidden={!editing}>
+              {platform&&<Section title={es?'Estilo de dibujo':'Drawing style'} icon="brush">
+                <TilesetStyle definition={platform} edited={!!overriddenTiles.length} onApply={onRestyle} es={es}/>
+              </Section>}
               <Section
                 title={`${es?"Paleta":"Palette"} · ${biome.label || biome.name || 'Custom'}`}
                 icon="brush"
@@ -306,13 +322,15 @@ export function EditorWorkspace({
                   <Btn size="sm" variant="outline" icon="reset" full onClick={onResetColors}>{t('reset')}</Btn>
                 </div>
               </Section>
-              <Section title={t('generatorSettings')} defaultOpen={false} icon="grid">
+              {blocks?<Section key="blocks" title={es?'Bloques geométricos':'Geometric blocks'} icon="grid">
+                <BlockControls params={biome.proceduralParams} onChange={onProceduralParamChange} es={es}/>
+              </Section>:<Section title={t('generatorSettings')} defaultOpen={false} icon="grid">
                 <label className="field-label">{es?'Grosor del borde':'Edge thickness'}</label>
                 <input type="range" min="1" max={Math.max(4, Math.floor(tileSize / 2))} value={biome.proceduralParams?.edgeWidth ?? Math.max(2, Math.round(tileSize / 6))} onChange={e => onProceduralParamChange?.('edgeWidth', parseInt(e.target.value, 10))} className="slider" />
                 <label className="field-label">{language==='es'?'Semilla':'Seed'}</label>
                 <input className="text-input" type="number" value={biome.proceduralParams?.seed??4242}
                   onChange={e=>onProceduralParamChange?.('seed',Number(e.target.value)>>>0)} />
-              </Section>
+              </Section>}
               {canAnimate&&<Section title={es?'Fotogramas':'Frames'} icon="image" defaultOpen={false}>
                 <Segmented full size="sm" value={animFrameCount} onChange={setAnimFrameCount}
                   options={[1,2,3,4].map(n=>({value:n,label:String(n)}))}/>
