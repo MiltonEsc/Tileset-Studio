@@ -138,8 +138,8 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
       </div>}
       {!importOnly && (kind === 'platform' || kind === 'pieces13') && onPlatform && <>
       <div className="ai-hint" style={{ marginTop: 0 }}>
-        {es ? 'Describe el material del suelo. Una imagen (5 unidades) da el cuerpo, la capa de arriba, lo que cuelga debajo y el contorno; el motor compone los 47 tiles.'
-            : 'Describe the ground material. One image (5 units) gives the body, the top cover, what hangs below and the rim; the engine composes the 47 tiles.'}
+        {es ? 'Describe cualquier material. Una imagen (5 unidades) da el cuerpo, la capa de arriba y lo que cuelga debajo; el motor compone los 47 tiles con bordes, esquinas, luz y dibujo continuos.'
+            : 'Describe any material. One image (5 units) gives the body, the top cover and what hangs below; the engine composes the 47 tiles with continuous edges, corners, light and drawing.'}
       </div>
       <div className="ai-preset-stack">
         {PLATFORM_PRESETS.map(p => (
@@ -164,7 +164,7 @@ export function AIProceduralPanel({ importOnly=false, tileSize, paletteHint, onG
       </>}
       <label className="ai-check ai-ref">{es ? 'Estilo de referencia (opcional)' : 'Style reference (optional)'}
         <input type="file" accept="image/png,image/jpeg,image/webp" disabled={loading} onChange={e => pickStyle(e.target.files?.[0])} /></label>
-      {styleRef && <small>{es ? 'Se copiará el estilo y la paleta de la imagen.' : 'The image style and palette will be copied.'}</small>}
+      {styleRef && <small>{es ? 'La IA estudiará su paleta, agrupación de píxeles, trazo e iluminación, sin copiar el dibujo.' : 'The AI will study its palette, pixel clusters, line and lighting, without copying the drawing.'}</small>}
       {loading && <button type="button" className="filter-chip" onClick={cancel}>{es ? 'Cancelar' : 'Cancel'}</button>}
       <button className="ai-generate-btn" onClick={handlePlatform} disabled={loading || !prompt.trim()}>
         {loading ? (es ? 'Generando...' : 'Generating...') : (es ? 'Generar tileset de plataforma' : 'Generate platform tileset')}

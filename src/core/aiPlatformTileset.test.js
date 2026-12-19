@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 if (!globalThis.ImageData) globalThis.ImageData = class { constructor(data, width, height) { this.data = data; this.width = width; this.height = height } }
-const { sheetToDefinition, platformTilesetPrompt, estimatePixelSize, despeckle } = await import('./aiPlatformTileset.js')
+const { sheetToDefinition, platformTilesetPrompt, despeckle } = await import('./aiPlatformTileset.js')
 const { base64ToBytes } = await import('../lib/serialize.js')
 const { tilesFromDefinition } = await import('./tilesetDefinition.js')
 
@@ -23,36 +23,27 @@ function sheet({ emptyCover = false } = {}) {
 }
 
 test('a 2x2 sheet becomes a platform definition with shaped cover and underside', () => {
-  const def = sheetToDefinition(sheet(), 32, { label: 'tierra' })
+  const def = sheetToDefinition(sheet(), { label: 'tierra' })
   assert.equal(def.mode, 'platform')
-  for (const k of ['bodyPixels', 'edgePixels', 'capPixels', 'underPixels']) assert.equal(typeof def[k], 'string', k)
+  assert.equal(def.version, 2)
+  assert.equal(def.altPixels, undefined, 'a different material is not used as an alternative')
+  for (const k of ['bodyPixels', 'capPixels', 'underPixels']) assert.equal(typeof def[k], 'string', k)
   const tiles = tilesFromDefinition(def, 32)
   assert.equal(tiles.length, 48)
   assert.ok(tiles.slice(1).every(t => t.width === 32))
 })
 
 test('an empty cover cell is dropped instead of painting magenta or nothing', () => {
-  const def = sheetToDefinition(sheet({ emptyCover: true }), 32)
+  const def = sheetToDefinition(sheet({ emptyCover: true }))
   assert.equal(def.capPixels, undefined)
   assert.equal(typeof def.underPixels, 'string')
 })
 
 test('the prompt follows the options and asks for chunky pixels', () => {
   const p = platformTilesetPrompt('tierra con raíces', { cover: false, underside: true, reference: true })
-  assert.match(p, /32 by 32 big chunky pixels/)
+  assert.match(p, /exactly 64 by 64 art pixels/)
   assert.match(p, /Top left: solid flat #FF00FF only/)
-  assert.match(p, /Match the input image/)
-})
-
-test('the drawn pixel size is measured from the art', () => {
-  for (const block of [6, 8, 12]) {
-    const side = 256, d = new Uint8ClampedArray(side * side * 4)
-    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-      const v = ((Math.floor(x / block) * 7 + Math.floor(y / block) * 13) % 5) * 40
-      d.set([v, 255 - v, (v * 3) % 255, 255], (y * side + x) * 4)
-    }
-    assert.equal(estimatePixelSize(d, side), block)
-  }
+  assert.match(p, /Study the input image/)
 })
 
 test('clean style flattens: few colours and no isolated pixels', () => {
@@ -66,11 +57,11 @@ test('clean style flattens: few colours and no isolated pixels', () => {
     d.set([...c, 255], i)
   }
   const image = { data: d, width: W, height: W }
-  const clean = base64ToBytes(sheetToDefinition(image, 32, { cover: false, underside: false, style: 'clean' }).bodyPixels)
+  const clean = base64ToBytes(sheetToDefinition(image, { cover: false, underside: false, style: 'clean' }).bodyPixels)
   const colors = new Set()
   for (let i = 0; i < clean.length; i += 4) colors.add(clean[i] << 16 | clean[i + 1] << 8 | clean[i + 2])
-  assert.ok(colors.size <= 6, 'at most 6 colours, got ' + colors.size)
-  const detailed = base64ToBytes(sheetToDefinition(image, 32, { cover: false, underside: false, style: 'detailed' }).bodyPixels)
+  assert.ok(colors.size <= 8, 'at most 8 colours, got ' + colors.size)
+  const detailed = base64ToBytes(sheetToDefinition(image, { cover: false, underside: false, style: 'detailed' }).bodyPixels)
   const dc = new Set()
   for (let i = 0; i < detailed.length; i += 4) dc.add(detailed[i] << 16 | detailed[i + 1] << 8 | detailed[i + 2])
   assert.ok(dc.size > colors.size)
@@ -84,7 +75,11 @@ test('despeckle replaces a lone pixel surrounded by one colour', () => {
   assert.deepEqual([...out.slice((S + 1) * 4, (S + 1) * 4 + 3)], [10, 20, 30])
 })
 
-test('the clean prompt asks for flat colours and sparse motifs', () => {
-  assert.match(platformTilesetPrompt('tierra'), /at most 5 or 6 flat colours/)
-  assert.doesNotMatch(platformTilesetPrompt('tierra', { style: 'detailed' }), /flat colours/)
+test('every style asks for the same craft, whatever the material', () => {
+  for (const style of ['clean', 'detailed']) {
+    const p = platformTilesetPrompt('escamas de dragón', { style })
+    for (const rule of [/escamas de dragón/, /2 by 2 tiles/, /clusters/, /light from the top left/, /continue on the opposite edge/]) assert.match(p, rule)
+  }
+  assert.match(platformTilesetPrompt('x'), /flat colours/)
+  assert.doesNotMatch(platformTilesetPrompt('x', { style: 'detailed' }), /flat colours/)
 })

@@ -1,4 +1,5 @@
 import { generatePlatformTiles } from './platformTiles.js'
+import { materialTiles } from './materialTiles.js'
 import { tilesFromPieces13 } from './pieces13.js'
 import { generateBiomeTiles, generateTilesFromTextures } from './proceduralGen.js'
 import { generateAllTiles } from './tileGenerator.js'
@@ -81,6 +82,15 @@ function baseTilesFromDefinition(def, tileSize) {
     return tilesFromPieces13(def, tileSize, (b64, size) => textureImageData(b64, size).data)
   }
   // Side-view platformer terrain: AI body texture + optional surface cap.
+  if (def?.mode === 'platform' && def.version === 2) {
+    const art = b64 => b64 ? new Uint8ClampedArray(base64ToBytes(b64)) : null
+    return materialTiles({
+      body: art(def.bodyPixels), alt: art(def.altPixels),
+      cap: art(def.capPixels), capLine: def.capLine,
+      under: art(def.underPixels), underLine: def.underLine,
+    }, tileSize)
+  }
+  // Version 1 (saved before 2026-12-19): one-tile textures.
   if (def?.mode === 'platform') {
     const body = textureImageData(def.bodyPixels, tileSize)
     const cap = def.capPixels ? textureImageData(def.capPixels, tileSize) : null

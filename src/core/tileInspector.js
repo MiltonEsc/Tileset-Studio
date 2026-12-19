@@ -83,6 +83,8 @@ export function inspectAtlas(atlas, reference, map = inspectionMap(), allowed = 
         visible ||= !!a
         outside ||= !!a && !palette.has(rgb(tile.data,p))
         const fixed = Math.min(x,y,size-x-1,size-y-1) < rim || reference.overrides?.[idx]
+        // Position-dependent pieces are not copies of the base tile.
+        if (atlas.material && slot >= 48) { outside = false; continue }
         broken ||= a !== base[p+3] || (fixed && rgb(tile.data,p) !== rgb(base,p))
       }
       if (!visible) record('missing',cell,slot,f)

@@ -1,84 +1,46 @@
 // AI platformer tileset for the Editor: ONE image (a 2x2 sheet) becomes a
-// side-view autotile set. Cells:
-//   top left     surface cover edge (grass, moss, snow...) drawn on magenta
-//   top right    body material, chunky pixels, seamless
+// side-view autotile set. Every cell is a picture of 2 by 2 game tiles:
+//   top left     surface cover (grass, moss, snow...) drawn on magenta
+//   top right    body material
 //   bottom left  hanging underside (roots, drips, icicles) drawn on magenta
-//   bottom right rim material for exposed sides (cliff face, bricks...)
-// The engine composes the 47 tiles from them (platformTiles.js), so autotiling
-// is always correct. With a reference image the sheet is an edit of it.
-import { generateImage } from './aiTile.js'
-import { ART_PX } from './platformArt.js'
-import { postprocessTilePixels, quantizePixels } from './aiTile.js'
+//   bottom right the same material again, arranged differently
+// The model only paints material. Joins, edges, corners, outline and lighting
+// are composed by materialTiles.js, so any material autotiles correctly.
+import { generateImage, quantizePixels } from './aiTile.js'
 import { bytesToBase64 } from '../lib/serialize.js'
+import { periodic, periodicX } from './quilt.js'
+import { ART, SPAN } from './materialTiles.js'
 
+const SIDE = ART * SPAN // art pixels along one sheet cell
 const magenta = (d, i) => d[i] > 150 && d[i + 2] > 150 && d[i + 1] < 120 && d[i] - d[i + 1] > 70 && d[i + 2] - d[i + 1] > 70
 
-// 'clean' (default): classic 16-bit platformer look — few flat colours, simple
-// sparse motifs, no noise. 'detailed': richer illustration-like pixel art.
+// 'clean' (default): flat 16-bit look. 'detailed': more tones per form.
 export const STYLES = ['clean', 'detailed']
-const CLEAN = 'Clean classic 16-bit platformer pixel art: at most 5 or 6 flat colours per material, large flat areas of one base colour, simple sparse motifs (a few bricks, pebbles or cracks spaced apart on the flat base), a 1-pixel darker outline where materials meet, bright saturated top cover. No texture noise, no speckles, no dithering, no gradients, no realistic detail.'
-const DETAILED = 'Crisp hand-made pixel art, coherent limited palette, readable shading, light from the top left.'
+const COLORS = { clean: { body: 8, trim: 8 }, detailed: { body: 16, trim: 12 } }
+const CLEAN = 'Palette: 5 to 7 flat colours per material. Each form is a flat base tone, one highlight plane and one shadow plane, separated by a thin dark line.'
+const DETAILED = 'Palette: 8 to 12 colours per material in a smooth ramp of 5 values. Forms are modelled with highlight, light, mid, shadow and a dark contact line.'
 
 export function platformTilesetPrompt(subject, { cover = true, underside = true, reference = false, style = 'clean' } = {}) {
   return [
-    `A side-view terrain tileset for a 2D platformer game: ${subject.trim()}.`,
+    `Professional pixel art terrain materials for the autotiled ground of a side-view 2D platformer game: ${subject.trim()}.`,
     reference
-      ? 'Match the input image exactly: its pixel art style, palette, outline weight, shading and lighting. Do not copy its layout or objects.'
+      ? 'Study the input image and match its craft exactly: palette, how pixels are grouped into clusters, size of the forms, line weight, shading planes and light direction. Use it only as a style guide: do not copy its layout or objects.'
       : style === 'detailed' ? DETAILED : CLEAN,
-    `A precise 2 by 2 grid of four equal 512px square cells. Inside every cell draw at a resolution of exactly ${ART_PX} by ${ART_PX} big chunky pixels (each pixel a solid 16 by 16 block), like one game tile magnified. Bold readable shapes a few pixels wide, never fine noise or gradients.`,
+    `Canvas: a precise 2 by 2 grid of four equal 512px cells. Every cell is drawn at exactly ${SIDE} by ${SIDE} art pixels: each art pixel is one solid 8 by 8 block aligned to the grid. One game tile is ${ART} art pixels, so a cell shows an area of 2 by 2 tiles.`,
+    'Pixel craft: group pixels into deliberate clusters of 3 or more with clean stepped contours. No single stray pixels, noise, dithering, blur, anti-aliasing or soft gradients.',
+    'Form: fill the material with its own characteristic shapes, whatever it is (stones, bricks, planks, plates, scales, strata, crystals, fibres, flesh, circuits). Mix large, medium and small shapes, the largest 12 to 20 art pixels wide. Built materials keep regular courses that fit the cell a whole number of times.',
+    'Light: the same light from the top left in all four cells. Highlights sit on top left planes, shadows on bottom right planes, shadows shift cooler and highlights warmer. Overall brightness stays even from edge to edge, without vignette, spotlight or darker sides.',
+    'Continuity: shapes run off each edge of a material cell and continue on the opposite edge. No frame, outline or gap around a cell.',
     cover
-      ? 'Top left: the surface cover that grows on top of this ground (grass, moss, snow, crystals or whatever fits): a horizontal band across the upper third, continuous from the left edge to the right edge, with tufts sticking up and uneven bits hanging down. Everything else in that cell is solid flat #FF00FF.'
+      ? 'Top left: the natural surface that covers the top of this ground (grass, snow, moss, ash, dust, crystals, metal trim or whatever fits), in colours that stand out from the body. A horizontal band 10 to 14 art pixels thick that crosses the whole cell at mid height, flat enough to walk on, with a bright top edge, small tufts or bumps up to 8 art pixels above it and an irregular lower edge hanging over the ground. Draw only the cover itself, without body material under it. All the rest is solid flat #FF00FF.'
       : 'Top left: solid flat #FF00FF only.',
-    'Top right: the ground body material, filling the cell edge to edge and repeating seamlessly in every direction.',
+    'Top right: the body material, filling the cell.',
     underside
-      ? 'Bottom left: what hangs under a floating platform of this ground (roots, drips, icicles, vines or stalactites): a band across the upper half that is solid body material along its top edge, with uneven pieces hanging down. Everything below and around is solid flat #FF00FF.'
+      ? 'Bottom left: the underside of a floating platform: body material across the upper third, ending in an irregular lower edge with pieces that hang down up to 12 art pixels (roots, drips, icicles, rubble or whatever fits). All the rest is solid flat #FF00FF.'
       : 'Bottom left: solid flat #FF00FF only.',
-    'Bottom right: the outer rim of this ground as seen on a cliff side (a slightly darker, more weathered or bricked version of the body), filling the cell and repeating seamlessly.',
-    'No borders, frames, gaps between cells, text, sky, characters or objects. Never use magenta in the top right and bottom right cells.',
+    'Bottom right: the same body material with identical palette, brightness and scale, but a different arrangement of shapes.',
+    'No text, sky, characters or separate objects. Magenta appears only as the background of the left cells.',
   ].join('\n')
-}
-
-function cell(image, n, margin) {
-  const half = image.width / 2, side = half - 2 * margin
-  const ox = (n % 2) * half + margin, oy = (n >> 1) * half + margin
-  const out = new Uint8ClampedArray(side * side * 4)
-  for (let y = 0; y < side; y++) out.set(image.data.subarray(((oy + y) * image.width + ox) * 4, ((oy + y) * image.width + ox + side) * 4), y * side * 4)
-  return { data: out, side }
-}
-
-// The model rarely draws exactly ART_PX pixels per cell: find the grid of its
-// pixel blocks so one drawn pixel becomes one tile pixel instead of being
-// averaged into noise. Strong colour changes sit on block boundaries, so the
-// block size is the LARGEST period on which nearly all of them line up (every
-// divisor of the true size also lines up; multiples of it do not). Works for
-// detailed art and for flat art with large plain areas alike.
-export function estimatePixelSize(data, side) {
-  const edges = []
-  const diff = (a, b) => Math.abs(data[a] - data[b]) + Math.abs(data[a + 1] - data[b + 1]) + Math.abs(data[a + 2] - data[b + 2])
-  for (let y = 3; y < side; y += 9) for (let x = 1; x < side; x++)
-    if (diff((y * side + x) * 4, (y * side + x - 1) * 4) > 60) edges.push(x)
-  for (let x = 3; x < side; x += 9) for (let y = 1; y < side; y++)
-    if (diff((y * side + x) * 4, ((y - 1) * side + x) * 4) > 60) edges.push(y)
-  if (edges.length < 20) return 0
-  for (let b = 24; b >= 3; b--) {
-    const phase = new Array(b).fill(0)
-    for (const e of edges) phase[e % b]++
-    // Allow one pixel of slack around the boundary (anti-aliased model output).
-    let best = 0
-    for (let p = 0; p < b; p++) best = Math.max(best, phase[p] + phase[(p + 1) % b] + phase[(p + b - 1) % b])
-    if (best / edges.length >= (b <= 4 ? 0.95 : 0.8)) return b
-  }
-  return 0 // no block structure found
-}
-
-// Point-sample one pixel per drawn block: crisp, no averaging.
-function sample(data, side, x0, y0, step, size) {
-  const out = new Uint8ClampedArray(size * size * 4)
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const sx = Math.min(side - 1, Math.floor(x0 + (x + 0.5) * step)), sy = Math.min(side - 1, Math.floor(y0 + (y + 0.5) * step))
-    out.set(data.subarray((sy * side + sx) * 4, (sy * side + sx) * 4 + 4), (y * size + x) * 4)
-  }
-  return out
 }
 
 // Area-average a tile-sized window: keeps thin outlines of flat art, which
@@ -104,13 +66,6 @@ export function area(data, side, x0, y0, step, size) {
   return out
 }
 
-// How many source pixels one tile pixel covers: one drawn block, but never a
-// window bigger than the cell.
-const stepFor = (block, side, size) => block >= 2 ? Math.min(block, side / size) : side / size
-
-// Clean style: snap to a few flat colours and drop isolated pixels, so a
-// piece reads as flat areas with simple motifs even if the model added grain.
-const CLEAN_COLORS = 6
 export function despeckle(px, size, wrap = false) {
   const out = new Uint8ClampedArray(px)
   const at = (x, y) => {
@@ -134,96 +89,162 @@ export function despeckle(px, size, wrap = false) {
   return out
 }
 
-function flatten(px, size, wrap) {
-  const opaque = new Uint8ClampedArray(px)
-  for (let i = 3; i < opaque.length; i += 4) opaque[i] = 255
-  const q = quantizePixels(opaque, size, size, CLEAN_COLORS, 'nearest').data
-  for (let i = 3; i < q.length; i += 4) q[i] = px[i]
-  return despeckle(q, size, wrap)
+// One cell at art resolution. Reads the middle of each drawn block, away from
+// its blurred borders. Magenta becomes transparent.
+function readCell(image, n, keyed) {
+  const step = image.width / 2 / SIDE, ox = (n % 2) * image.width / 2, oy = (n >> 1) * image.width / 2
+  const out = new Uint8ClampedArray(SIDE * SIDE * 4), lo = step * 0.25, hi = step * 0.75
+  for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) {
+    let r = 0, g = 0, b = 0, solid = 0, all = 0
+    const x0 = Math.floor(ox + x * step + lo), x1 = Math.max(x0 + 1, Math.ceil(ox + x * step + hi))
+    const y0 = Math.floor(oy + y * step + lo), y1 = Math.max(y0 + 1, Math.ceil(oy + y * step + hi))
+    for (let v = y0; v < y1; v++) for (let u = x0; u < x1; u++) {
+      const i = (v * image.width + u) * 4
+      all++
+      if (keyed && magenta(image.data, i)) continue
+      r += image.data[i]; g += image.data[i + 1]; b += image.data[i + 2]; solid++
+    }
+    if (solid * 2 > all) out.set([r / solid, g / solid, b / solid, 255], (y * SIDE + x) * 4)
+  }
+  return out
 }
 
-// Body/rim: a tile-sized window of drawn blocks, then the palette and seam pass.
-export function bodyTexture(image, n, size, block, style = 'clean', scale) {
-  const { data, side } = cell(image, n, 0)
-  const step = scale ?? stepFor(block ?? estimatePixelSize(data, side), side, size)
-  const win = step * size, off = (side - win) / 2
-  if (style === 'clean') {
-    const px = area(data, side, off, off, step, size)
-    return bytesToBase64(flatten(postprocessTilePixels(px, size, size, size, { maxColors: CLEAN_COLORS }).pixels, size, true))
+// Take out slow brightness changes (vignette, a darker side): they are what
+// makes a repeated patch look like a chessboard. Drawn shapes are untouched.
+function evenLight(px) {
+  const R = SIDE >> 2, lum = new Float64Array(SIDE * SIDE)
+  let mean = 0
+  for (let i = 0; i < lum.length; i++) mean += lum[i] = px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114
+  mean /= lum.length
+  const blur = (src, dx, dy) => Float64Array.from(src, (_, i) => {
+    const x = i % SIDE, y = Math.floor(i / SIDE)
+    let sum = 0, n = 0
+    for (let k = -R; k <= R; k++) {
+      const u = x + k * dx, v = y + k * dy
+      if (u >= 0 && v >= 0 && u < SIDE && v < SIDE) { sum += src[v * SIDE + u]; n++ }
+    }
+    return sum / n
+  })
+  const slow = blur(blur(lum, 1, 0), 0, 1), out = new Uint8ClampedArray(px)
+  for (let i = 0; i < lum.length; i++) {
+    const f = Math.max(0.7, Math.min(1.4, mean / Math.max(1, slow[i])))
+    for (let c = 0; c < 3; c++) out[i * 4 + c] = px[i * 4 + c] * f
   }
-  const px = sample(data, side, off, off, step, size)
-  return bytesToBase64(postprocessTilePixels(px, size, size, size).pixels)
+  return out
 }
 
-// A drawn piece on magenta → hard-alpha texture at tile size, or null if the
-// model left the cell empty or filled it. `anchor`: 'top' keeps the cover's
-// upper edge near the top of the tile; 'start' takes the underside from its top.
-export function shapedCell(image, n, size, anchor = 'top', block, style = 'clean', scale) {
-  const { data, side } = cell(image, n, 0)
-  for (let i = 0; i < data.length; i += 4) if (magenta(data, i)) data[i + 3] = 0
-  let top = -1, bottom = -1
-  for (let y = 0; y < side; y++) {
-    let row = 0
-    for (let x = 0; x < side; x++) if (data[(y * side + x) * 4 + 3]) row++
-    if (row > side * 0.2) { if (top < 0) top = y; bottom = y }
+// Pixels near the border of a keyed drawing may be mixed with the magenta behind
+// it (pink grass tips). "Pinkness" is judged against the drawing's own core, so
+// purple materials stay purple. A mixed pixel takes the core colour that, mixed
+// with magenta, explains it best.
+const pink = (d, i) => Math.min(d[i], d[i + 2]) - d[i + 1]
+function cleanFringe(px, w, h) {
+  const at = (x, y) => x < 0 || x >= w || y < 0 || y >= h ? 1 : px[(y * w + x) * 4 + 3]
+  const near = (x, y, r) => { for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (!at(x + u, y + v)) return true; return false }
+  const core = [], rim = []
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y)) (near(x, y, 2) ? rim : core).push((y * w + x) * 4)
+  if (core.length < 20) return px
+  const levels = core.map(i => pink(px, i)).sort((a, b) => a - b), limit = levels[Math.floor(levels.length * 0.9)] + 12
+  const colors = [...new Map([...core, ...rim].filter(i => pink(px, i) <= limit)
+    .map(i => [px[i] >> 2 << 16 | px[i + 1] >> 2 << 8 | px[i + 2] >> 2, [px[i], px[i + 1], px[i + 2]]])).values()]
+  const out = new Uint8ClampedArray(px)
+  for (const i of rim) {
+    if (pink(px, i) <= limit) continue
+    let best = null, dist = Infinity
+    for (const c of colors) {
+      const m = [255 - c[0], -c[1], 255 - c[2]], v = [px[i] - c[0], px[i + 1] - c[1], px[i + 2] - c[2]]
+      const t = Math.max(0, Math.min(0.8, (v[0] * m[0] + v[1] * m[1] + v[2] * m[2]) / (m[0] ** 2 + m[1] ** 2 + m[2] ** 2)))
+      const d = (v[0] - t * m[0]) ** 2 + (v[1] - t * m[1]) ** 2 + (v[2] - t * m[2]) ** 2
+      if (d < dist) { dist = d; best = c }
+    }
+    if (best) out.set(best, i)
   }
-  if (top < 0) return null
-  const step = scale ?? stepFor(block ?? estimatePixelSize(data, side), side, size)
-  const win = step * size
-  // Keep the whole drawn band in the window when it fits, starting a little above it.
-  const y0 = Math.max(0, Math.min(side - win, anchor === 'top' ? top - step : top))
-  const small = style === 'clean' ? area(data, side, 0, y0, step, size) : sample(data, side, 0, y0, step, size)
-  let drawn = 0
-  for (let i = 0; i < small.length; i += 4) {
-    if (small[i + 3] >= 128) { small[i + 3] = 255; drawn++ } else small.fill(0, i, i + 4)
-  }
-  if (!(drawn >= size * 2 && drawn < size * size * 0.85)) return null
-  return bytesToBase64(style === 'clean' ? flatten(small, size, false) : small)
+  return out
 }
 
-const COVER_SHARE = 0.5
-export function cleanScale(image, side, size, cover = true) {
-  const max = side / size
-  if (!cover) return max * 0.75
-  const { data } = cell(image, 0, 0)
-  let top = -1, bottom = -1
-  for (let y = 0; y < side; y++) {
-    let row = 0
-    for (let x = 0; x < side; x++) if (!magenta(data, (y * side + x) * 4)) row++
-    if (row > side * 0.2) { if (top < 0) top = y; bottom = y }
+// Flat colours without stray pixels. Transparent pixels do not cost a colour.
+function paint(px, w, h, colors) {
+  const solid = new Uint8ClampedArray(px)
+  let any = 0
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3]) { any = i; break }
+  for (let i = 0, last = any; i < px.length; i += 4) {
+    if (px[i + 3]) last = i
+    else solid.set([px[last], px[last + 1], px[last + 2], 255], i)
   }
-  if (top < 0) return max * 0.75
-  return Math.max(max * 0.35, Math.min(max, (bottom - top + 1) / (COVER_SHARE * size)))
+  const q = quantizePixels(solid, w, h, colors, 'nearest').data
+  for (let i = 0; i < q.length; i += 4) if (!px[i + 3]) q.fill(0, i, i + 4)
+  return q
 }
 
-export function sheetToDefinition(image, size, { cover = true, underside = true, label = '', style = 'clean' } = {}) {
-  if (image.width !== image.height || image.width < 64) throw Error('Unexpected image size')
-  // All four cells are drawn at one scale: measure it on the body, the most
-  // regular cell (shading on magenta pieces can fool the measurement).
-  const body = cell(image, 1, 0)
-  const block = estimatePixelSize(body.data, body.side)
-  // The model draws the cover band much larger than the body motifs: size the
-  // cover (and underside) so the band takes about half of the tile height (blade tips thin out when averaged).
-  const scale = style === 'clean' ? cleanScale(image, body.side, size, cover) : undefined
-  const capPixels = cover ? shapedCell(image, 0, size, 'top', block, style, scale) : null
-  const underPixels = underside ? shapedCell(image, 2, size, 'start', block, style, scale) : null
+const coverage = (px, y) => { let n = 0; for (let x = 0; x < SIDE; x++) if (px[(y * SIDE + x) * 4 + 3]) n++; return n / SIDE }
+const rows = (px, list) => {
+  const out = new Uint8ClampedArray(SIDE * ART * 4)
+  list.forEach((from, y) => { if (from >= 0 && from < SIDE) out.set(px.subarray(from * SIDE * 4, (from + 1) * SIDE * 4), y * SIDE * 4) })
+  return out
+}
+const drawn = px => { let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) n++; return n / (px.length / 4) }
+
+// The cover as a strip one tile tall. capLine: the row you stand on. Tufts keep
+// their tips: the strip starts at the highest one when it fits.
+function coverStrip(px, colors) {
+  const share = drawn(px)
+  if (share < 0.04 || share > 0.85) return null
+  const all = Array.from({ length: SIDE }, (_, y) => coverage(px, y))
+  const ground = all.findIndex(c => c >= 0.6), tip = all.findIndex(c => c > 0.02)
+  if (ground < 0) return null
+  const start = Math.max(tip, ground - 10), capLine = ground - start
+  const strip = rows(px, Array.from({ length: Math.min(ART - 5, capLine + 18) }, (_, y) => start + y))
+  const joined = periodicX({ data: cleanFringe(strip, SIDE, ART), w: SIDE, h: ART }).data
+  return { pixels: paint(joined, SIDE, ART, colors), line: capLine }
+}
+
+// The underside, aligned to the bottom of the tile. Long pieces are shortened.
+function underStrip(px, colors) {
+  const share = drawn(px)
+  if (share < 0.04 || share > 0.85) return null
+  const all = Array.from({ length: SIDE }, (_, y) => coverage(px, y))
+  const solid = all.findLastIndex(c => c >= 0.9), tip = all.findLastIndex(c => c > 0.01)
+  if (solid < 5 || tip <= solid) return null
+  const hang = Math.min(13, tip - solid), keep = 6, line = ART - hang - keep
+  const list = Array.from({ length: ART }, (_, y) => y < line ? -1
+    : y < line + keep ? solid - keep + 1 + y - line
+      : solid + Math.round((y - line - keep + 1) * (tip - solid) / hang))
+  const joined = periodicX({ data: cleanFringe(rows(px, list), SIDE, ART), w: SIDE, h: ART }).data
+  return { pixels: paint(joined, SIDE, ART, colors), line }
+}
+
+const meanColor = px => [0, 1, 2].map(c => { let s = 0; for (let i = c; i < px.length; i += 4) s += px[i]; return s / (px.length / 4) })
+
+export function sheetToDefinition(image, { cover = true, underside = true, label = '', style = 'clean' } = {}) {
+  if (image.width !== image.height || image.width < 256) throw Error('Unexpected image size')
+  const colors = COLORS[style] || COLORS.clean
+  const body = evenLight(readCell(image, 1, false)), other = evenLight(readCell(image, 3, false))
+  // The second arrangement is only useful if it really is the same material.
+  const a = meanColor(body), b = meanColor(other)
+  const same = Math.max(...a.map((v, i) => Math.abs(v - b[i]))) < 14
+  // One palette for both, so a swapped interior never changes colour.
+  const both = new Uint8ClampedArray(body.length * (same ? 2 : 1))
+  both.set(periodic({ data: body, w: SIDE, h: SIDE }).data)
+  if (same) both.set(periodic({ data: other, w: SIDE, h: SIDE }).data, body.length)
+  const flat = paint(both, SIDE, SIDE * (same ? 2 : 1), colors.body)
+  const tidy = px => bytesToBase64(despeckle(px, SIDE, true))
+  const cap = cover ? coverStrip(readCell(image, 0, true), colors.trim) : null
+  const under = underside ? underStrip(readCell(image, 2, true), colors.trim) : null
   return {
-    mode: 'platform', label, style,
-    // Body and rim keep the drawn pixel scale (their motifs are drawn small);
-    // only the cover and underside are sized by the cover band.
-    bodyPixels: bodyTexture(image, 1, size, block, style),
-    edgePixels: bodyTexture(image, 3, size, block, style),
-    ...(capPixels ? { capPixels } : {}),
-    ...(underPixels ? { underPixels } : {}),
+    mode: 'platform', version: 2, label, style,
+    bodyPixels: tidy(flat.slice(0, body.length)),
+    ...(same ? { altPixels: tidy(flat.slice(body.length)) } : {}),
+    ...(cap ? { capPixels: bytesToBase64(cap.pixels), capLine: cap.line } : {}),
+    ...(under ? { underPixels: bytesToBase64(under.pixels), underLine: under.line } : {}),
     artSource: 'generated',
   }
 }
 
-export async function generatePlatformTilesetWithAI({ subject, tileSize, cover = true, underside = true, reference, signal, style = 'clean' }) {
+export async function generatePlatformTilesetWithAI({ subject, cover = true, underside = true, reference, signal, style = 'clean' }) {
   if (!subject?.trim()) throw Error('Describe the ground material.')
   const prompt = platformTilesetPrompt(subject, { cover, underside, reference: !!reference, style })
   const image = await generateImage({ prompt, signal, quality: 'low', ...(reference ? { image: reference } : {}) })
-  const definition = sheetToDefinition(image, tileSize, { cover, underside, label: subject.trim().slice(0, 40), style })
+  const definition = sheetToDefinition(image, { cover, underside, label: subject.trim().slice(0, 40), style })
   const missing = [cover && !definition.capPixels && 'cover', underside && !definition.underPixels && 'underside'].filter(Boolean)
   return { definition, sheet: { data: image.data, width: image.width, height: image.height }, missing, prompt }
 }

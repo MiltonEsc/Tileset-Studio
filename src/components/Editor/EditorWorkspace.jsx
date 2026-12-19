@@ -13,6 +13,7 @@ import { TilePreviewMosaic } from './TilePreviewMosaic.jsx'
 import { JsonImportExport } from './JsonImportExport.jsx'
 import { composeNativeSheet } from '../../core/composeSheet.js'
 import { exportTilesheet } from '../../core/exportSheet.js'
+import { isMaterial } from '../../core/materialTiles.js'
 import { ANIM_FRAME_MS } from '../../core/tilesetDefinition.js'
 import { useI18n } from '../../i18n.jsx'
 
@@ -208,7 +209,10 @@ export function EditorWorkspace({
     return ()=>window.removeEventListener('keydown',keydown)
   },[active,history])
 
-  const [exportFormat, setExportFormat] = useState('48')
+  const [pickedFormat, setExportFormat] = useState(null)
+  const continuous = isMaterial({ tiles })
+  const exportFormat = pickedFormat === '192' && !continuous ? '48' : pickedFormat || (continuous ? '192' : '48')
+  const exportBlocks = exportFormat === '192' ? 4 : 1 + (animFrames?.length || 0)
 
   const handleExport = () => {
     if (!tiles) return
@@ -236,8 +240,11 @@ export function EditorWorkspace({
               size="sm"
               value={exportFormat}
               onChange={setExportFormat}
-              options={[{ value: '48', label: '48 tiles' }, { value: '16', label: '16 tiles' }]}
+              options={[...(continuous ? [{ value: '192', label: '4 × 48' }] : []), { value: '48', label: '48 tiles' }, { value: '16', label: '16 tiles' }]}
             />
+            {exportFormat === '192' && <small>{es
+              ? 'Cuatro bloques de 48 para que el dibujo continúe entre tiles. Bloque para la celda x, y: (y % 2) × 2 + x % 2. El ZIP de escena ya lo aplica.'
+              : 'Four blocks of 48 so the drawing continues across tiles. Block for cell x, y: (y % 2) × 2 + x % 2. The scene ZIP already applies it.'}</small>}
             <label className="field-label" style={{ marginTop: 12 }}>{es?'Escala':'Scale'}</label>
             <Segmented
               full
@@ -248,7 +255,7 @@ export function EditorWorkspace({
             />
             <div className="export-info">
               <span>{es?'Salida':'Output'}</span>
-              <b>{(exportFormat === '16' ? 4 : cols) * tileSize * exportScale} × {(exportFormat === '16' ? 4 : rows) * tileSize * exportScale * (1+(animFrames?.length||0))}px</b>
+              <b>{(exportFormat === '16' ? 4 : cols) * tileSize * exportScale} × {(exportFormat === '16' ? 4 : rows) * tileSize * exportScale * exportBlocks}px</b>
             </div>
             <Btn variant="primary" icon="download" full style={{ marginTop: 10 }} disabled={!tiles} onClick={handleExport}>{t('export')} PNG</Btn>
           </Section>

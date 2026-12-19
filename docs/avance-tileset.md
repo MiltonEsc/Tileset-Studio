@@ -341,3 +341,14 @@ La separación es aproximada. Pueden quedar objetos unidos, halos o restos de de
 ## Retirada de Base Gen y del panel Dirección de arte 2.1 · 2026-12-17
 
 Se eliminaron la pestaña Base Gen (generador SpriteCook integrado y su copia en public/vendor), el acabado SpriteCook del modo procedural y el panel Dirección de arte 2.1. Los parámetros artísticos siguen en las definiciones y los propone GPT; ya no se editan a mano.
+
+## Tilesets de material continuo (plataforma, versión 2) · 2026-12-19
+
+La IA pinta solo material: una hoja de 2 × 2 celdas (capa superior, cuerpo, borde colgante, segunda disposición del cuerpo). Cada celda son 64 × 64 píxeles de arte, es decir, 2 × 2 tiles. El montaje es local (src/core/materialTiles.js y src/core/quilt.js):
+
+- Cada celda del mapa muestra el trozo del parche que le toca por su posición, y el dibujo cruza de un tile a otro. El bloque de 2 × 2 tiene hasta tres versiones con el mismo contorno, y por eso también varían los bordes y las esquinas. El tile interior suma otro dibujo alternativo.
+- Las costuras se reparan con un corte de mínimo error. Solo se copian píxeles, no se mezclan colores.
+- Silueta, contorno, luz (arriba a la izquierda) y esquinas salen de la distancia al aire en coordenadas del mundo, por lo que también son continuos.
+- Los 48 tiles base son una versión de un solo tile que repite por sí sola. La exportación PNG 4 × 48 y el ZIP de escena usan las cuatro posiciones.
+
+Los tilesets guardados antes (sin `version: 2`) se siguen dibujando como antes. Para revisar hojas guardadas sin llamar a la API: `node scripts/render-sheets.mjs <salida> 32 docs/tileset-ai/hoja-ia-*.png` (con `PW_CHANNEL=msedge` si falta el navegador de Playwright).

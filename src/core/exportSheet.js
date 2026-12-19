@@ -1,4 +1,5 @@
 import { BITMASK_TO_INDEX } from '../constants/bitmaskTable.js'
+import { materialBlocks } from './materialTiles.js'
 
 const SHEET_COLS = 8
 const SHEET_ROWS = 6
@@ -11,9 +12,10 @@ const WANG_16 = [
 ];
 
 // `frames` (optional) = extra animation frames (each an ImageData[48]); they
-// stack below the base sheet as full 8×6 blocks, top to bottom.
+// stack below the base sheet as full 8×6 blocks, top to bottom. Format '192':
+// the four position blocks of a drawn material (see materialBlocks).
 export function composeExportSheet(tiles, tileSize, scale = 1, frames = null, format = '48') {
-  const blocks = [tiles, ...(frames || [])]
+  const blocks = (format === '192' && materialBlocks(tiles, tileSize)) || [tiles, ...(frames || [])]
   const is16 = format === '16'
   const cols = is16 ? 4 : 8
   const rows = is16 ? 4 : 6
