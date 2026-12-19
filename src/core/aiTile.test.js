@@ -111,6 +111,14 @@ test('edge prompt includes role-specific border guidance', () => {
   assert.match(prompt, /Border material subject: icy snow lip/)
 })
 
+test('center prompt asks for polished pixel art with lighting and tile size', () => {
+  const prompt = aiTile.buildTilePrompt({ subject: 'mossy grass', tileSize: 32 })
+
+  assert.match(prompt, /top-left/)
+  assert.match(prompt, /downscaled to 32px/)
+  assert.match(prompt, /Center material subject: mossy grass/)
+})
+
 test('postprocessTilePixels returns opaque limited-color seamless pixels', () => {
   const w = 16
   const h = 16

@@ -33,12 +33,15 @@ export function buildTilePrompt({
     : ''
 
   const shared = [
-    'Pixel art video-game terrain material.',
-    'Top-down orthographic view.',
-    'Seamless tileable square texture.',
-    'No objects, characters, icons, text, labels, shadows, UI, or perspective.',
-    'Large readable pixel clusters, limited palette, crisp material identity.',
-    `Must remain readable when downscaled to ${tileSize}px.`,
+    'Hand-crafted pixel art ground texture for a 2D game, in the polished style of modern indie pixel art (Eastward, Sea of Stars, Stardew Valley).',
+    'Strict top-down orthographic view, filling the whole square edge to edge.',
+    'Seamless tileable: the pattern continues across all four edges.',
+    'Hand-picked palette of 6 to 10 colors with 4 to 5 value steps; shadows shift toward cooler hues and highlights toward warmer hues; never pure black or white.',
+    'Light comes from the top-left: every clump, stone or blade has a lit top-left side and a darker bottom-right side.',
+    'Chunky readable pixel clusters with clean hard edges; no anti-aliasing, blur or smooth gradients.',
+    'Organic hand-placed variation in size and density, with no regular grid or repeated motif, and an even average brightness across the tile.',
+    'Texture only: no objects, characters, icons, text, cast shadows, UI or perspective.',
+    `Must stay readable when downscaled to ${tileSize}px, so use fewer, larger shapes for small tiles.`,
     palette ? `Use this color mood as guidance, not as exact text: ${palette}.` : '',
   ].filter(Boolean)
 
