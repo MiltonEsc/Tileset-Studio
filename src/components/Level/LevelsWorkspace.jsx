@@ -1,6 +1,8 @@
 import {nativeBounds} from '../../core/imageLevel.js'
 import {BackgroundPanel} from './BackgroundPanel.jsx'
 import {SceneGenerator} from './SceneGenerator.jsx'
+import { BackControls } from '../ui/BackControls.jsx'
+import { BACK_DEFAULT, backAtlas } from '../../core/backLayer.js'
 import { LightControls } from './SceneLight.jsx'
 import { colorAtlas, recolor } from '../../core/palette.js'
 import { RetroPanel } from './RetroPanel.jsx'
@@ -152,7 +154,7 @@ function LayerRow({
         )}
         <div className="sf-layer-meta">
           <span className={`sf-layer-kind ${layer.collision ? 'collision' : layer.kind === 'manual' ? 'manual' : 'auto'}`}>
-            {layer.collision ? t('collision') : layer.kind === 'manual' ? t('manual') : t('autotile')}
+            {layer.back ? t('background') : layer.collision ? t('collision') : layer.kind === 'manual' ? t('manual') : t('autotile')}
           </span>
           {layer.group && <span className="sf-layer-group">{layer.group}</span>}
           <canvas ref={thumbRef} className="sf-layer-thumb" />
@@ -397,9 +399,9 @@ export function LevelsWorkspace({
     setPreview(null)
     level.setLayerProp(profileIndex,{tileset:{...carrier.tileset,profile:next}})
   }
-  const renderTiles = useMemo(() => layerTiles.map((source, i) => colorAtlas(
+  const renderTiles = useMemo(() => layerTiles.map((source, i) => colorAtlas(backAtlas(
     level.layers[i].kind === 'manual' || autotileModeForDefinition(level.layers[i].tileset?.definition) !== 'blob47'
-      ? source : variantAtlas(source, tileVariation),palette)
+      ? source : variantAtlas(source, tileVariation), level.layers[i].back),palette)
   ), [layerTiles, level.layers, tileVariation,palette])
   const activeLayer = level.layers[level.activeLayerIdx] || null
   const activeLayerTile = layerTiles[level.activeLayerIdx] || null
@@ -992,6 +994,11 @@ export function LevelsWorkspace({
                 <button className="sf-layer-add" onClick={() => level.addLayer(activeLayer?.tileset || null, 'autotile')}>
                   <span>+</span> Autotile Layer
                 </button>
+                <button className="sf-layer-add back" disabled={!activeLayer || activeLayer.kind === 'manual'}
+                  title={language === 'es' ? 'Usa el tileset de la capa activa, detrás de todo y sin colisión' : 'Uses the active layer tileset, behind everything and without collision'}
+                  onClick={() => level.addBackLayer(language === 'es' ? 'Fondo' : 'Background')}>
+                  <span>+</span> {language === 'es' ? 'Fondo con este tileset' : 'Background from this tileset'}
+                </button>
                 <button className="sf-layer-add collision" onClick={() => level.addLayer(activeLayer?.tileset || null, 'manual', { collision: true })}>
                   <span>+</span> Collision
                 </button>
@@ -1006,6 +1013,13 @@ export function LevelsWorkspace({
                 <input type="range" min="0" max="1" step="0.05" value={activeLayer.opacity ?? 1}
                   onChange={e => level.setLayerProp(level.activeLayerIdx, { opacity: Number(e.target.value) })} />
               </label>
+              {!activeLayer.collision && <label className="layer-back-toggle">
+                <input type="checkbox" checked={!!activeLayer.back}
+                  onChange={e => level.setLayerProp(level.activeLayerIdx, { back: e.target.checked ? { ...BACK_DEFAULT } : null })} />
+                {language === 'es' ? 'Capa de fondo (sin colisión)' : 'Background layer (no collision)'}
+              </label>}
+              {activeLayer.back && <BackControls es={language === 'es'} back={activeLayer.back}
+                onChange={(back, first) => level.setLayerProp(level.activeLayerIdx, { back }, first)} />}
               <label className="layer-group-control">
                 <span>Group / folder</span>
                 <input className="text-input" value={activeLayer.group || ''} placeholder="None"

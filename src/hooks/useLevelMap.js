@@ -1,3 +1,4 @@
+import { BACK_DEFAULT, backGrid } from '../core/backLayer.js'
 import { useState, useCallback, useRef, useReducer } from 'react'
 import { createGrid } from '../core/autotile.js'
 import { GENERATORS } from '../core/levelGenerator.js'
@@ -242,6 +243,21 @@ export function useLevelMap(initialW = 32, initialH = 20) {
     setActiveLayerIdx(newIdx)
   }, [discardStrokeBuffer, pushHistory, snapshot])
 
+  // A background made of the same tiles, drawn behind everything and never solid.
+  const addBackLayer = useCallback((name = 'Background') => {
+    const front = lRef.current[aiRef.current]
+    if (!front || front.kind === 'manual') return
+    discardStrokeBuffer()
+    pushHistory(snapshot())
+    const w = wRef.current, h = hRef.current
+    // The level profile (sky, palette) belongs to one layer only.
+    const { profile: _profile, ...tileset } = front.tileset || {}
+    const layer = makeLayer(name, w, h, front.tileset && tileset, 'autotile',
+      { back: { ...BACK_DEFAULT }, grid: backGrid(front.grid, w, h) })
+    setLayers(prev => [layer, ...prev])
+    setActiveLayerIdx(0)
+  }, [discardStrokeBuffer, pushHistory, snapshot])
+
   const removeLayer = useCallback((idx) => {
     if (lRef.current.length <= 1 || lRef.current[idx]?.locked) return
     discardStrokeBuffer()
@@ -268,15 +284,16 @@ export function useLevelMap(initialW = 32, initialH = 20) {
     })
   }, [discardStrokeBuffer, pushHistory, snapshot])
 
-  const setLayerProp = useCallback((idx, props) => {
+  const setLayerProp = useCallback((idx, props, recordHistory = true) => {
     if (!lRef.current[idx]) return
     const previous=lRef.current[idx].tileset?.profile
     if (previous && props.tileset && !props.tileset.profile)
       props={...props,tileset:{...props.tileset,profile:previous}}
     if (lRef.current[idx].locked && ('grid' in props || 'manualTiles' in props || 'tileset' in props)) return
-    pushHistory(snapshot())
+    if (recordHistory) pushHistory(snapshot())
+    else markDirty()
     setLayers(prev => prev.map((l, i) => i === idx ? { ...l, ...props } : l))
-  }, [pushHistory, snapshot])
+  }, [pushHistory, snapshot, markDirty])
 
   const setLayerName = useCallback((idx, name) => {
     if (!lRef.current[idx] || lRef.current[idx].name === name) return
@@ -668,7 +685,7 @@ export function useLevelMap(initialW = 32, initialH = 20) {
   return {
     width, height, material, setMaterial,
     layers, activeLayerIdx, setActiveLayerIdx,
-    addLayer, removeLayer, moveLayer, duplicateLayer, reorderLayer, mergeManualLayerDown, setLayerProp, setLayerName, setLayerVisibility,
+    addLayer, addBackLayer, removeLayer, moveLayer, duplicateLayer, reorderLayer, mergeManualLayerDown, setLayerProp, setLayerName, setLayerVisibility,
     seamlessEdges, setSeamlessEdges: updateSeamlessEdges,
     startPaint, continuePaint, endStroke,
     generate, clear, fillAll, resize,

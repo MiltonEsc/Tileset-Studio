@@ -3,6 +3,8 @@ import {computeIndexMap} from '../../core/autotile.js'
 import {variantAtlas,visualIndex} from '../../core/tileVariants.js'
 import {ANIM_FRAME_MS} from '../../core/tilesetDefinition.js'
 import {composeExportSheet} from '../../core/exportSheet.js'
+import {BACK_DEFAULT,backAtlas,backGrid} from '../../core/backLayer.js'
+import {BackControls} from '../ui/BackControls.jsx'
 import {Btn} from '../ui/Btn.jsx'
 
 const width=20,height=8
@@ -20,6 +22,9 @@ export function useScene(){
   const [maps,setMaps]=useState(()=>layouts.map((_,i)=>({grid:sample(i),past:[],future:[]})))
   const [erase,setErase]=useState(false)
   const [lines,setLines]=useState(false)
+  const [back,setBack]=useState(null)
+  // Follows the layout, not the strokes, so it stays still while painting.
+  const behind=useMemo(()=>backGrid(sample(layout),width,height),[layout])
   const replace=next=>setMaps(prev=>prev.map((map,i)=>i===layout?next(map):map))
   const current=maps[layout]
   function record(state,grid,stroke){
@@ -44,7 +49,7 @@ export function useScene(){
       return record(state,result,stroke)
     })
   }
-  return {grid:current.grid,undo,redo,canUndo:!!current.past.length,canRedo:!!current.future.length,layout,setLayout,erase,setErase,lines,setLines,reset,paint}
+  return {back,setBack,behind,grid:current.grid,undo,redo,canUndo:!!current.past.length,canRedo:!!current.future.length,layout,setLayout,erase,setErase,lines,setLines,reset,paint}
 }
 
 export function SceneOptions({scene,es}){
@@ -57,6 +62,8 @@ export function SceneOptions({scene,es}){
       <button aria-pressed={scene.erase} onClick={()=>scene.setErase(true)}>{es?'Borrar':'Erase'}</button>
     </div>
     <label><input type="checkbox" checked={scene.lines} onChange={e=>scene.setLines(e.target.checked)}/> {es?'Mostrar cuadrícula':'Show grid'}</label>
+    <label><input type="checkbox" checked={!!scene.back} onChange={e=>scene.setBack(e.target.checked?{...BACK_DEFAULT,opacity:1}:null)}/> {es?'Ver con fondo':'Show background'}</label>
+    {scene.back&&<BackControls back={scene.back} onChange={scene.setBack} es={es}/>}
     <div className="row-btns scene-history">
       <Btn size="sm" icon="undo" variant="outline" disabled={!scene.canUndo} onClick={scene.undo}>{es?'Deshacer':'Undo'}</Btn>
       <Btn size="sm" icon="redo" variant="outline" disabled={!scene.canRedo} onClick={scene.redo}>{es?'Rehacer':'Redo'}</Btn>
@@ -69,33 +76,48 @@ export function SceneOptions({scene,es}){
 export function ScenePreview({source,scene,interactive,active,es}){
   const canvas=useRef(null),stroke=useRef(null)
   const atlas=useMemo(()=>variantAtlas(source),[source])
-  const indices=useMemo(()=>computeIndexMap(scene.grid,width,height),[scene.grid])
+  const planes=useMemo(()=>[
+    ...(scene.back?[[backAtlas(atlas,scene.back),computeIndexMap(scene.behind,width,height),scene.back.opacity]]:[]),
+    [atlas,computeIndexMap(scene.grid,width,height),1],
+  ],[atlas,scene.back,scene.behind,scene.grid])
   useEffect(()=>{
     if(!active||!atlas?.tiles)return
     const ctx=canvas.current.getContext('2d')
-    const frames=[atlas.tiles,...(atlas.frames||[])]
+    const count=1+(atlas.frames?.length||0)
     const s=atlas.tileSize
+    // putImageData overwrites transparency, so each plane is composed apart.
+    const plane=document.createElement('canvas')
+    plane.width=width*s
+    plane.height=height*s
+    const paint=plane.getContext('2d')
     let frame=0
     const draw=()=>{
-      const tiles=frames[frame++%frames.length]
+      const n=frame++%count
       ctx.clearRect(0,0,width*s,height*s)
-      indices.forEach((id,i)=>{
-        if(!id)return
-        const x=i%width,y=Math.floor(i/width)
-        const tile=tiles[visualIndex(atlas,id,-1,x,y)]
-        if(tile)ctx.putImageData(tile,x*s,y*s)
-      })
+      for(const [art,indices,opacity] of planes){
+        const tiles=n?art.frames[n-1]:art.tiles
+        paint.clearRect(0,0,width*s,height*s)
+        indices.forEach((id,i)=>{
+          if(!id)return
+          const x=i%width,y=Math.floor(i/width)
+          const tile=tiles[visualIndex(art,id,-1,x,y)]
+          if(tile)paint.putImageData(tile,x*s,y*s)
+        })
+        ctx.globalAlpha=opacity
+        ctx.drawImage(plane,0,0)
+        ctx.globalAlpha=1
+      }
       if(interactive&&scene.lines){
         ctx.strokeStyle='#93cef55c'
         for(let x=0;x<width;x++)for(let y=0;y<height;y++)ctx.strokeRect(x*s+.5,y*s+.5,s,s)
       }
     }
     draw()
-    if(frames.length>1){
+    if(count>1){
       const timer=setInterval(draw,ANIM_FRAME_MS)
       return ()=>clearInterval(timer)
     }
-  },[active,atlas,indices,interactive,scene.lines])
+  },[active,atlas,planes,interactive,scene.lines])
   const point=e=>{
     const rect=e.currentTarget.getBoundingClientRect()
     const cell=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v*n)))
@@ -143,8 +165,10 @@ export function SceneDownload({source,scene,es}){
       const {createPackage}=await import('../../core/levelPackage.js')
       const layer={name:'Terrain',kind:'autotile',visible:true,opacity:1,collision:true,
         grid:scene.grid,manualTiles:new Int16Array(width*height).fill(-1)}
-      const level={width,height,layers:[layer],placedProps:[]}
-      const bytes=await createPackage({level,tileSize:source.tileSize,layerTiles:[source],assetsById:{}})
+      const atlas=variantAtlas(source)
+      const layers=scene.back?[{...layer,name:'Background',collision:false,back:scene.back,opacity:scene.back.opacity,grid:scene.behind},layer]:[layer]
+      const level={width,height,layers,placedProps:[]}
+      const bytes=await createPackage({level,tileSize:source.tileSize,layerTiles:layers.map(l=>backAtlas(atlas,l.back)),assetsById:{}})
       const a=document.createElement('a')
       a.href=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}))
       a.download='tileset-scene.zip'

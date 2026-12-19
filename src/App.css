@@ -1283,3 +1283,12 @@ textarea.text-input { resize: vertical; font-family: var(--ui); }
 .block-controls input[type=range] { width: 100%; accent-color: var(--accent); }
 .sheet-seed { display: flex; gap: 6px; }
 .sheet-seed .text-input { flex: 1; min-width: 0; }
+.sf-layer-actions .back { grid-column: 1 / -1; }
+.sf-layer-add:disabled { opacity: .5; cursor: not-allowed; }
+.layer-back-toggle { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-dim); }
+.layer-back-toggle input { accent-color: var(--accent); }
+.back-controls { display: grid; gap: 8px; font-size: 12px; color: var(--ink-dim); }
+.back-controls label { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; align-items: center; padding: 0; }
+.back-controls b { color: var(--accent); }
+.back-controls input { width: 100%; accent-color: var(--accent); }
+.back-controls input[type="color"] { height: 26px; padding: 0; border: 1px solid var(--line); background: none; cursor: pointer; }

@@ -919,7 +919,7 @@ export default function App({ auth = null }) {
     setLevelMode('autotile')
     setLevelTool('terrain')
     setActiveView('level')
-    showLevelNotice(`â€œ${name}â€ is ready on a new autotile layer using the current editor sheet.`)
+    showLevelNotice(`“${name}” is ready on a new autotile layer using the current editor sheet.`)
   }, [currentTilesetDefinition, editorTileset.name, level, tileSize, showLevelNotice])
 
   const handleUseSheetInLevel = useCallback(({ name, tileSize: sourceTileSize, definition, savedId = null }) => {
@@ -1050,6 +1050,7 @@ export default function App({ auth = null }) {
           locked: !!layer.locked,
           opacity: layer.opacity ?? 1,
           collision: !!layer.collision,
+          ...(layer.back ? { back: layer.back } : {}),
           group: layer.group || '',
           tileset: layer.tileset,
           ...encodeGrid(layer.grid),

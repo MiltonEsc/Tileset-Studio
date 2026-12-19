@@ -4,6 +4,7 @@ import { detail } from '../engine/directed.js'
 import { directionDefaults } from './direction.js'
 import { MATERIAL_KEY, DUAL_KEY, GRAIN_STEP, priority } from './materialRules.js'
 import { ORIGINAL, STONE } from './materialGrid.js'
+import { fadeTile } from './backLayer.js'
 import { pickVariant } from './tileVariants.js'
 
 const palette = [null, [52,108,43], [105,63,37], [190,135,61], [28,115,162],null,[52,47,67]]
@@ -112,6 +113,12 @@ export function materialTile(atlas,key) {
   let bank = cache.get(atlas)
   if (!bank) { bank=new Map(); cache.set(atlas,bank) }
   if (bank.has(key)) return bank.get(key)
+  if (atlas.back) {
+    const tile=colorTile(fadeTile(materialTile(atlas.front,key),atlas.back),atlas.palette)
+    if (bank.size>=512) bank.delete(bank.keys().next().value)
+    bank.set(key,tile)
+    return tile
+  }
   const s=atlas.tileSize
   const grain=Math.floor(key/GRAIN_STEP)
   const local=key%GRAIN_STEP

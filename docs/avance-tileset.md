@@ -364,3 +364,7 @@ La imagen de referencia se analiza una vez (1 unidad) y da una ficha editable: p
 ## Estilo cartoon garantizado por código
 
 La ficha ya no es solo una petición a GPT: el compositor aplana los colores, quita motas y dibuja la capa superior en tres tonos planos (`cartoon.js`). En Editar → Estilo de dibujo se cambia el estilo de un tileset guardado al momento y sin gastar unidades.
+
+## Capa de fondo
+
+Los mismos tiles detrás del terreno, sin colisión, con profundidad, tinte y opacidad. En Probar: «Ver con fondo». En Niveles: «Fondo con este tileset», que crea una capa con relieve inicial que se puede pintar y borrar. Se guarda con el nivel y se exporta con su propio atlas.

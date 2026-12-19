@@ -83,7 +83,7 @@ function buildLevelModel({ level, layerTiles, tileSize, assetsById = {}, tileVar
       data[cell] = isEmpty ? -1 : idx
     }
     outLayers.push({ name: layer.name, visible: layer.visible !== false, opacity: layer.opacity ?? 1,
-      collision: !!layer.collision, locked: !!layer.locked, group: layer.group || '', kind: layer.kind || 'autotile', tilesetId, data })
+      collision: !!layer.collision, background: !!layer.back, locked: !!layer.locked, group: layer.group || '', kind: layer.kind || 'autotile', tilesetId, data })
   })
 
   const props = (level.placedProps || []).map(p => {
@@ -184,6 +184,7 @@ function tiledMap(model, base) {
     locked: !!layer.locked,
     properties: [
       { name: 'collision', type: 'bool', value: !!layer.collision },
+      { name: 'background', type: 'bool', value: !!layer.background },
       { name: 'group', type: 'string', value: layer.group || '' },
       { name: 'kind', type: 'string', value: layer.kind || 'autotile' },
     ],
@@ -261,7 +262,7 @@ function genericJson(model, base) {
       } : {}),
     })),
     layers: model.layers.map(l => ({ name: l.name, visible: l.visible, opacity: l.opacity, locked: l.locked,
-      collision: l.collision, group: l.group, kind: l.kind, tileset: l.tilesetId, data: l.data })),
+      collision: l.collision, background: l.background, group: l.group, kind: l.kind, tileset: l.tilesetId, data: l.data })),
     props: model.props,
   }
 }

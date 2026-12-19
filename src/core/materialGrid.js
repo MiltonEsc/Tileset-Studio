@@ -1,4 +1,5 @@
 ﻿import { bytesToBase64, base64ToBytes } from '../lib/serialize.js'
+import { readBack } from './backLayer.js'
 
 // Version 1 IDs are fixed independently of presentation order. 5 delegates
 // to the layer's original atlas, including animation and hand edits.
@@ -72,7 +73,7 @@ export function readLevelLayers(row) {
     if (manual.length !== length || manual.some(v=>v>48)) throw Error('Invalid tile reference')
     return {
       id:l.id, name:l.name, visible:l.visible !== false, locked:!!l.locked,
-      opacity:l.opacity ?? 1, collision:!!l.collision, group:l.group || '', tileset:l.tileset || null,
+      opacity:l.opacity ?? 1, collision:!!l.collision && !l.back, back:readBack(l.back), group:l.group || '', tileset:l.tileset || null,
       kind:l.kind || 'autotile', grid:decodeGrid(l,length),
       manualTiles:Int16Array.from(manual,v=>v-1),
     }

@@ -20,7 +20,7 @@ const messages = {
     tilingGuide: 'Guía de mosaico', aiGenerator: 'Generador IA', preview: 'Vista previa',
     signIn: 'Iniciar sesión', createAccount: 'Crear cuenta', resetPassword: 'Restablecer contraseña', sendResetEmail: 'Enviar correo',
     password: 'Contraseña', working: 'Procesando…', forgotPassword: '¿Olvidaste tu contraseña?', setNewPassword: 'Define una contraseña nueva', newPassword: 'Nueva contraseña', savePassword: 'Guardar contraseña',
-    biomes: 'Biomas', ground: 'Terreno', manual: 'Manual', autotile: 'Autotile', collision: 'Colisión', hideLayer: 'Ocultar capa', showLayer: 'Mostrar capa', lockLayer: 'Bloquear capa', unlockLayer: 'Desbloquear capa', renameLayer: 'Renombrar capa', soloLayer: 'Aislar capa',
+    biomes: 'Biomas', ground: 'Terreno', manual: 'Manual', autotile: 'Autotile', collision: 'Colisión', background: 'Fondo', hideLayer: 'Ocultar capa', showLayer: 'Mostrar capa', lockLayer: 'Bloquear capa', unlockLayer: 'Desbloquear capa', renameLayer: 'Renombrar capa', soloLayer: 'Aislar capa',
   },
   en: {
     tileset: 'Tileset', assets: 'Assets', levels: 'Levels', light: 'Light', dark: 'Dark', grid: 'Grid', signOut: 'Sign out',
@@ -41,7 +41,7 @@ const messages = {
     tilingGuide: 'Tiling guide', aiGenerator: 'AI generator', preview: 'Preview',
     signIn: 'Sign in', createAccount: 'Create account', resetPassword: 'Reset password', sendResetEmail: 'Send reset email',
     password: 'Password', working: 'Working…', forgotPassword: 'Forgot password?', setNewPassword: 'Set a new password', newPassword: 'New password', savePassword: 'Save password',
-    biomes: 'Biomes', ground: 'Ground', manual: 'Manual', autotile: 'Autotile', collision: 'Collision', hideLayer: 'Hide layer', showLayer: 'Show layer', lockLayer: 'Lock layer', unlockLayer: 'Unlock layer', renameLayer: 'Rename layer', soloLayer: 'Solo layer',
+    biomes: 'Biomes', ground: 'Ground', manual: 'Manual', autotile: 'Autotile', collision: 'Collision', background: 'Background', hideLayer: 'Hide layer', showLayer: 'Show layer', lockLayer: 'Lock layer', unlockLayer: 'Unlock layer', renameLayer: 'Rename layer', soloLayer: 'Solo layer',
   },
 }
 

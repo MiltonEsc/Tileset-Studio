@@ -12,7 +12,7 @@ function encodeLayer(l) {
   const out = { id: l.id, name: l.name, kind: l.kind || 'autotile', visible: l.visible !== false,
     tileset: l.tileset || null, ...encodeGrid(l.grid) }
   if (l.manualTiles) out.manualTilesB64 = bytesToBase64(Uint8Array.from(l.manualTiles, v => v + 1))
-  for (const k of ['locked', 'collision', 'group']) if (l[k]) out[k] = l[k]
+  for (const k of ['locked', 'collision', 'group', 'back']) if (l[k]) out[k] = l[k]
   if (l.opacity !== undefined && l.opacity !== 1) out.opacity = l.opacity
   return out
 }
