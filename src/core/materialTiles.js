@@ -195,8 +195,9 @@ function crop(data, w, x0, y0, cw, ch) {
 
 // What the style sheet promises about the drawing itself.
 function simplify({ body, alt, cap, capLine }, art, look) {
-  const flat = look.shading !== 'soft', small = { large: 10, mixed: 5, small: 2 }[look.shapes] * (art / 16) ** 2
-  if (flat) [body, alt] = flatten([body, alt].filter(Boolean), CELL, CELL, look.colors, small)
+  const flat = look.shading !== 'soft', small = { large: 14, mixed: 5, small: 2 }[look.shapes] * (art / 16) ** 2
+  if (flat) [body, alt] = flatten([body, alt].filter(Boolean), CELL, CELL, look.colors, small,
+    look.shading === 'cel' && look.shapes !== 'small' ? art / 16 : 0)
   // Tufts are the model's own drawing. The other edges are drawn here, in the
   // cover's colours, because the model rarely respects thickness or drops.
   const tones = cap && flat && look.coverEdge !== 'tufted' && coverTones(cap)
