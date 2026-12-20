@@ -23,10 +23,10 @@ try{
   await page.request.post('/api/auth/signup',{data:{email:randomUUID()+'@example.invalid',password:randomUUID()}})
   const click=label=>page.getByText(label,{exact:true}).filter({visible:true}).first().click()
   await page.goto('/')
-  await click('OK')
+  await click('Crear proyecto')
   await page.waitForTimeout(1500)
   for(const [n,prompt] of prompts.entries()){
-    if(!await page.locator('.ai-prompt:visible').count())await click('Crear con GPT')
+    if(!await page.locator('.ai-prompt:visible').count())await click('Describir con GPT')
     await page.locator('.ai-prompt:visible').first().fill(prompt)
     const t0=Date.now()
     // The server allows one call every 3 s; wait for this proposal's own answer
@@ -37,7 +37,7 @@ try{
     const res=await answer
     if(!res.ok())throw Error(`proposal ${n} failed: ${res.status()} ${await res.text()}`)
     await page.waitForTimeout(800)
-    await click('Aplicar ficha')
+    await click('Usar este diseño')
     await page.waitForTimeout(2500)
     await page.locator('.stage').first().screenshot({path:`${out}/${n}.png`})
     // Back to the create step for the next description.

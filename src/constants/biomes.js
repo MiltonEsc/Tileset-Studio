@@ -250,3 +250,12 @@ export const BIOME_MAP = Object.fromEntries([...BIOMES, ...GROUND_TEMPLATES].map
 // The tileset the editor loads on startup. (BIOMES[0] stays the generic
 // "unknown biome" fallback / gallery-order first; this is just the default.)
 export const DEFAULT_BIOME = BIOME_MAP.dungeon
+
+// Display names. The eight biomes are stored in English and the ground
+// templates in Spanish; ids never change.
+const ES = { forest: 'Bosque', desert: 'Desierto', snow: 'Nieve', cave: 'Cueva', ocean: 'Océano', lava: 'Lava', grassland: 'Pradera', dungeon: 'Mazmorra' }
+const EN = { 'g-grass': 'Grass', 'g-dirt': 'Dirt', 'g-sand': 'Sand', 'g-sandstone': 'Pebbled sand', 'g-snow': 'Snow', 'g-ice': 'Cracked ice',
+  'g-mud': 'Mud', 'g-stone': 'Stone', 'g-lava': 'Lava', 'g-ash': 'Volcanic ash', 'g-moss': 'Moss', 'g-swamp': 'Swamp', 'g-gravel': 'Gravel', 'g-brick': 'Brick', 'g-stonebrick': 'Stone block' }
+export const templateLabel = (template, language) => (language === 'es' ? ES : EN)[template.id] || template.label
+// The active tileset keeps its stored name; only an untouched biome name is translated.
+export const displayName = (name, id, language) => name === BIOME_MAP[id]?.label ? templateLabel(BIOME_MAP[id], language) : name

@@ -6,6 +6,7 @@ import {composeExportSheet} from '../../core/exportSheet.js'
 import {BACK_DEFAULT,backAtlas,backGrid} from '../../core/backLayer.js'
 import {BackControls} from '../ui/BackControls.jsx'
 import {Btn} from '../ui/Btn.jsx'
+import {Segmented} from '../ui/Segmented.jsx'
 
 const width=20,height=8
 const layouts=[
@@ -53,23 +54,23 @@ export function useScene(){
 }
 
 export function SceneOptions({scene,es}){
+  const names=es?['Plataformas','Cavernas','Superficie continua']:['Platforms','Caves','Solid surface']
   return <div className="flow-options">
-    <strong>{es?'Escena de prueba':'Test scene'}</strong>
-    {(es?['Plataformas','Cavernas','Superficie continua']:['Platforms','Caves','Solid surface']).map((name,i)=>
-      <button key={name} aria-pressed={scene.layout===i} onClick={()=>scene.setLayout(i)}>{name}</button>)}
-    <div className="row-btns">
-      <button aria-pressed={!scene.erase} onClick={()=>scene.setErase(false)}>{es?'Pintar':'Paint'}</button>
-      <button aria-pressed={scene.erase} onClick={()=>scene.setErase(true)}>{es?'Borrar':'Erase'}</button>
+    <h2 className="panel-title">{es?'Escena de prueba':'Test scene'}</h2>
+    <div className="choice-list" role="group" aria-label={es?'Escena':'Scene'}>
+      {names.map((name,i)=><button key={name} type="button" aria-pressed={scene.layout===i} onClick={()=>scene.setLayout(i)}>{name}</button>)}
     </div>
-    <label><input type="checkbox" checked={scene.lines} onChange={e=>scene.setLines(e.target.checked)}/> {es?'Mostrar cuadrícula':'Show grid'}</label>
-    <label><input type="checkbox" checked={!!scene.back} onChange={e=>scene.setBack(e.target.checked?{...BACK_DEFAULT,opacity:1}:null)}/> {es?'Ver con fondo':'Show background'}</label>
-    {scene.back&&<BackControls back={scene.back} onChange={scene.setBack} es={es}/>}
+    <Segmented full size="sm" value={scene.erase} onChange={scene.setErase} label={es?'Herramienta':'Tool'}
+      options={[{value:false,label:es?'Pintar':'Paint',icon:'brush'},{value:true,label:es?'Borrar':'Erase',icon:'eraser'}]}/>
     <div className="row-btns scene-history">
-      <Btn size="sm" icon="undo" variant="outline" disabled={!scene.canUndo} onClick={scene.undo}>{es?'Deshacer':'Undo'}</Btn>
-      <Btn size="sm" icon="redo" variant="outline" disabled={!scene.canRedo} onClick={scene.redo}>{es?'Rehacer':'Redo'}</Btn>
+      <Btn size="sm" full icon="undo" variant="outline" disabled={!scene.canUndo} onClick={scene.undo}>{es?'Deshacer':'Undo'}</Btn>
+      <Btn size="sm" full icon="redo" variant="outline" disabled={!scene.canRedo} onClick={scene.redo}>{es?'Rehacer':'Redo'}</Btn>
     </div>
-    <Btn size="sm" icon="reset" variant="outline" onClick={scene.reset}>{es?'Restablecer escena':'Reset scene'}</Btn>
-    <small>{es?'Arrastra sobre la escena. Los cambios son temporales y se incluyen en el ZIP.':'Drag on the scene. Changes are temporary and included in the ZIP.'}</small>
+    <label className="check"><input type="checkbox" checked={scene.lines} onChange={e=>scene.setLines(e.target.checked)}/> {es?'Mostrar cuadrícula':'Show grid'}</label>
+    <label className="check"><input type="checkbox" checked={!!scene.back} onChange={e=>scene.setBack(e.target.checked?{...BACK_DEFAULT,opacity:1}:null)}/> {es?'Ver con fondo':'Show background'}</label>
+    {scene.back&&<BackControls back={scene.back} onChange={scene.setBack} es={es}/>}
+    <p className="hint">{es?'Los cambios son temporales y se incluyen en el ZIP de la escena.':'Changes are temporary and go into the scene ZIP.'}</p>
+    <button type="button" className="text-btn" onClick={scene.reset}>{es?'Restablecer escena':'Reset scene'}</button>
   </div>
 }
 
@@ -177,10 +178,10 @@ export function SceneDownload({source,scene,es}){
     }catch{setError(true)}finally{setBusy(false)}
   }
   return <div className="flow-options">
-    <strong>{es?'Escena de prueba':'Test scene'} · 20 × 8</strong>
-    <small>{es?'Terreno sólido, atlas e importadores para Godot, Unity y Tiled a escala 1×.':'Solid terrain, atlas and importers for Godot, Unity and Tiled at 1×.'}</small>
-    <Btn icon="download" variant="outline" disabled={busy||!source.tiles} onClick={download}>
-      {busy?'…':es?'Descargar escena ZIP':'Download scene ZIP'}
+    <h2 className="panel-title">{es?'Escena de prueba':'Test scene'} · 20 × 8</h2>
+    <p className="hint">{es?'Terreno, atlas e importadores para Godot, Unity y Tiled, a escala 1×.':'Terrain, atlas and importers for Godot, Unity and Tiled, at 1×.'}</p>
+    <Btn icon="download" variant="outline" full disabled={busy||!source.tiles} onClick={download}>
+      {busy?(es?'Preparando…':'Preparing…'):es?'Descargar escena ZIP':'Download scene ZIP'}
     </Btn>
     {error&&<small role="alert">{es?'No se pudo generar el ZIP.':'Could not create ZIP.'}</small>}
   </div>

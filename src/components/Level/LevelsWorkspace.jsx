@@ -21,6 +21,7 @@ import { ExportMenu } from './ExportMenu.jsx'
 import { variantAtlas, visualIndex } from '../../core/tileVariants.js'
 import { GeneratePanel } from './GeneratePanel.jsx'
 import { Icon } from '../ui/Icon.jsx'
+import { useMenuDismiss } from '../ui/AccountMenu.jsx'
 import { useI18n } from '../../i18n.jsx'
 import { pointInRegion, transformRegionPayload } from '../../core/levelSelection.js'
 
@@ -44,9 +45,9 @@ const TERRAIN_TOOLS = [
 ]
 
 const BRUSH_SIZE_OPTIONS = [
-  { value: 1, label: '1x1' },
-  { value: 2, label: '3x3' },
-  { value: 3, label: '5x5' },
+  { value: 1, label: '1' },
+  { value: 2, label: '3' },
+  { value: 3, label: '5' },
 ]
 
 const propCanvasCache = new WeakMap()
@@ -91,13 +92,16 @@ const PropMini = memo(function PropMini({ asset }) {
   return <canvas ref={ref} />
 })
 
+// Default layer names are stored in English; a renamed layer shows as written.
+const layerLabel = (name, tr) => name?.replace(/^(?:Layer|Autotile) (\d+)$/, (_, n) => tr(`Capa ${n}`, `Layer ${n}`))
+
 function LayerRow({
   layer, layerTile, tileSize, isActive,
   canMoveUp, canMoveDown,
   onSelect, onToggleVisible, onMoveUp, onMoveDown, onRename, onRemove,
   onToggleLock, onDuplicate, onSolo, onDragStart, onDrop,
 }) {
-  const { t } = useI18n()
+  const { t, tr } = useI18n()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(layer.name)
   const thumbRef = useRef(null)
@@ -131,10 +135,11 @@ function LayerRow({
   return (
     <div className={`sf-layer-row ${isActive ? 'active' : ''} ${layer.locked ? 'locked' : ''} ${layer.collision ? 'collision' : ''}`}
       draggable onDragStart={onDragStart} onDragOver={e => e.preventDefault()} onDrop={onDrop} onClick={onSelect}>
-      <span className="sf-layer-drag" title="Drag to reorder">⠿</span>
+      <span className="sf-layer-drag" title={tr('Arrastra para reordenar', 'Drag to reorder')}><Icon name="grip" size={14} /></span>
       <button className={`sf-layer-eye ${layer.visible ? '' : 'off'}`} onClick={(e) => { e.stopPropagation(); onToggleVisible() }} title={layer.visible ? t('hideLayer') : t('showLayer')}>
         <Icon name={layer.visible ? 'eye' : 'eyeOff'} size={16} />
       </button>
+      <canvas ref={thumbRef} className="sf-layer-thumb" />
       <div className="sf-layer-main">
         {editing ? (
           <input
@@ -150,21 +155,17 @@ function LayerRow({
             }}
           />
         ) : (
-          <span className="sf-layer-name">{layer.name}</span>
+          <span className="sf-layer-name">{layerLabel(layer.name, tr)}</span>
         )}
-        <div className="sf-layer-meta">
-          <span className={`sf-layer-kind ${layer.collision ? 'collision' : layer.kind === 'manual' ? 'manual' : 'auto'}`}>
-            {layer.back ? t('background') : layer.collision ? t('collision') : layer.kind === 'manual' ? t('manual') : t('autotile')}
-          </span>
-          {layer.group && <span className="sf-layer-group">{layer.group}</span>}
-          <canvas ref={thumbRef} className="sf-layer-thumb" />
-        </div>
-        <span className="sf-layer-tileset" title={layer.tileset?.name || 'No tileset'}>{layer.tileset?.name || 'No tileset assigned'}</span>
+        <span className="sf-layer-detail" title={layer.tileset?.name || ''}>
+          {[layer.back ? t('background') : layer.collision ? t('collision') : layer.kind === 'manual' ? t('manual') : t('autotile'),
+            layer.collision ? null : layer.tileset?.name, layer.group].filter(Boolean).join(' · ')}
+        </span>
       </div>
       <button className={`sf-layer-icon ${layer.locked ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); onToggleLock() }} title={layer.locked ? t('unlockLayer') : t('lockLayer')}><Icon name={layer.locked ? 'lock' : 'unlock'} size={15} /></button>
-      <button className="sf-layer-icon" onClick={(e) => { e.stopPropagation(); onSolo() }} title={t('soloLayer')}><Icon name="eye" size={15} /></button>
+      <button className="sf-layer-icon" onClick={(e) => { e.stopPropagation(); onSolo() }} title={t('soloLayer')}><Icon name="isolate" size={15} /></button>
       <button className="sf-layer-icon" onClick={(e) => { e.stopPropagation(); setEditing(true) }} title={t('renameLayer')}>
-        <Icon name="picker" size={15} />
+        <Icon name="pencil" size={15} />
       </button>
       <button className="sf-layer-icon destructive" onClick={(e) => { e.stopPropagation(); onRemove() }} title={t('delete')}>
         <Icon name="trash" size={15} />
@@ -174,21 +175,21 @@ function LayerRow({
 }
 
 function SafetyConfirm({ request, onCancel, onAccept }) {
+  const { t, tr } = useI18n()
   const [snapshotFirst, setSnapshotFirst] = useState(true)
   if (!request) return null
   return (
     <div className="safety-modal-backdrop" role="presentation" onMouseDown={onCancel}>
       <div className="safety-modal" role="alertdialog" aria-modal="true" aria-labelledby="safety-title" onMouseDown={e => e.stopPropagation()}>
-        <div className="safety-modal-kicker">Potentially destructive action</div>
         <h3 id="safety-title">{request.title}</h3>
         <p>{request.message}</p>
         <label className="safety-snapshot-option">
           <input type="checkbox" checked={snapshotFirst} onChange={e => setSnapshotFirst(e.target.checked)} />
-          Create a local recovery snapshot first
+          {tr('Guardar antes una copia de recuperación', 'Save a recovery copy first')}
         </label>
         <div className="safety-modal-actions">
-          <Btn size="sm" variant="outline" onClick={onCancel}>Cancel</Btn>
-          <Btn size="sm" variant="danger" icon="trash" onClick={() => onAccept(snapshotFirst)}>{request.confirmLabel || 'Continue'}</Btn>
+          <Btn variant="outline" onClick={onCancel}>{t('cancel')}</Btn>
+          <Btn variant={request.danger ? 'danger' : 'primary'} onClick={() => onAccept(snapshotFirst)}>{request.confirmLabel || tr('Continuar', 'Continue')}</Btn>
         </div>
       </div>
     </div>
@@ -341,7 +342,7 @@ export function LevelsWorkspace({
   recoveryDraft = null, onRestoreRecovery, onDiscardRecovery,
   snapshots = [], onEnableMaterials, onCreateSnapshot, onRestoreSnapshot, onRemoveSnapshot,
 }) {
-  const { t, language } = useI18n()
+  const { t, tr, language } = useI18n()
   const levelToolOptions = [
     { value: 'terrain', label: t('terrain') },
     { value: 'props', label: t('props') },
@@ -370,6 +371,8 @@ export function LevelsWorkspace({
   const [cursorCell, setCursorCell] = useState({ x: 0, y: 0 })
   const [bookmarks, setBookmarks] = useState([])
   const isolationBackup = useRef(null)
+  const saveMenuRef = useRef(null)
+  useMenuDismiss(saveMenuRef)
   const draggedLayerIdx = useRef(null)
   const bookmarkKey = `ts.levelBookmarks.v1.${currentLevelIdentity}`
 
@@ -498,9 +501,9 @@ export function LevelsWorkspace({
     if (activeLevelId) {
       if (!isDirty) return
       askSafety({
-        title: `Overwrite “${projectName}”`,
-        message: 'Save the current changes over the active level?',
-        confirmLabel: 'Overwrite',
+        title: tr(`Guardar sobre “${projectName}”`, `Overwrite “${projectName}”`),
+        message: tr('Los cambios sustituyen a la versión guardada.', 'The changes replace the saved version.'),
+        confirmLabel: tr('Guardar', 'Save'),
         snapshotPayload: levels.find(row => row.id === activeLevelId) || null,
       }, () => onSaveLevel(saveName.trim() || projectName, 'overwrite'))
       return
@@ -581,7 +584,7 @@ export function LevelsWorkspace({
       maxWidth: maxMapCells, maxHeight: maxMapCells,
     })
     if (result?.error) { onNotice?.(result.error); return null }
-    if (result?.missingAssetIds?.length) onNotice?.(`${result.missingAssetIds.length} missing prop asset(s) were skipped.`)
+    if (result?.missingAssetIds?.length) onNotice?.(tr(`Se omitieron ${result.missingAssetIds.length} objetos que ya no existen.`, `${result.missingAssetIds.length} missing props were skipped.`))
     adjustScrollAfterExpansion(result)
     setAreaRect(result.selectionRect)
     setAreaLayerIds(result.selectedLayerIds || areaLayerIds)
@@ -614,7 +617,7 @@ export function LevelsWorkspace({
     const payload = captureArea()
     if (!payload) return
     const row = await onSaveStamp?.(stampName.trim() || 'Stamp', payload)
-    if (row) { setStampName(''); onNotice?.(`Saved stamp "${row.name}".`) }
+    if (row) { setStampName(''); onNotice?.(tr(`Sello “${row.name}” guardado.`, `Stamp “${row.name}” saved.`)) }
   }, [captureArea, onSaveStamp, stampName, onNotice])
 
   useEffect(() => {
@@ -835,27 +838,19 @@ export function LevelsWorkspace({
     <div className={`level-workspace ${playtestMode ? 'is-playtesting' : ''}`}>
     <div className="level-workspace-toolbar">
       <div className="level-toolbar-group">
-        <Btn size="sm" variant="outline" icon="undo" onClick={level.undo} disabled={!level.canUndo}>{t('undo')}</Btn>
-        <Btn size="sm" variant="outline" icon="redo" onClick={level.redo} disabled={!level.canRedo}>{t('redo')}</Btn>
+        <button type="button" className="icon-btn" onClick={level.undo} disabled={!level.canUndo} title={`${t('undo')} (Ctrl+Z)`} aria-label={t('undo')}><Icon name="undo" size={17} /></button>
+        <button type="button" className="icon-btn" onClick={level.redo} disabled={!level.canRedo} title={`${t('redo')} (Ctrl+Y)`} aria-label={t('redo')}><Icon name="redo" size={17} /></button>
       </div>
       <div className="level-toolbar-project" title={projectName}>
-        <b>{projectName}</b>
-        <span>{level.width}×{level.height} · {tileSize}px</span>
+        <b>{projectName === 'Untitled' ? tr('Sin título', 'Untitled') : projectName}</b>
+        <span>{level.width} × {level.height} · {tileSize} px · {activeLayer ? layerLabel(activeLayer.name, tr) : t('noLayer')}</span>
       </div>
-      <div className="level-toolbar-status" aria-label="Level status">
-        <span className="level-status-pill">{levelToolOptions.find(tool => tool.value === levelTool)?.label || levelTool}</span>
-        <span className="level-status-pill level-layer-pill" title={activeLayer?.name || t('noLayer')}>{t('layer')}: {activeLayer?.name || '—'}</span>
-        <span className={`level-status-pill level-dirty-pill ${isDirty ? 'dirty' : 'clean'}`}>
-          {isDirty ? t('unsavedChanges') : t('saved')}
-        </span>
-        {lastSavedAt && <span className="level-status-pill level-last-save-pill">{t('lastSave')} {new Date(lastSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
-        <span className="level-status-pill level-coordinate-pill">X {cursorCell.x} · Y {cursorCell.y}</span>
-        {activeLayer?.tileset?.profile?.seed != null && (
-          <span className="level-status-pill">{language === 'es' ? 'Semilla' : 'Seed'} {activeLayer.tileset.profile.seed}</span>
-        )}
-        <span className="level-status-pill">Zoom {Math.round(cellPx / Math.max(1, tileSize) * 100)}%</span>
-        {levelNotice && <span className="level-status-pill level-status-notice">{levelNotice}</span>}
-      </div>
+      {levelNotice && <span className="level-status-notice" role="status">{levelNotice}</span>}
+      <span className="level-readout" title={tr('Celda bajo el cursor y zoom', 'Cell under the cursor and zoom')}>X {cursorCell.x} · Y {cursorCell.y} · {Math.round(cellPx / Math.max(1, tileSize) * 100)}%</span>
+      <span className={`level-save-note ${isDirty ? 'dirty' : ''}`}
+        title={lastSavedAt ? `${t('lastSave')}: ${new Date(lastSavedAt).toLocaleString()}` : undefined}>
+        {isDirty ? t('unsavedChanges') : t('saved')}
+      </span>
       <div className="level-toolbar-group level-toolbar-primary">
         <SceneGenerator levels={levels} es={language==='es'} tileSize={tileSize} disabled={playtestMode}
           onSaved={onSceneSaved} onOpen={row=>{
@@ -870,16 +865,16 @@ export function LevelsWorkspace({
         <Btn size="sm" variant="primary" icon="save" onClick={saveCurrentLevel} disabled={!!activeLevelId && !isDirty}>
           {activeLevelId ? t('save') : t('saveLevel')}
         </Btn>
-        <details className="level-toolbar-menu">
-          <summary title={t('moreSaveOptions')}><Icon name="chevron" size={14} /></summary>
+        <details className="level-toolbar-menu save-menu" ref={saveMenuRef}>
+          <summary title={t('moreSaveOptions')} aria-label={t('moreSaveOptions')}><Icon name="chevron" size={14} /></summary>
           <div className="level-toolbar-popover save-popover">
-            <label>Level name</label>
-            <input className="text-input" value={saveName} onChange={e => setSaveName(e.target.value)} placeholder={projectName || 'Level name'} />
+            <label htmlFor="level-save-name">{tr('Nombre del nivel', 'Level name')}</label>
+            <input id="level-save-name" className="text-input" value={saveName} onChange={e => setSaveName(e.target.value)} placeholder={projectName || tr('Nombre del nivel', 'Level name')} />
             <Btn size="sm" variant="outline" disabled={!saveName.trim()} onClick={async () => {
               const row = await onSaveLevel(saveName.trim(), 'saveAs'); if (row) setSaveName('')
             }}>{t('saveAsNew')}</Btn>
-            <button className="gen-mini-btn" onClick={() => onCreateSnapshot?.('Manual snapshot')}>Create recovery snapshot</button>
-            <small>{lastSavedAt ? `Last saved ${new Date(lastSavedAt).toLocaleString()}` : 'Not saved yet'}</small>
+            <Btn size="sm" variant="outline" onClick={() => onCreateSnapshot?.(tr('Copia manual', 'Manual copy'))}>{tr('Crear copia de recuperación', 'Create recovery copy')}</Btn>
+            <small>{lastSavedAt ? `${t('lastSave')}: ${new Date(lastSavedAt).toLocaleString()}` : tr('Aún no se ha guardado', 'Not saved yet')}</small>
           </div>
         </details>
         <Btn size="sm" variant={playtestMode ? 'primary' : 'outline'}
@@ -888,7 +883,7 @@ export function LevelsWorkspace({
       </div>
     </div>
     <div className="editor-grid" style={gridStyle}>
-      <aside className="panel level-tool-rail" style={{ display: playtestMode ? 'none' : 'flex' }} aria-label="Painting tools">
+      <aside className="panel level-tool-rail" style={{ display: playtestMode ? 'none' : 'flex' }} aria-label={t('tools')}>
         <div className="level-tool-rail-main">
           {levelToolOptions.map(tool => (
             <button key={tool.value} className={`level-tool-rail-btn ${levelTool === tool.value ? 'on' : ''}`}
@@ -907,17 +902,13 @@ export function LevelsWorkspace({
           <div className="level-brush-picker">
             <span>{t('brush')}</span>
             <div>{BRUSH_SIZE_OPTIONS.map(size => <button key={size.value} className={`level-brush-size ${terrainBrushSize === size.value ? 'on' : ''}`}
-              onClick={() => setTerrainBrushSize(size.value)} title={`Brush ${size.label}`}>{size.label}</button>)}</div>
+              onClick={() => setTerrainBrushSize(size.value)} title={`${t('brush')} ${size.label} × ${size.label}`}>{size.label}</button>)}</div>
           </div>
         </>}
       </aside>
 
       <aside className="panel level-inspector-panel" style={leftPanelStyle}>
         <div className="panel-scroll">
-          <p className="hint" style={{ padding: '4px 18px 0', margin: 0 }}>
-            Shortcuts: Ctrl+Z/Y (Undo/Redo) · Right-click (Erase/Remove) · Del (Remove selected).
-          </p>
-
           {profile && <div className="profile-panel"><LightControls profile={profile} es={language==='es'}
             apply={applyProfile} disabled={carrier.locked}/></div>}
           {profile?.palette && <div className="profile-panel"><RetroPanel es={language==='es'}
@@ -939,23 +930,15 @@ export function LevelsWorkspace({
                 </button>)}
             </div>
           </Section>}
-          {activeLayer?.kind === 'autotile' && <Section title={language === 'es' ? 'Materiales' : 'Materials'} icon="grid">
-            <MaterialPanel es={language === 'es'} layer={activeLayer} level={level} enable={onEnableMaterials}
-              askSafety={askSafety} select={id=>{
-                level.setMaterial(id)
-                setLevelTool('terrain')
-                if (terrainTool === 'eraser' || terrainTool === 'picker') setTerrainTool('brush')
-              }} />
-          </Section>}
           <Section title={t('layers')} icon="layers">
-            <div className="layer-quick-nav">
+            <div className="layer-quick-nav" hidden={level.layers.length < 5 && !isolationBackup.current}>
               <select className="text-input" value={level.activeLayerIdx}
-                onChange={e => level.setActiveLayerIdx(Number(e.target.value))} aria-label="Active layer">
-                {level.layers.map((layer, idx) => <option value={idx} key={layer.id}>{idx + 1}. {layer.name}</option>)}
+                onChange={e => level.setActiveLayerIdx(Number(e.target.value))} aria-label={tr('Capa activa', 'Active layer')}>
+                {level.layers.map((layer, idx) => <option value={idx} key={layer.id}>{layerLabel(layer.name, tr)}</option>)}
               </select>
               <button className={`gen-mini-btn ${isolationBackup.current ? 'on' : ''}`} onClick={toggleIsolateActiveLayer}
-                title="Temporarily hide every layer except the active one">
-                {isolationBackup.current ? 'Restore' : 'Isolate'}
+                title={tr('Oculta por un momento las demás capas', 'Temporarily hides the other layers')}>
+                {isolationBackup.current ? tr('Ver todas', 'Show all') : tr('Aislar', 'Isolate')}
               </button>
             </div>
             <div className="sf-layer-board">
@@ -980,36 +963,39 @@ export function LevelsWorkspace({
                     onDragStart={e => { draggedLayerIdx.current = idx; e.dataTransfer.effectAllowed = 'move' }}
                     onDrop={e => { e.preventDefault(); if (draggedLayerIdx.current != null) level.reorderLayer(draggedLayerIdx.current, idx); draggedLayerIdx.current = null }}
                     onRemove={() => askSafety({
-                      title: `Delete layer “${layer.name}”`,
-                      message: 'All terrain painted on this layer will be removed. You can still undo it during this session.',
-                      confirmLabel: 'Delete layer',
+                      title: tr(`Eliminar la capa “${layerLabel(layer.name, tr)}”`, `Delete layer “${layerLabel(layer.name, tr)}”`),
+                      message: tr('Se borra todo lo pintado en ella. Puedes deshacerlo durante esta sesión.', 'Everything painted on it is removed. You can undo it during this session.'),
+                      confirmLabel: tr('Eliminar capa', 'Delete layer'), danger: true,
                     }, () => level.removeLayer(idx))}
                   />
                 )).reverse()}
               </div>
-              <div className="sf-layer-actions">
-                <button className="sf-layer-add" onClick={() => level.addLayer(activeLayer?.tileset || null, 'manual')}>
-                  <span>+</span> Manual Layer
+              <div className="sf-layer-actions" role="group" aria-label={tr('Añadir capa', 'Add layer')}>
+                <button className="sf-layer-add" onClick={() => level.addLayer(activeLayer?.tileset || null, 'autotile')}
+                  title={tr('Pinta terreno y los bordes se ponen solos', 'Paint terrain and the edges place themselves')}>
+                  <Icon name="plus" size={14} /> {tr('Automática', 'Auto')}
                 </button>
-                <button className="sf-layer-add" onClick={() => level.addLayer(activeLayer?.tileset || null, 'autotile')}>
-                  <span>+</span> Autotile Layer
+                <button className="sf-layer-add" onClick={() => level.addLayer(activeLayer?.tileset || null, 'manual')}
+                  title={tr('Coloca tiles uno a uno', 'Place tiles one by one')}>
+                  <Icon name="plus" size={14} /> {tr('Manual', 'Manual')}
                 </button>
-                <button className="sf-layer-add back" disabled={!activeLayer || activeLayer.kind === 'manual'}
-                  title={language === 'es' ? 'Usa el tileset de la capa activa, detrás de todo y sin colisión' : 'Uses the active layer tileset, behind everything and without collision'}
-                  onClick={() => level.addBackLayer(language === 'es' ? 'Fondo' : 'Background')}>
-                  <span>+</span> {language === 'es' ? 'Fondo con este tileset' : 'Background from this tileset'}
+                <button className="sf-layer-add" disabled={!activeLayer || activeLayer.kind === 'manual'}
+                  title={tr('Fondo con el tileset de la capa activa, detrás de todo y sin colisión', 'Background with the active layer tileset, behind everything and without collision')}
+                  onClick={() => level.addBackLayer(tr('Fondo', 'Background'))}>
+                  <Icon name="plus" size={14} /> {tr('Fondo', 'Background')}
                 </button>
-                <button className="sf-layer-add collision" onClick={() => level.addLayer(activeLayer?.tileset || null, 'manual', { collision: true })}>
-                  <span>+</span> Collision
+                <button className="sf-layer-add" onClick={() => level.addLayer(activeLayer?.tileset || null, 'manual', { collision: true })}
+                  title={tr('Marca por dónde no se puede pasar', 'Marks where the player cannot pass')}>
+                  <Icon name="plus" size={14} /> {t('collision')}
                 </button>
               </div>
             </div>
             {activeLayer && <div className="layer-properties">
               <div className="layer-material-card">
-                <span>Active tileset</span><b>{activeLayer.tileset?.name || 'No tileset assigned'}</b>
+                <span>{tr('Tileset de la capa', 'Layer tileset')}</span><b>{activeLayer.tileset?.name || tr('El del editor', 'From the editor')}</b>
               </div>
               <label className="layer-opacity-control">
-                <span>Opacity <b>{Math.round((activeLayer.opacity ?? 1) * 100)}%</b></span>
+                <span>{tr('Opacidad', 'Opacity')} <b>{Math.round((activeLayer.opacity ?? 1) * 100)}%</b></span>
                 <input type="range" min="0" max="1" step="0.05" value={activeLayer.opacity ?? 1}
                   onChange={e => level.setLayerProp(level.activeLayerIdx, { opacity: Number(e.target.value) })} />
               </label>
@@ -1021,18 +1007,25 @@ export function LevelsWorkspace({
               {activeLayer.back && <BackControls es={language === 'es'} back={activeLayer.back}
                 onChange={(back, first) => level.setLayerProp(level.activeLayerIdx, { back }, first)} />}
               <label className="layer-group-control">
-                <span>Group / folder</span>
-                <input className="text-input" value={activeLayer.group || ''} placeholder="None"
+                <span>{tr('Grupo', 'Group')}</span>
+                <input className="text-input" value={activeLayer.group || ''} placeholder={tr('Sin grupo', 'No group')}
                   onChange={e => level.setLayerProp(level.activeLayerIdx, { group: e.target.value })} />
               </label>
               <div className="layer-property-actions">
-                <button className="gen-mini-btn" onClick={() => level.duplicateLayer(level.activeLayerIdx)}>Duplicate</button>
+                <button className="gen-mini-btn" onClick={() => level.duplicateLayer(level.activeLayerIdx)}>{tr('Duplicar', 'Duplicate')}</button>
                 <button className="gen-mini-btn" disabled={activeLayer.kind !== 'manual' || level.activeLayerIdx === 0 || level.layers[level.activeLayerIdx - 1]?.kind !== 'manual'}
-                  onClick={() => level.mergeManualLayerDown(level.activeLayerIdx)}>Merge down</button>
+                  onClick={() => level.mergeManualLayerDown(level.activeLayerIdx)}>{tr('Unir con la de abajo', 'Merge down')}</button>
               </div>
             </div>}
-            <p className="hint">Click a layer to paint on it. Manual layers use tile painting; autotile layers use terrain masks.</p>
           </Section>
+          {activeLayer?.kind === 'autotile' && <Section title={language === 'es' ? 'Materiales' : 'Materials'} icon="grid">
+            <MaterialPanel es={language === 'es'} layer={activeLayer} level={level} enable={onEnableMaterials}
+              askSafety={askSafety} select={id=>{
+                level.setMaterial(id)
+                setLevelTool('terrain')
+                if (terrainTool === 'eraser' || terrainTool === 'picker') setTerrainTool('brush')
+              }} />
+          </Section>}
 
           {activeLayer && activeLayer.kind !== 'manual' && activeLayerTile?.tiles && !activeLayerTile.smooth &&
             autotileModeForDefinition(activeLayer.tileset?.definition) === 'blob47' &&
@@ -1048,34 +1041,27 @@ export function LevelsWorkspace({
             <p className="hint">
               {levelTool === 'terrain'
                 ? (levelMode === 'manual'
-                  ? 'Left-click paints, right-click erases. Tile palette in Terrain options.'
-                  : 'Left-click paints solid, right-click erases. Borders autotile.')
+                  ? tr('Clic para pintar, clic derecho para borrar. Elige el tile en Opciones de terreno.', 'Click to paint, right-click to erase. Pick the tile in Terrain options.')
+                  : tr('Clic para pintar, clic derecho para borrar. Los bordes se ponen solos.', 'Click to paint, right-click to erase. Edges place themselves.'))
                 : levelTool === 'props'
-                  ? 'Pick a prop, click to place, right-click to remove.'
+                  ? tr('Elige un objeto, clic para colocarlo y clic derecho para quitarlo.', 'Pick a prop, click to place it, right-click to remove it.')
                   : selectMode === 'area'
-                    ? 'Drag to select terrain across the checked layers; drag inside to move it.'
-                    : 'Click a placed prop to select it. Drag to move, Delete to remove.'}
+                    ? tr('Arrastra para seleccionar en las capas marcadas. Arrastra por dentro para mover.', 'Drag to select on the checked layers. Drag inside to move.')
+                    : tr('Clic en un objeto para seleccionarlo. Arrástralo para moverlo, Supr para quitarlo.', 'Click a prop to select it. Drag to move it, Delete to remove it.')}
             </p>
           </Section>
 
-          <Section
+          {(levelTool !== 'terrain' || levelMode === 'manual') && <Section
             title={levelTool === 'terrain' ? t('terrainOptions') : levelTool === 'props' ? t('props') : t('selection')}
             icon={levelTool === 'props' ? 'image' : levelTool === 'select' ? 'layers' : 'brush'}
           >
-            {levelTool === 'terrain' && (
-              <div className="context-tool-summary">
-                <span>{TERRAIN_TOOLS.find(tool => tool.id === terrainTool)?.label || terrainTool}</span>
-                <b>{BRUSH_SIZE_OPTIONS.find(size => size.value === terrainBrushSize)?.label || terrainBrushSize}</b>
-              </div>
-            )}
-
             {levelTool === 'terrain' && levelMode === 'manual' && (
               <>
                 <label className="field-label" style={{ marginTop: 10 }}>Tiles</label>
                 <div className="palette-wrap">
                   <canvas ref={paletteRef} className="palette-canvas" onClick={pickFromPalette} />
                 </div>
-                <p className="hint">Active layer: {activeLayer?.name || 'None'} · tile #{manualSelectedTile}.</p>
+                <p className="hint">Tile {manualSelectedTile}</p>
               </>
             )}
 
@@ -1083,28 +1069,28 @@ export function LevelsWorkspace({
               <div className="prop-picker" style={{ marginTop: 10 }}>
                 <div className="context-asset-summary">
                   {selectedAssetId && assetsById[selectedAssetId]
-                    ? <><PropMini asset={assetsById[selectedAssetId]} /><span><b>{assetsById[selectedAssetId].name}</b><small>Select props from the bottom library.</small></span></>
-                    : <span><b>No prop selected</b><small>Choose one from the Props library below.</small></span>}
+                    ? <><PropMini asset={assetsById[selectedAssetId]} /><span><b>{assetsById[selectedAssetId].name}</b><small>{tr('Cámbialo en la biblioteca de abajo.', 'Change it in the library below.')}</small></span></>
+                    : <span><b>{tr('Ningún objeto elegido', 'No prop selected')}</b><small>{tr('Elige uno en la biblioteca de abajo.', 'Pick one in the library below.')}</small></span>}
                 </div>
                 <div className="sidebar-inline-label" style={{ marginTop: 8 }}>
-                  <span className="brush-label">Transform</span>
+                  <span className="brush-label">{tr('Transformar', 'Transform')}</span>
                   <span className="tool-meta">{propTransform.rotation}°{propTransform.flipX ? ' H' : ''}{propTransform.flipY ? ' V' : ''}</span>
                 </div>
                 <div className="gen-mini-row">
-                  <button className={`gen-mini-btn ${propTransform.flipX ? 'on' : ''}`} title="Flip horizontal"
-                    onClick={() => setPropTransform(t => ({ ...t, flipX: !t.flipX }))}>Flip H</button>
-                  <button className={`gen-mini-btn ${propTransform.flipY ? 'on' : ''}`} title="Flip vertical"
-                    onClick={() => setPropTransform(t => ({ ...t, flipY: !t.flipY }))}>Flip V</button>
-                  <button className="gen-mini-btn" title="Rotate 90 degrees"
-                    onClick={() => setPropTransform(t => ({ ...t, rotation: (t.rotation + 90) % 360 }))}>Rotate</button>
-                  <button className="gen-mini-btn" title="Reset transform"
-                    onClick={() => setPropTransform({ flipX: false, flipY: false, rotation: 0 })}>Reset</button>
+                  <button className={`gen-mini-btn ${propTransform.flipX ? 'on' : ''}`} title={tr('Voltear en horizontal', 'Flip horizontally')}
+                    onClick={() => setPropTransform(t => ({ ...t, flipX: !t.flipX }))}>{tr('Voltear H', 'Flip H')}</button>
+                  <button className={`gen-mini-btn ${propTransform.flipY ? 'on' : ''}`} title={tr('Voltear en vertical', 'Flip vertically')}
+                    onClick={() => setPropTransform(t => ({ ...t, flipY: !t.flipY }))}>{tr('Voltear V', 'Flip V')}</button>
+                  <button className="gen-mini-btn" title={tr('Girar 90 grados', 'Rotate 90 degrees')}
+                    onClick={() => setPropTransform(t => ({ ...t, rotation: (t.rotation + 90) % 360 }))}>{tr('Girar', 'Rotate')}</button>
+                  <button className="gen-mini-btn" title={t('reset')}
+                    onClick={() => setPropTransform({ flipX: false, flipY: false, rotation: 0 })}>{tr('Original', 'Reset')}</button>
                 </div>
                 <Btn size="sm" variant="outline" icon="trash" full style={{ marginTop: 8 }}
                   onClick={() => askSafety({
-                    title: 'Clear all props', message: `This will remove ${level.placedProps.length} placed prop(s) from the level.`, confirmLabel: 'Clear props',
+                    title: tr('Quitar todos los objetos', 'Remove all props'), message: tr(`Se quitarán ${level.placedProps.length} objetos del nivel.`, `${level.placedProps.length} props will be removed from the level.`), confirmLabel: tr('Quitar objetos', 'Remove props'), danger: true,
                   }, level.clearProps)} disabled={!level.placedProps.length}>
-                  Clear props ({level.placedProps.length})
+                  {tr('Quitar todos', 'Remove all')} ({level.placedProps.length})
                 </Btn>
               </div>
             )}
@@ -1120,27 +1106,27 @@ export function LevelsWorkspace({
                   selectedProp ? (
                     <div style={{ marginTop: 10 }}>
                       <div className="sidebar-inline-label">
-                        <span className="brush-label">{assetsById[selectedProp.assetId]?.name || 'Prop'} · ({selectedProp.x}, {selectedProp.y})</span>
+                        <span className="brush-label">{assetsById[selectedProp.assetId]?.name || tr('Objeto', 'Prop')} · ({selectedProp.x}, {selectedProp.y})</span>
                         <span className="tool-meta">{selectedProp.rotation || 0}°{selectedProp.flipX ? ' H' : ''}{selectedProp.flipY ? ' V' : ''}</span>
                       </div>
                       <div className="gen-mini-row">
-                        <button className={`gen-mini-btn ${selectedProp.flipX ? 'on' : ''}`} onClick={() => onUpdateSelectedProp?.({ flipX: !selectedProp.flipX })}>Flip H</button>
-                        <button className={`gen-mini-btn ${selectedProp.flipY ? 'on' : ''}`} onClick={() => onUpdateSelectedProp?.({ flipY: !selectedProp.flipY })}>Flip V</button>
-                        <button className="gen-mini-btn" onClick={() => onUpdateSelectedProp?.({ rotation: ((selectedProp.rotation || 0) + 90) % 360 })}>Rotate</button>
-                        <button className="gen-mini-btn" onClick={() => onUpdateSelectedProp?.({ flipX: false, flipY: false, rotation: 0 })}>Reset</button>
+                        <button className={`gen-mini-btn ${selectedProp.flipX ? 'on' : ''}`} onClick={() => onUpdateSelectedProp?.({ flipX: !selectedProp.flipX })}>{tr('Voltear H', 'Flip H')}</button>
+                        <button className={`gen-mini-btn ${selectedProp.flipY ? 'on' : ''}`} onClick={() => onUpdateSelectedProp?.({ flipY: !selectedProp.flipY })}>{tr('Voltear V', 'Flip V')}</button>
+                        <button className="gen-mini-btn" onClick={() => onUpdateSelectedProp?.({ rotation: ((selectedProp.rotation || 0) + 90) % 360 })}>{tr('Girar', 'Rotate')}</button>
+                        <button className="gen-mini-btn" onClick={() => onUpdateSelectedProp?.({ flipX: false, flipY: false, rotation: 0 })}>{tr('Original', 'Reset')}</button>
                       </div>
                       <div className="gen-mini-row">
-                        <button className="gen-mini-btn" onClick={() => onMoveSelectedPropZ?.(1)}>Forward</button>
-                        <button className="gen-mini-btn" onClick={() => onMoveSelectedPropZ?.(-1)}>Backward</button>
+                        <button className="gen-mini-btn" onClick={() => onMoveSelectedPropZ?.(1)}>{tr('Adelante', 'Forward')}</button>
+                        <button className="gen-mini-btn" onClick={() => onMoveSelectedPropZ?.(-1)}>{tr('Atrás', 'Backward')}</button>
                       </div>
-                      <Btn size="sm" variant="danger" icon="trash" full style={{ marginTop: 8 }} onClick={onDeleteSelectedProp}>Delete prop (Del)</Btn>
+                      <Btn size="sm" variant="danger" icon="trash" full style={{ marginTop: 8 }} onClick={onDeleteSelectedProp}>{tr('Quitar objeto', 'Remove prop')}</Btn>
                     </div>
-                  ) : <p className="hint">Click a prop to select it.</p>
+                  ) : <p className="hint">{tr('Ningún objeto seleccionado.', 'No prop selected.')}</p>
                 ) : (
                   <div className="area-inspector">
                     <div className="sidebar-inline-label">
-                      <span className="brush-label">Layers</span>
-                      <span className="tool-meta">{areaLayerIds.length} selected</span>
+                      <span className="brush-label">{t('layers')}</span>
+                      <span className="tool-meta">{areaLayerIds.length} / {level.layers.length}</span>
                     </div>
                     <div className="area-layer-actions">
                       <button className="gen-mini-btn" onClick={() => setAreaLayerIds(level.layers.filter(l => l.visible !== false).map(l => l.id))}>{t('allVisible')}</button>
@@ -1150,7 +1136,7 @@ export function LevelsWorkspace({
                       {level.layers.map(layer => (
                         <label key={layer.id} className="area-layer-check">
                           <input type="checkbox" checked={areaLayerIds.includes(layer.id)} onChange={e => setAreaLayerIds(prev => e.target.checked ? [...new Set([...prev, layer.id])] : prev.filter(id => id !== layer.id))} />
-                          <span>{layer.name}</span><small>{layer.kind === 'manual' ? 'Manual' : 'Auto'}</small>
+                          <span>{layerLabel(layer.name, tr)}</span><small>{layer.kind === 'manual' ? t('manual') : t('autotile')}</small>
                         </label>
                       ))}
                     </div>
@@ -1166,84 +1152,61 @@ export function LevelsWorkspace({
                         <b>{areaRect.width}×{areaRect.height}</b>
                         <span>({areaRect.x}, {areaRect.y})</span>
                       </div>
-                    ) : <p className="hint">Drag on the map to select a rectangular area.</p>}
+                    ) : <p className="hint">{tr('Arrastra en el mapa para seleccionar un área.', 'Drag on the map to select an area.')}</p>}
 
                     <p className="area-shortcuts">
-                      Drag inside to move · drag <b>↻</b> to rotate<br />
-                      <kbd>Ctrl C/X/V/D</kbd> · <kbd>R</kbd> rotate · <kbd>H/V</kbd> flip · <kbd>Del</kbd>
+                      {tr('Arrastra por dentro para mover y el asa para girar.', 'Drag inside to move, the handle to rotate.')}<br />
+                      <kbd>Ctrl C/X/V/D</kbd> · <kbd>R</kbd> {tr('girar', 'rotate')} · <kbd>H/V</kbd> {tr('voltear', 'flip')} · <kbd>{tr('Supr', 'Del')}</kbd>
                     </p>
-                    {placement && <p className="hint area-placement-hint">Click to place · right-click/Esc cancels · map expands automatically.</p>}
+                    {placement && <p className="hint area-placement-hint">{tr('Clic para colocar, clic derecho o Esc para cancelar. El mapa crece si hace falta.', 'Click to place, right-click or Esc to cancel. The map grows if needed.')}</p>}
                     <form className="area-stamp-save" onSubmit={e => { e.preventDefault(); if (areaRect) saveAreaStamp() }}>
                       <input className="text-input" value={stampName} onChange={e => setStampName(e.target.value)}
-                        disabled={!areaRect} placeholder="Stamp name · Enter to save" />
+                        disabled={!areaRect} placeholder={tr('Guardar como sello: nombre y Enter', 'Save as stamp: name and Enter')} />
                     </form>
                   </div>
                 )}
               </div>
             )}
-          </Section>
+          </Section>}
 
           <Section title={t('mapSettings')} icon="settings" defaultOpen={false}>
             <div className="sidebar-inline-label">
-              <span className="brush-label">Tile size (paint px)</span>
+              <span className="brush-label">{tr('Tamaño de tile (px)', 'Tile size (px)')}</span>
             </div>
             <Segmented full size="sm" value={tileSize} onChange={nextSize => {
               if (nextSize === tileSize) return
               askSafety({
-                title: `Change tile size to ${nextSize}px`,
-                message: 'Changing the project tile size can rebuild tileset previews and alter the native output size.',
-                confirmLabel: 'Change tile size',
+                title: tr(`Cambiar a tiles de ${nextSize} px`, `Change tile size to ${nextSize}px`),
+                message: tr('Los tilesets se vuelven a generar y cambia el tamaño de lo que exportas.', 'Tilesets are rebuilt and the export size changes.'),
+                confirmLabel: tr('Cambiar tamaño', 'Change size'),
               }, () => onTileSizeChange(nextSize))
             }}
               options={[{ value: 8, label: '8' }, { value: 16, label: '16' }, { value: 32, label: '32' }, { value: 64, label: '64' }]} />
-            <p className="hint" style={{ marginTop: 8, marginBottom: 16 }}>
-              {activeLayer?.tileset
-                ? `Current: ${activeLayer.tileset.name || 'custom'} · ${activeLayer.tileset.tileSize || tileSize}px`
-                : `Current editor size: ${tileSize}px`}
-            </p>
-
             <div className="sidebar-inline-label">
-              <span className="brush-label">Map size (cells)</span>
+              <span className="brush-label">{tr('Tamaño del mapa (celdas)', 'Map size (cells)')}</span>
+              <span className="tool-meta">{level.width} × {level.height}</span>
             </div>
-            <div className="size-selector-row">
+            <div className="size-presets">
               {SIZE_PRESETS.map(p => (
-                <button key={p.label}
+                <button key={p.label} title={`${p.w} × ${p.h}`}
                   className={`size-cell-btn ${level.width === p.w && level.height === p.h ? 'active' : ''}`}
-                  style={{ width: 'auto', padding: '0 10px', height: 28 }}
                   onClick={() => {
                     if (level.width === p.w && level.height === p.h) return
                     askSafety({
-                      title: `Resize map to ${p.w}×${p.h}`,
+                      title: tr(`Cambiar el mapa a ${p.w}×${p.h}`, `Resize map to ${p.w}×${p.h}`),
                       message: p.w < level.width || p.h < level.height
-                        ? 'Shrinking can permanently crop terrain and props outside the new bounds.'
-                        : 'The map dimensions will change across every layer.',
-                      confirmLabel: 'Resize map',
+                        ? tr('Lo que quede fuera del mapa nuevo se recorta.', 'Anything outside the new map is cropped.')
+                        : tr('El cambio se aplica a todas las capas.', 'The change applies to every layer.'),
+                      confirmLabel: tr('Cambiar tamaño', 'Resize map'),
                     }, () => level.resize(p.w, p.h))
                   }}>
                   {p.label}
                 </button>
               ))}
             </div>
-            <div className="export-info"><span>Grid</span><b>{level.width} x {level.height}</b></div>
-            <div className="row-btns" style={{ marginBottom: 16 }}>
-              <Btn size="sm" variant="outline" icon="fit" full onClick={onFit}>{t('fit')}</Btn>
-            </div>
-
-            <div className="sidebar-inline-label">
-              <span className="brush-label">Options</span>
-            </div>
-            <label className="lib-card-foot" style={{ padding: '6px 0', cursor: 'pointer' }}>
-              <span className="layer-name">Show grid</span>
-              <input type="checkbox" checked={showGrid} onChange={e => setShowGrid(e.target.checked)} />
-            </label>
-            <label className="lib-card-foot" style={{ padding: '6px 0', cursor: 'pointer' }}>
-              <span className="layer-name">Seamless edges</span>
-              <input type="checkbox" checked={level.seamlessEdges} onChange={e => level.setSeamlessEdges(e.target.checked)} />
-            </label>
-            <label className="lib-card-foot" style={{ padding: '6px 0', cursor: 'pointer' }}>
-              <span className="layer-name">Tile variation</span>
-              <input type="checkbox" checked={tileVariation} onChange={e => setTileVariation(e.target.checked)} />
-            </label>
+            <label className="check"><input type="checkbox" checked={showGrid} onChange={e => setShowGrid(e.target.checked)} /> {tr('Mostrar cuadrícula', 'Show grid')}</label>
+            <label className="check"><input type="checkbox" checked={level.seamlessEdges} onChange={e => level.setSeamlessEdges(e.target.checked)} /> {tr('Bordes continuos', 'Seamless edges')}</label>
+            <label className="check"><input type="checkbox" checked={tileVariation} onChange={e => setTileVariation(e.target.checked)} /> {tr('Variar tiles repetidos', 'Tile variation')}</label>
           </Section>
 
           {levelMode === 'autotile' ? (
@@ -1252,7 +1215,7 @@ export function LevelsWorkspace({
                 <GeneratePanel level={level} onSurprise={onSurprise} />
               </Section>
               <Section title={t('aiIdeas')} icon="spark" defaultOpen={false}>
-                <Suspense fallback={<div className="ai-hint">Loading AI…</div>}>
+                <Suspense fallback={<p className="hint">{tr('Cargando…', 'Loading…')}</p>}>
                   <LevelIdeaPanel level={level} />
                 </Suspense>
               </Section>
@@ -1260,11 +1223,11 @@ export function LevelsWorkspace({
           ) : (
             <Section title={t('manualActions')} icon="layers">
               <div className="row-btns">
-                <Btn size="sm" variant="outline" icon="grid" full onClick={onFillActiveLayer} disabled={!!activeLayer?.locked}>Fill</Btn>
+                <Btn size="sm" variant="outline" icon="grid" full onClick={onFillActiveLayer} disabled={!!activeLayer?.locked}>{t('fill')}</Btn>
                 <Btn size="sm" variant="danger" icon="trash" full onClick={() => askSafety({
-                  title: `Clear “${activeLayer?.name || 'active layer'}”`,
-                  message: 'All terrain cells on the active layer will be emptied.', confirmLabel: 'Clear layer',
-                }, onClearActiveLayer)} disabled={!!activeLayer?.locked}>Clear</Btn>
+                  title: tr(`Vaciar “${activeLayer?.name || ''}”`, `Clear “${activeLayer?.name || ''}”`),
+                  message: tr('Se borra todo lo pintado en la capa activa.', 'Everything painted on the active layer is removed.'), confirmLabel: tr('Vaciar capa', 'Clear layer'), danger: true,
+                }, onClearActiveLayer)} disabled={!!activeLayer?.locked}>{t('clear')}</Btn>
               </div>
             </Section>
           )}
@@ -1273,38 +1236,38 @@ export function LevelsWorkspace({
 
             {recoveryDraft && (
               <div className="level-recovery-card">
-                <b>Local recovery available</b>
+                <b>{tr('Hay un borrador sin guardar', 'There is an unsaved draft')}</b>
                 <span>{new Date(recoveryDraft.savedAt).toLocaleString()}</span>
                 <div className="row-btns">
                   <Btn size="sm" variant="primary" onClick={() => askSafety({
-                    title: 'Restore local recovery', message: 'The current canvas will be replaced by the recovered draft.', confirmLabel: 'Restore draft',
-                  }, onRestoreRecovery)}>Restore</Btn>
-                  <Btn size="sm" variant="outline" onClick={onDiscardRecovery}>Discard</Btn>
+                    title: tr('Recuperar el borrador', 'Restore the draft'), message: tr('Sustituye al nivel que tienes abierto.', 'It replaces the level you have open.'), confirmLabel: tr('Recuperar', 'Restore'),
+                  }, onRestoreRecovery)}>{tr('Recuperar', 'Restore')}</Btn>
+                  <Btn size="sm" variant="outline" onClick={onDiscardRecovery}>{tr('Descartar', 'Discard')}</Btn>
                 </div>
               </div>
             )}
 
             {levelsError ? (
-              <p className="hint lib-error">PostgreSQL: {levelsError}</p>
+              <p className="hint lib-error">{tr('No se pudieron cargar los niveles', 'Could not load the levels')}: {levelsError}</p>
             ) : levelsLoading ? (
-              <p className="hint">Loading saved levels…</p>
+              <p className="hint">{tr('Cargando niveles…', 'Loading levels…')}</p>
             ) : levels.length === 0 ? (
-              <p className="hint">No saved levels yet.</p>
+              <p className="hint">{tr('Aún no hay niveles guardados.', 'No saved levels yet.')}</p>
             ) : (
               <div style={{ marginBottom: 16 }}>
                 {levels.map(row => (
                   <div key={row.id} className={`layer-row ${row.id === activeLevelId ? 'on' : ''}`} onClick={() => askSafety({
-                    title: `Load “${row.name}”`,
-                    message: isDirty ? 'The current level has unsaved changes and will be replaced.' : 'The current canvas will be replaced by this level.',
-                    confirmLabel: 'Load level',
+                    title: tr(`Abrir “${row.name}”`, `Open “${row.name}”`),
+                    message: isDirty ? tr('El nivel abierto tiene cambios sin guardar y se sustituirá.', 'The open level has unsaved changes and will be replaced.') : tr('Sustituye al nivel que tienes abierto.', 'It replaces the level you have open.'),
+                    confirmLabel: tr('Abrir nivel', 'Open level'),
                   }, () => onLoadLevel(row))}>
                     <span className="layer-name">{row.name}</span>
-                    <span className="tool-meta">{row.width}x{row.height}</span>
+                    <span className="tool-meta">{row.width} × {row.height}</span>
                     <button className="lib-card-del" onClick={e => {
                       e.stopPropagation()
                       askSafety({
-                        title: `Delete “${row.name}”`, message: 'This removes the saved level. This action cannot be undone from the library.',
-                        confirmLabel: 'Delete level', snapshotPayload: row.id === activeLevelId ? null : row,
+                        title: tr(`Eliminar “${row.name}”`, `Delete “${row.name}”`), message: tr('El nivel guardado se borra y no se puede deshacer.', 'The saved level is removed and this cannot be undone.'),
+                        confirmLabel: tr('Eliminar nivel', 'Delete level'), danger: true, snapshotPayload: row.id === activeLevelId ? null : row,
                       }, () => onRemoveLevel(row.id))
                     }} title={t('delete')} aria-label={t('delete')}><Icon name="trash" size={14} /></button>
                   </div>
@@ -1313,14 +1276,14 @@ export function LevelsWorkspace({
             )}
 
             <div className="sidebar-inline-label">
-              <span className="brush-label">Recovery snapshots</span>
-              <button className="gen-mini-btn" onClick={() => onCreateSnapshot?.('Manual snapshot')}>Create snapshot</button>
+              <span className="brush-label">{tr('Copias de recuperación', 'Recovery copies')}</span>
+              <button className="gen-mini-btn" onClick={() => onCreateSnapshot?.(tr('Copia manual', 'Manual copy'))}>{tr('Crear copia', 'Create copy')}</button>
             </div>
-            {snapshots.length === 0 ? <p className="hint">No local snapshots yet.</p> : (
+            {snapshots.length === 0 ? <p className="hint">{tr('Aún no hay copias en este navegador.', 'No copies in this browser yet.')}</p> : (
               <div className="level-snapshot-list">
                 {snapshots.map(entry => (
                   <div className="level-snapshot-row" key={entry.id}>
-                    <button onClick={() => askSafety({ title: `Restore “${entry.label}”`, message: 'The current canvas will be replaced by this snapshot.', confirmLabel: 'Restore snapshot' }, () => onRestoreSnapshot?.(entry))}>
+                    <button onClick={() => askSafety({ title: tr(`Recuperar “${entry.label}”`, `Restore “${entry.label}”`), message: tr('Sustituye al nivel que tienes abierto.', 'It replaces the level you have open.'), confirmLabel: tr('Recuperar', 'Restore') }, () => onRestoreSnapshot?.(entry))}>
                       <b>{entry.label}</b><small>{new Date(entry.createdAt).toLocaleString()}</small>
                     </button>
                     <button className="lib-card-del" title={t('delete')} aria-label={t('delete')} onClick={() => onRemoveSnapshot?.(entry.id)}><Icon name="trash" size={14} /></button>
@@ -1334,14 +1297,14 @@ export function LevelsWorkspace({
       </aside>
 
       <section className="level-canvas-shell">
-        <button className="sidebar-toggle" onClick={() => setSidebarOpen(o => !o)} title={sidebarOpen ? 'Hide panel' : 'Show panel'}>
-          {sidebarOpen ? '>' : '<'}
-        </button>
         <div className="level-navigation-panel">
-          <div className="level-navigation-actions">
+          <div className="level-navigation-actions" title={t('panHint')}>
             <button onClick={onFit} title={t('fit')}><Icon name="fit" size={13} />{t('fit')}</button>
             <button onClick={zoomToSelection} disabled={!areaRect} title={t('zoomSelection')}><Icon name="select" size={13} />{t('zoomSelection')}</button>
             <button onClick={addBookmark} title={`${t('addMarker')} ${cursorCell.x}, ${cursorCell.y}`}><Icon name="plus" size={13} />{t('addMarker')}</button>
+            <button className="sidebar-toggle" onClick={() => setSidebarOpen(o => !o)} aria-expanded={sidebarOpen}
+              title={sidebarOpen ? tr('Ocultar panel', 'Hide panel') : tr('Mostrar panel', 'Show panel')} aria-label={sidebarOpen ? tr('Ocultar panel', 'Hide panel') : tr('Mostrar panel', 'Show panel')}>
+              <Icon name={sidebarOpen ? 'chevron' : 'back'} size={14} /></button>
           </div>
           {bookmarks.length > 0 && <div className="level-bookmark-strip">
             {bookmarks.map((bookmark, index) => (
@@ -1351,7 +1314,6 @@ export function LevelsWorkspace({
               </span>
             ))}
           </div>}
-          <small>{t('panHint')}</small>
         </div>
         <LevelMinimap layers={level.layers} placedProps={level.placedProps} width={level.width} height={level.height}
           cellPx={cellPx} containerRef={levelCanvasAreaRef} bookmarks={bookmarks} />
@@ -1408,7 +1370,7 @@ export function LevelsWorkspace({
             smooth={smooth}
           />
         ) : (
-          <div className="level-empty">Generate a tileset first in the Editor view.</div>
+          <div className="level-empty">{tr('Crea antes un tileset en la pestaña Tileset.', 'Create a tileset first in the Tileset tab.')}</div>
         )}
         </div>
       </section>

@@ -26,7 +26,7 @@ try{
   async function open(){
     await page.goto('/')
     const click=text=>page.getByText(text,{exact:true}).filter({visible:true}).first().click()
-    await click('OK')
+    await click('Crear proyecto')
     if(!await page.locator('.level-workspace:visible').count())await click('Niveles')
     await click('Crear con IA')
     await page.locator('.scene-recent button').filter({hasText:level.name}).first().click()

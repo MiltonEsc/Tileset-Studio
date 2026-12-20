@@ -11,7 +11,7 @@ try{
   p.setDefaultTimeout(4500)
   await p.goto('http://127.0.0.1:3000')
   const click=text=>p.getByText(text,{exact:true}).filter({visible:true}).first().click()
-  await click('OK')
+  await click('Crear proyecto')
   const step=id=>p.locator('[data-step="'+id+'"]').click()
   const shot=async id=>{
     await p.waitForTimeout(300)
@@ -20,7 +20,7 @@ try{
   await p.locator('.flow-scene').waitFor()
   await p.waitForTimeout(800)
   await shot('create')
-  await click('Crear con GPT')
+  await click('Describir con GPT')
   const prompt=p.locator('textarea[placeholder*="Bosque"]')
   await prompt.fill('Bosque otoñal')
   await step('edit')

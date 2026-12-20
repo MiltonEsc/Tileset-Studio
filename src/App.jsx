@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback, useRef, useMemo, lazy, Suspense } fro
 import { Segmented } from './components/ui/Segmented.jsx'
 import { ProjectModal } from './components/ui/ProjectModal.jsx'
 import { Icon }      from './components/ui/Icon.jsx'
+import { AccountMenu } from './components/ui/AccountMenu.jsx'
 import { useI18n }   from './i18n.jsx'
 import { EditorWorkspace } from './components/Editor/EditorWorkspace.jsx'
 import { GalleryDock }     from './components/BiomeGallery/GalleryDock.jsx'
@@ -20,7 +21,7 @@ import { useAssets }        from './hooks/useAssets.js'
 import { useTilesets }      from './hooks/useTilesets.js'
 import { useLevels }        from './hooks/useLevels.js'
 import { useStamps }        from './hooks/useStamps.js'
-import { BIOMES, BIOME_MAP, DEFAULT_BIOME, GROUND_TEMPLATES } from './constants/biomes.js'
+import { BIOMES, BIOME_MAP, DEFAULT_BIOME, GROUND_TEMPLATES, displayName } from './constants/biomes.js'
 import { GENERATORS }       from './core/levelGenerator.js'
 import { clampCellPx }      from './components/Level/zoomConfig.js'
 import { bytesToBase64, base64ToBytes } from './lib/serialize.js'
@@ -215,7 +216,7 @@ const readLocalJson = (key, fallback) => {
 }
 
 export default function App({ auth = null }) {
-  const { t, language, setLanguage } = useI18n()
+  const { t, tr, language } = useI18n()
   // Theme state: 'dark' (noche) or 'light' (día)
   const [theme, setTheme] = useState(() => readUI('theme', 'dark'))
   const toggleTheme = useCallback(() => setTheme(prev => (prev === 'dark' ? 'light' : 'dark')), [])
@@ -500,7 +501,7 @@ export default function App({ auth = null }) {
     // (~16384 px per side). Warn instead of silently failing to render.
     const MAX_CANVAS_PX = 16384
     if (level.width * newSize > MAX_CANVAS_PX || level.height * newSize > MAX_CANVAS_PX) {
-      showLevelNotice(`At ${newSize}px this ${level.width}×${level.height} level exceeds ~16384px and may not render. Use a smaller level or tile size.`)
+      showLevelNotice(tr(`A ${newSize} px, un nivel de ${level.width}×${level.height} supera los 16384 px y puede no verse. Usa un nivel o un tile más pequeño.`, `At ${newSize}px this ${level.width}×${level.height} level exceeds ~16384px and may not render. Use a smaller level or tile size.`))
     }
     regenForSize(newSize)
   }
@@ -527,8 +528,14 @@ export default function App({ auth = null }) {
     setProjectModalOpen(false)
   }
 
-  const handleGenerate = () => {
-    if (mode === 'draw') {
+  // Back from a drawing, the sheet must show (and save) the active design again.
+  const handleModeChange = (next) => {
+    setMode(next)
+    if (mode === 'draw' && next === 'procedural') handleGenerate(next)
+  }
+
+  const handleGenerate = (kind = mode) => {
+    if (kind === 'draw') {
       const imageData = drawing.getImageData()
       tilesheet.generateFromBitmap(imageData, tileSize)
       // Reflect the drawing's own colors in the palette swatches (and the reset
@@ -543,6 +550,8 @@ export default function App({ auth = null }) {
           ? { ...prev, colors: cloneColors(inferred), basePixels: bytesToBase64(imageData.data) }
           : prev))
       }
+    } else if (['platform', 'pieces13'].includes(editorSourceDef?.mode)) {
+      tilesheet.generateFromDefinition(editorSourceDef, tileSize)
     } else if (aiTextures?.center) {
       const centerData = textureToImageData(aiTextures.center, tileSize)
       const edgeData = aiTextures.edge
@@ -909,7 +918,7 @@ export default function App({ auth = null }) {
   }, [tilesheet])
 
   const handleSaveTileset = useCallback((name) => {
-    tilesets.save({ name, tileSize, definition: currentTilesetDefinition() })
+    return tilesets.save({ name, tileSize, definition: currentTilesetDefinition() })
   }, [tilesets, tileSize, currentTilesetDefinition])
 
   const handleUseCurrentTilesetInLevel = useCallback(() => {
@@ -919,8 +928,8 @@ export default function App({ auth = null }) {
     setLevelMode('autotile')
     setLevelTool('terrain')
     setActiveView('level')
-    showLevelNotice(`“${name}” is ready on a new autotile layer using the current editor sheet.`)
-  }, [currentTilesetDefinition, editorTileset.name, level, tileSize, showLevelNotice])
+    showLevelNotice(tr(`“${name}” está listo en una capa nueva del nivel.`, `“${name}” is ready on a new level layer.`))
+  }, [currentTilesetDefinition, editorTileset.name, level, tileSize, showLevelNotice, tr])
 
   const handleUseSheetInLevel = useCallback(({ name, tileSize: sourceTileSize, definition, savedId = null }) => {
     if (sourceTileSize !== tileSize) handleTileSizeChange(sourceTileSize)
@@ -931,8 +940,8 @@ export default function App({ auth = null }) {
     setLevelTool('terrain')
     setActiveView('level')
     showLevelNotice(layerKind === 'autotile'
-      ? `“${name}” is ready on a new autotile layer. Paint terrain normally.`
-      : `“${name}” is ready on a new manual layer. Choose a tile in Terrain options and paint.`)
+      ? tr(`“${name}” está listo en una capa nueva. Pinta terreno con normalidad.`, `“${name}” is ready on a new autotile layer. Paint terrain normally.`)
+      : tr(`“${name}” está listo en una capa manual. Elige un tile en Opciones de terreno y pinta.`, `“${name}” is ready on a new manual layer. Choose a tile in Terrain options and paint.`))
   }, [level, tileSize])
 
   const handleLoadTileset = useCallback((row) => {
@@ -1169,8 +1178,8 @@ export default function App({ auth = null }) {
     const linkedId = entry.levelId && (levels.loading || levels.levels.some(row => row.id === entry.levelId)) ? entry.levelId : null
     if (!handleLoadLevel({ ...entry.payload, id: linkedId })) return
     level.markDirty()
-    showLevelNotice(`Restored snapshot from ${new Date(entry.createdAt).toLocaleString()}.`)
-  }, [handleLoadLevel, level, levels.loading, levels.levels, showLevelNotice])
+    showLevelNotice(tr(`Copia del ${new Date(entry.createdAt).toLocaleString()} restaurada.`, `Restored snapshot from ${new Date(entry.createdAt).toLocaleString()}.`))
+  }, [handleLoadLevel, level, levels.loading, levels.levels, showLevelNotice, tr])
 
   const restoreRecoveryDraft = useCallback(() => {
     if (!recoveryDraft?.payload) return
@@ -1178,8 +1187,8 @@ export default function App({ auth = null }) {
     if (!handleLoadLevel({ ...recoveryDraft.payload, id: linkedId })) return
     level.markDirty()
     setRecoveryDraft(null)
-    showLevelNotice('Local recovery restored. Save it when ready.')
-  }, [recoveryDraft, handleLoadLevel, level, levels.loading, levels.levels, showLevelNotice])
+    showLevelNotice(tr('Borrador local recuperado. Guárdalo cuando esté listo.', 'Local recovery restored. Save it when ready.'))
+  }, [recoveryDraft, handleLoadLevel, level, levels.loading, levels.levels, showLevelNotice, tr])
 
   const discardRecoveryDraft = useCallback(() => {
     try { localStorage.removeItem(recoveryKey) } catch { /* optional */ }
@@ -1196,7 +1205,7 @@ export default function App({ auth = null }) {
       try {
         localStorage.setItem(recoveryKey, JSON.stringify(draft))
       } catch {
-        showLevelNotice('Local recovery could not be written (browser storage is full).')
+        showLevelNotice(tr('No se pudo guardar el borrador local: el almacenamiento del navegador está lleno.', 'Local recovery could not be written: browser storage is full.'))
       }
     }, 900)
     return () => window.clearTimeout(timer)
@@ -1234,7 +1243,7 @@ export default function App({ auth = null }) {
         row.id = null
         handleLoadLevel(row, file)
       } catch (err) {
-        alert('Invalid project file')
+        alert(tr('El archivo de proyecto no es válido.', 'Invalid project file.'))
       }
     }
     reader.readAsText(file)
@@ -1373,8 +1382,8 @@ export default function App({ auth = null }) {
     : editorTileset.savedId
 
   const galleryContext = activeView === 'level'
-    ? `Click applies to layer: ${activeLayer?.name || '—'}`
-    : 'Click loads into the editor'
+    ? tr(`Biblioteca: se aplica a la capa ${activeLayer?.name || '—'}`, `Library: applies to layer ${activeLayer?.name || '—'}`)
+    : tr('Biblioteca', 'Library')
 
 
   const galleryDock = (
@@ -1390,13 +1399,11 @@ export default function App({ auth = null }) {
           })
         : handleSelectBiome}
       tilesets={tilesets.tilesets}
-      defaultName={mode === 'draw' ? 'Drawn tileset' : editorTileset.name}
-      onSaveTileset={handleSaveTileset}
       onLoadTileset={activeView === 'level'
         ? (row) => {
             // Only allow tilesets whose tile size matches the level's tile size.
             if ((row.tile_size || tileSize) !== tileSize) {
-              showLevelNotice(`"${row.name}" is ${row.tile_size}px — the level paints at ${tileSize}px. Set the level tile size to ${row.tile_size}px to use it.`)
+              showLevelNotice(tr(`“${row.name}” es de ${row.tile_size} px y el nivel usa ${tileSize} px. Cambia el tamaño de tile a ${row.tile_size} para usarlo.`, `“${row.name}” is ${row.tile_size}px and the level uses ${tileSize}px. Set the tile size to ${row.tile_size} to use it.`))
               return
             }
             level.setLayerProp(level.activeLayerIdx, {
@@ -1419,11 +1426,11 @@ export default function App({ auth = null }) {
       onRemoveStamp={stamps.remove}
       onSelectStamp={(stamp) => {
         if (stamp.payload?.version !== 1 || !stamp.payload?.width || !stamp.payload?.height) {
-          showLevelNotice(`"${stamp.name}" is not a supported stamp.`)
+          showLevelNotice(tr(`El sello “${stamp.name}” no es compatible.`, `“${stamp.name}” is not a supported stamp.`))
           return
         }
         if ((stamp.tile_size || stamp.payload?.tileSize) !== tileSize) {
-          showLevelNotice(`"${stamp.name}" uses ${stamp.tile_size || stamp.payload?.tileSize}px tiles; this level uses ${tileSize}px.`)
+          showLevelNotice(tr(`“${stamp.name}” usa tiles de ${stamp.tile_size || stamp.payload?.tileSize} px y el nivel, de ${tileSize} px.`, `“${stamp.name}” uses ${stamp.tile_size || stamp.payload?.tileSize}px tiles; this level uses ${tileSize}px.`))
           return
         }
         setPendingStamp({ stamp, nonce: Date.now() })
@@ -1435,12 +1442,12 @@ export default function App({ auth = null }) {
     <div className="app" data-theme={theme}>
       <header className="topbar">
         <div className="brand">
-          <div className="brand-mark"><Icon name="grid" size={20} /></div>
+          <div className="brand-mark"><Icon name="grid" size={17} /></div>
           <span className="brand-name">Tileset Studio</span>
         </div>
 
         <Segmented
-          size="sm"
+          size="sm" label={tr('Áreas de trabajo', 'Workspaces')}
           value={activeView === 'level' ? 'level' : (editorKind === 'tileset' ? 'tileset' : 'prop')}
           onChange={(tab) => {
             if (tab === 'level') {
@@ -1459,42 +1466,23 @@ export default function App({ auth = null }) {
 
         <div className="spacer" />
 
-        <button
-          className="theme-toggle-btn"
-          onClick={toggleTheme}
-          title={theme === 'dark' ? t('light') : t('dark')}
-        >
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={16} />
-          <span className="theme-toggle-label">{theme === 'dark' ? t('light') : t('dark')}</span>
-        </button>
-
-        <select className="language-select" value={language} onChange={e => setLanguage(e.target.value)} aria-label={t('language')} title={t('language')}>
-          <option value="es">ES</option><option value="en">EN</option>
-        </select>
-
-        <button className="project-new-btn" onClick={() => setProjectModalOpen(true)} title="New project (choose tile size)">
-          {projectName}
-        </button>
-
         <div className="topgroup">
-          <span className="group-label">{t('grid')}</span>
-          <Segmented size="sm" value={tileSize} onChange={handleTileSizeChange}
+          <span className="group-label">{tr('Tamaño de tile', 'Tile size')}</span>
+          <Segmented size="sm" value={tileSize} onChange={handleTileSizeChange} label={tr('Tamaño de tile en píxeles', 'Tile size in pixels')}
             options={[{ value: 8, label: '8' }, { value: 16, label: '16' }, { value: 32, label: '32' }, { value: 64, label: '64' }]} />
         </div>
 
-        {auth?.user && (
-          <div className="topgroup account-group">
-            <span className="account-email" title={auth.user.email}>{auth.user.email}</span>
-            <button className="account-signout" onClick={auth.signOut} title={t('signOut')}>
-              {t('signOut')}
-            </button>
-          </div>
-        )}
+        <button className="project-new-btn" onClick={() => setProjectModalOpen(true)}
+          title={tr(`Proyecto actual: ${projectName}. Crear uno nuevo`, `Current project: ${projectName}. Start a new one`)}>
+          <Icon name="plus" size={15} />{tr('Nuevo proyecto', 'New project')}
+        </button>
+
+        <AccountMenu auth={auth} theme={theme} onTheme={toggleTheme} />
       </header>
 
       <div className={`view-pane ${showTileset ? '' : 'view-hidden'}`}>
         <EditorWorkspace
-          mode={mode} setMode={setMode} tileSize={tileSize} setTileSize={setTileSize}
+          mode={mode} setMode={handleModeChange} tileSize={tileSize} setTileSize={setTileSize}
           biome={editorTileset} onColorChange={handleColorChange}
           onProceduralParamChange={handleProceduralParamChange}
           onLoadPreset={handleLoadPreset} onBrowseTemplates={()=>setTemplateRequest(n=>n+1)}
@@ -1502,10 +1490,10 @@ export default function App({ auth = null }) {
           drawing={drawing} tiles={displayTiles} source={editorLayerTile}
           canRevise={editorSourceDef?.mode==='procedural'&&!aiTextures&&!editorTileset.proceduralParams?.blocks}
           onRevise={(before,next)=>setEditorTileset(current=>current===before?next:current)}
-          onGenerate={handleGenerate} onAITile={handleAITile} onAIProcedural={handleAIProcedural} onAIPlatform={handleAIPlatform} onRestyle={def=>handleAIPlatform({...def,label:editorTileset.name})}
+          onGenerate={() => handleGenerate()} onAITile={handleAITile} onAIProcedural={handleAIProcedural} onAIPlatform={handleAIPlatform} onRestyle={def=>handleAIPlatform({...def,label:editorTileset.name})}
           platform={mode==='procedural'&&!aiTextures&&editorSourceDef?.mode==='platform'&&editorSourceDef.version===2?editorSourceDef:null}
           onAIRecolor={handleAIRecolor}
-          biomeId={editorTileset.biomeId} savedCount={tilesets.tilesets.length}
+          biomeId={editorTileset.biomeId}
           editingTile={editingTile} overrideDraw={overrideDraw}
           overriddenTiles={overriddenTiles}
           onEditTile={handleEditTile} onApplyTileEdit={handleApplyTileEdit}
@@ -1513,13 +1501,14 @@ export default function App({ auth = null }) {
           animFrameCount={animFrameCount} setAnimFrameCount={setAnimFrameCount}
           canAnimate={!aiTextures&&!editorTileset.proceduralParams?.blocks} animFrames={editorAnimFrames}
           onUseInLevel={handleUseCurrentTilesetInLevel}
+          defaultName={mode === 'draw' ? tr('Tileset dibujado', 'Drawn tileset') : displayName(editorTileset.name, editorTileset.biomeId, language)} onSave={handleSaveTileset}
           active={showTileset}
         />
       </div>
 
       {everAssets.current && (
         <div className={`view-pane ${showAssets ? '' : 'view-hidden'}`}>
-          <Suspense fallback={<div className="level-empty">Loading…</div>}>
+          <Suspense fallback={<div className="level-empty">{tr('Cargando…', 'Loading…')}</div>}>
             <AssetsView tileSize={tileSize} gallery={assets} active={showAssets} />
           </Suspense>
         </div>
@@ -1528,7 +1517,7 @@ export default function App({ auth = null }) {
 
       {everLevel.current && (
         <div className={`view-pane ${showLevel ? '' : 'view-hidden'}`}>
-          <Suspense fallback={<div className="level-empty">Loading…</div>}>
+          <Suspense fallback={<div className="level-empty">{tr('Cargando…', 'Loading…')}</div>}>
             <LevelsWorkspace
               onSceneSaved={bundle=>{
                 tilesets.include(bundle.tilesets)
@@ -1594,7 +1583,7 @@ export default function App({ auth = null }) {
 
       {regenerating && (
         <div className="regen-overlay">
-          <div className="regen-card">Regenerating tileset at {tileSize}px…</div>
+          <div className="regen-card">{tr('Regenerando el tileset a', 'Regenerating the tileset at')} {tileSize} px…</div>
         </div>
       )}
 

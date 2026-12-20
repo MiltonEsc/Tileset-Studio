@@ -1,12 +1,13 @@
 import { computeIndexMap } from '../../core/autotile.js'
 import { useState, useEffect, useRef, useMemo, memo } from 'react'
 import { Segmented } from '../ui/Segmented.jsx'
-import { Btn }       from '../ui/Btn.jsx'
+import { Btn } from '../ui/Btn.jsx'
 import { tilesFromDefinition } from '../../core/tilesetDefinition.js'
 import { composeNativeSheet } from '../../core/composeSheet.js'
 import { useInView } from '../../hooks/useInView.js'
 import { getThumb, setThumb, pruneThumbs } from '../../lib/thumbCache.js'
 import { decodeRegionPlane } from '../../core/levelSelection.js'
+import { templateLabel } from '../../constants/biomes.js'
 import { Icon } from '../ui/Icon.jsx'
 import { useI18n } from '../../i18n.jsx'
 
@@ -23,13 +24,30 @@ const cancelIdle = typeof cancelIdleCallback !== 'undefined'
 const LIB_META_KEY = 'ts.assetLibraryMeta.v1'
 const itemKey = (type, id) => `${type}:${id}`
 
-function CardActions({ favorite, onFavorite, onEdit }) {
+function CardActions({ favorite, onFavorite, onEdit, onRemove }) {
   const { t } = useI18n()
+  const action = (name, label, run, className = '') => (
+    <button type="button" className={className} title={label} aria-label={label}
+      onClick={e => { e.stopPropagation(); run() }}><Icon name={name} size={14} /></button>
+  )
   return <div className="lib-card-actions">
-    <button className={favorite ? 'favorite' : ''} title={favorite ? t('removeFavorite') : t('addFavorite')}
-      onClick={e => { e.stopPropagation(); onFavorite() }}><Icon name="star" size={14} /></button>
-    <button title={t('editMeta')} onClick={e => { e.stopPropagation(); onEdit() }}><Icon name="more" size={15} /></button>
+    {action('star', favorite ? t('removeFavorite') : t('addFavorite'), onFavorite, favorite ? 'favorite' : '')}
+    {action('more', t('editMeta'), onEdit)}
+    {onRemove && action('trash', t('delete'), onRemove, 'danger')}
   </div>
+}
+
+// Same two-line foot on every card, so rows keep one height.
+function CardFoot({ name, detail }) {
+  return <div className="lib-card-foot">
+    <span className="lib-card-name" title={name}>{name}</span>
+    <span className="lib-card-detail">{detail}</span>
+  </div>
+}
+
+// Enter or Space on the card itself, not on its inner buttons.
+const cardKey = run => e => {
+  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); run() }
 }
 
 function MetaBadges({ meta }) {
@@ -139,15 +157,16 @@ function CachedTileThumb({ definition, tileSize, keyBase, smooth = false }) {
 // Ground-template card. Like a biome card but shows the REAL procedural texture
 // (so you see the "form"), viewport-gated so it only generates when scrolled in.
 const GroundCard = memo(function GroundCard({ template, active, onSelect, meta, onFavorite, onEdit }) {
+  const { tr, language } = useI18n()
   const [ref, inView] = useInView()
   const def = useMemo(() => ({ mode: 'procedural', biomeId: template.id, colors: template.colors }), [template])
   return (
     <div ref={ref} className={`lib-card ${active ? 'on' : ''}`} role="button" tabIndex={0} onClick={() => onSelect(template)}
-      onKeyDown={e => { if(e.target===e.currentTarget && ['Enter',' '].includes(e.key)){e.preventDefault();onSelect(template)} }}>
+      onKeyDown={cardKey(() => onSelect(template))}>
       <CardActions favorite={meta?.favorite} onFavorite={onFavorite} onEdit={onEdit} />
       <MetaBadges meta={meta} />
       <div className="lib-thumb">{inView && <CachedTileThumb definition={def} tileSize={32} keyBase={`gt:${template.id}`} />}</div>
-      <div className="lib-card-foot"><span className="lib-card-name">{template.label}</span></div>
+      <CardFoot name={templateLabel(template, language)} detail={template.id.startsWith('g-') ? tr('Terreno', 'Ground') : tr('Bioma', 'Biome')} />
     </div>
   )
 })
@@ -157,7 +176,7 @@ const GroundCard = memo(function GroundCard({ template, active, onSelect, meta, 
 // when only sibling state (search/tab) changes (props are stable refs).
 const SavedCard = memo(function SavedCard({ tileset, active, onLoad, onRemove, meta, onFavorite, onEdit }) {
   const [ref, inView] = useInView()
-  const { t } = useI18n()
+  const { tr } = useI18n()
   return (
     <div
       ref={ref}
@@ -165,24 +184,16 @@ const SavedCard = memo(function SavedCard({ tileset, active, onLoad, onRemove, m
       role="button"
       tabIndex={0}
       onClick={() => onLoad(tileset)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onLoad(tileset) } }}
+      onKeyDown={cardKey(() => onLoad(tileset))}
     >
-      <CardActions favorite={meta?.favorite} onFavorite={onFavorite} onEdit={onEdit} />
+      <CardActions favorite={meta?.favorite} onFavorite={onFavorite} onEdit={onEdit}
+        onRemove={() => { if (window.confirm(tr(`¿Eliminar “${tileset.name}”? No se puede deshacer.`, `Delete “${tileset.name}”? This cannot be undone.`))) onRemove(tileset.id) }} />
       <MetaBadges meta={meta} />
       <div className="lib-thumb">
         {inView && <CachedTileThumb definition={tileset.definition} tileSize={tileset.tile_size}
           keyBase={`ts:${tileset.id}`} smooth={tileset.definition?.smooth || false} />}
       </div>
-      <div className="lib-card-foot lib-card-foot--saved">
-        <div className="lib-card-foot-row">
-          <span className="lib-card-name">{tileset.name}</span>
-          <button className="lib-card-del" title={t('delete')} aria-label={t('delete')} onClick={(e) => { e.stopPropagation(); onRemove(tileset.id) }}><Icon name="trash" size={14} /></button>
-        </div>
-        <div className="lib-card-foot-meta">
-          <span className="lib-card-size">{tileset.tile_size || 16}px</span>
-          <span className="lib-tag">saved</span>
-        </div>
-      </div>
+      <CardFoot name={tileset.name} detail={`${tileset.tile_size || 16} px`} />
     </div>
   )
 })
@@ -193,11 +204,11 @@ const PropCard = memo(function PropCard({ asset, selected, onSelect, meta, onFav
   const [ref, inView] = useInView()
   return (
     <div ref={ref} className={`lib-card ${selected ? 'on' : ''}`} role="button" tabIndex={0} onClick={() => onSelect(asset.id)}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onSelect(asset.id) }}>
+      onKeyDown={cardKey(() => onSelect(asset.id))}>
       <CardActions favorite={meta?.favorite} onFavorite={onFavorite} onEdit={onEdit} />
       <MetaBadges meta={meta} />
       <div className="lib-thumb checker-bg">{inView && <PropThumb asset={asset} />}</div>
-      <div className="lib-card-foot"><span className="lib-card-name">{asset.name}</span><span className="lib-tag">{asset.cols}×{asset.rows}</span></div>
+      <CardFoot name={asset.name} detail={`${asset.cols}×${asset.rows} tiles`} />
     </div>
   )
 })
@@ -243,20 +254,15 @@ function StampThumb({ stamp }) {
 }
 
 const StampCard = memo(function StampCard({ stamp, onSelect, onRemove, meta, onFavorite, onEdit }) {
-  const { t } = useI18n()
+  const { tr } = useI18n()
   return (
     <div className="lib-card" role="button" tabIndex={0} onClick={() => onSelect(stamp)}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onSelect(stamp) }}>
-      <CardActions favorite={meta?.favorite} onFavorite={onFavorite} onEdit={onEdit} />
+      onKeyDown={cardKey(() => onSelect(stamp))}>
+      <CardActions favorite={meta?.favorite} onFavorite={onFavorite} onEdit={onEdit}
+        onRemove={() => { if (window.confirm(tr(`¿Eliminar “${stamp.name}”? No se puede deshacer.`, `Delete “${stamp.name}”? This cannot be undone.`))) onRemove(stamp.id) }} />
       <MetaBadges meta={meta} />
       <div className="lib-thumb"><StampThumb stamp={stamp} /></div>
-      <div className="lib-card-foot lib-card-foot--saved">
-        <div className="lib-card-foot-row">
-          <span className="lib-card-name">{stamp.name}</span>
-          <button className="lib-card-del" title={t('delete')} aria-label={t('delete')} onClick={e => { e.stopPropagation(); onRemove(stamp.id) }}><Icon name="trash" size={14} /></button>
-        </div>
-        <div className="lib-card-foot-meta"><span className="lib-card-size">{stamp.width}×{stamp.height}</span><span className="lib-tag">{stamp.payload?.planes?.length || 0}L</span><span className="lib-tag">{stamp.payload?.props?.length || 0}P</span></div>
-      </div>
+      <CardFoot name={stamp.name} detail={`${stamp.width}×${stamp.height} tiles`} />
     </div>
   )
 })
@@ -264,19 +270,19 @@ const StampCard = memo(function StampCard({ stamp, onSelect, onRemove, meta, onF
 // Bottom library drawer: Tilesets (biome presets + saved) and Props.
 export function GalleryDock({templateRequest,
   biomes, groundTemplates = [], context = '', activeBiomeId, activeSavedTilesetId, onSelectBiome,
-  tilesets, defaultName, onSaveTileset, onLoadTileset, onRemoveTileset,
+  tilesets, onLoadTileset, onRemoveTileset,
   assets, selectedAssetId, onSelectAsset,
   tilesetsLoading = false, tilesetsError = '', propsLoading = false, propsError = '',
   showStamps = false, stamps = [], onSelectStamp, onRemoveStamp,
   stampsLoading = false, stampsError = '',
 }) {
-  const { t } = useI18n()
+  const { t, tr, language } = useI18n()
+  const [expanded, setExpanded] = useState(false)
   const [tab, setTab] = useState('tilesets')
   const [scope, setScope] = useState('all')
   const [search, setSearch] = useState('')
-  const [name, setName] = useState('')
-  const [libraryFilter, setLibraryFilter] = useState('all')
-  const [categoryFilter, setCategoryFilter] = useState('all')
+  // 'all' | 'favorites' | 'recent' | 'cat:<collection>'
+  const [filter, setFilter] = useState('all')
   const [editingMeta, setEditingMeta] = useState(null)
   const [libraryMeta, setLibraryMeta] = useState(() => {
     try { const parsed = JSON.parse(localStorage.getItem(LIB_META_KEY)); return parsed && typeof parsed === 'object' ? parsed : {} } catch { return {} }
@@ -322,10 +328,10 @@ export function GalleryDock({templateRequest,
   useEffect(()=>{
     if(!templateRequest)return
     setTab('tilesets')
-    setScope('all')
+    setScope('templates')
     setSearch('')
-    setLibraryFilter('all')
-    setCategoryFilter('all')
+    setFilter('all')
+    setExpanded(true)
     searchRef.current?.focus()
   },[templateRequest])
 
@@ -333,100 +339,90 @@ export function GalleryDock({templateRequest,
   const accepts = (key, text, defaultCategory = '') => {
     const meta = libraryMeta[key] || {}
     const category = meta.category || defaultCategory
-    if (libraryFilter === 'favorites' && !meta.favorite) return false
-    if (libraryFilter === 'recent' && !meta.lastUsed) return false
-    if (categoryFilter !== 'all' && category.toLowerCase() !== categoryFilter.toLowerCase()) return false
+    if (filter === 'favorites' && !meta.favorite) return false
+    if (filter === 'recent' && !meta.lastUsed) return false
+    if (filter.startsWith('cat:') && category.toLowerCase() !== filter.slice(4).toLowerCase()) return false
     return !q || `${text} ${category} ${(meta.tags || []).join(' ')}`.toLowerCase().includes(q)
   }
-  const recentSort = (type) => (a, b) => libraryFilter === 'recent'
+  const recentSort = (type) => (a, b) => filter === 'recent'
     ? (libraryMeta[itemKey(type, b.id)]?.lastUsed || 0) - (libraryMeta[itemKey(type, a.id)]?.lastUsed || 0) : 0
-  const biomeList = biomes.filter(b => accepts(itemKey('biome', b.id), `${b.label} ${b.id} biome procedural`, b.label))
-  const groundList = groundTemplates.filter(t => accepts(itemKey('ground', t.id), `${t.label} ${t.id} ground terrain 32px`, t.label))
+  const biomeList = biomes.filter(b => accepts(itemKey('biome', b.id), `${b.label} ${templateLabel(b, language)} ${b.id} biome procedural`, templateLabel(b, language)))
+  const groundList = groundTemplates.filter(t => accepts(itemKey('ground', t.id), `${t.label} ${templateLabel(t, language)} ${t.id} ground terrain 32px`, templateLabel(t, language)))
   const savedList = tilesets.filter(t => {
     const biomeId = t.definition?.biomeId
-    const collection = biomes.find(b => b.id === biomeId)?.label || biomeId || 'Saved'
+    const base = [...biomes, ...groundTemplates].find(b => b.id === biomeId)
+    const collection = base ? templateLabel(base, language) : ''
     return accepts(itemKey('tileset', t.id), `${t.name} ${t.tile_size || 16}px tileset saved ${biomeId || ''} ${collection}`, collection)
   }).sort(recentSort('tileset'))
   const propList = assets.filter(a => accepts(itemKey('prop', a.id), `${a.name} ${a.cols}x${a.rows} ${a.tileSize || 16}px prop asset`, 'Props')).sort(recentSort('prop'))
   const stampList = stamps.filter(s => accepts(itemKey('stamp', s.id), `${s.name} ${s.width}x${s.height} stamp terrain props ${s.payload?.planes?.length || 0} layers ${s.payload?.props?.length || 0} props`, 'Stamps')).sort(recentSort('stamp'))
   const categories = [...new Set([
     ...Object.values(libraryMeta).map(meta => meta.category).filter(Boolean),
-    ...tilesets.map(t => t.definition?.biomeId).filter(Boolean), ...biomes.map(b => b.label), ...groundTemplates.map(t => t.label),
-    'Saved', 'Props', 'Stamps',
+    ...[...biomes, ...groundTemplates].map(b => templateLabel(b, language)),
   ])].sort((a, b) => a.localeCompare(b))
 
-  const handleSave = () => { onSaveTileset(name.trim() || defaultName); setName('') }
-
-  const showBiomes = tab === 'tilesets' && (scope === 'all' || scope === 'biomes')
-  const showGround = tab === 'tilesets' && (scope === 'all' || scope === 'ground')
-  const showSaved  = tab === 'tilesets' && (scope === 'all' || scope === 'saved')
+  const showSaved = tab === 'tilesets' && scope !== 'templates'
+  const showTemplates = tab === 'tilesets' && scope !== 'saved'
+  const filtering = !!q || filter !== 'all'
+  const clearFilters = () => { setSearch(''); setFilter('all') }
+  const shown = tab === 'props' ? propList.length : tab === 'stamps' ? stampList.length
+    : (showSaved ? savedList.length : 0) + (showTemplates ? biomeList.length + groundList.length : 0)
+  const empty = tab === 'props' ? tr('Aún no hay objetos. Créalos en la pestaña Objetos y aparecerán aquí.', 'No props yet. Create them in the Assets tab and they will show up here.')
+    : tab === 'stamps' ? tr('Aún no hay sellos. En un nivel, selecciona un área y guárdala como sello para repetirla.', 'No stamps yet. In a level, select an area and save it as a stamp to reuse it.')
+    : tr('Aún no has guardado ningún tileset. Ponle nombre arriba y pulsa Guardar.', 'You have not saved a tileset yet. Name it above and press Save.')
 
   return (
-    <footer className="library" aria-label={context||t("tilesets")}>
+    <footer className={`library ${expanded ? 'is-expanded' : ''}`} aria-label={context||t("tilesets")}>
       <div className="lib-head">
-        <Segmented size="sm" value={tab} onChange={setTab}
+        <Segmented size="sm" value={tab} onChange={setTab} label={tr('Biblioteca', 'Library')}
           options={[
             { value: 'tilesets', label: t('tilesets') },
-            { value: 'props', label: `${t('props')} · ${assets.length}` },
-            ...(showStamps ? [{ value: 'stamps', label: `${t('stamps')} · ${stamps.length}` }] : []),
+            { value: 'props', label: `${t('props')} (${assets.length})` },
+            ...(showStamps ? [{ value: 'stamps', label: `${t('stamps')} (${stamps.length})` }] : []),
           ]} />
         {tab === 'tilesets' && (
-          <div className="lib-filters">
-            {[['all', t('all')], ['biomes', t('biomes')], ['ground', t('ground')], ['saved', t('saved')]].map(([v, l]) => (
-              <button key={v} className={`filter-chip ${scope === v ? 'on' : ''}`} onClick={() => setScope(v)}>{l}</button>
+          <div className="lib-filters" role="group" aria-label={tr('Mostrar', 'Show')}>
+            {[['all', t('all')], ['saved', `${tr('Guardados', 'Saved')} (${tilesets.length})`], ['templates', tr('Plantillas', 'Templates')]].map(([v, l]) => (
+              <button key={v} type="button" aria-pressed={scope === v} className={`lib-scope ${scope === v ? 'on' : ''}`} onClick={() => setScope(v)}>{l}</button>
             ))}
           </div>
         )}
-        <div className="lib-smart-filters">
-          {['favorites','recent'].map(value=>
-            <button key={value} aria-pressed={libraryFilter===value} className={libraryFilter===value?'filter-chip on':'filter-chip'}
-              onClick={()=>setLibraryFilter(libraryFilter===value?'all':value)}>{t(value)}</button>)}
-          <select aria-label={t("collections")} className="text-input lib-category-filter" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
-            <option value="all">{t('collections')}</option>
-            {categories.map(category => <option key={category} value={category}>{category}</option>)}
-          </select>
-        </div>
         <div className="spacer" />
+        <select aria-label={tr('Filtrar', 'Filter')} className="text-input lib-filter" value={filter} onChange={e => setFilter(e.target.value)}>
+          <option value="all">{tr('Sin filtro', 'No filter')}</option>
+          <option value="favorites">{t('favorites')}</option>
+          <option value="recent">{t('recent')}</option>
+          <optgroup label={tr('Colecciones', 'Collections')}>
+            {categories.map(category => <option key={category} value={`cat:${category}`}>{category}</option>)}
+          </optgroup>
+        </select>
         <input ref={searchRef} type="search" aria-label={t("search")} className="text-input lib-search" value={search} onChange={e => setSearch(e.target.value)}
           placeholder={t('search')} />
-        {tab === 'tilesets' && (
-          <>
-            <input className="text-input lib-name" value={name} onChange={e => setName(e.target.value)} placeholder={defaultName} />
-            <Btn variant="primary" size="sm" icon="save" onClick={handleSave}>{t('save')}</Btn>
-          </>
-        )}
+        <button type="button" className="icon-btn lib-expand" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}
+          title={expanded ? tr('Reducir biblioteca', 'Collapse library') : tr('Ampliar biblioteca', 'Expand library')}
+          aria-label={expanded ? tr('Reducir biblioteca', 'Collapse library') : tr('Ampliar biblioteca', 'Expand library')}>
+          <Icon name="chevron" size={16} />
+        </button>
       </div>
 
       {editingMeta && <div className="lib-meta-editor">
         <b>{editingMeta.label}</b>
-        <input className="text-input" value={editingMeta.category} placeholder="Category / biome collection"
+        <input className="text-input" value={editingMeta.category} placeholder={tr('Colección', 'Collection')} aria-label={tr('Colección', 'Collection')}
           onChange={e => setEditingMeta(prev => ({ ...prev, category: e.target.value }))} />
-        <input className="text-input" value={editingMeta.tags} placeholder="Tags separated by commas"
+        <input className="text-input" value={editingMeta.tags} placeholder={tr('Etiquetas separadas por comas', 'Tags separated by commas')} aria-label={tr('Etiquetas', 'Tags')}
           onChange={e => setEditingMeta(prev => ({ ...prev, tags: e.target.value }))} onKeyDown={e => { if (e.key === 'Enter') saveEditingMeta() }} />
-        <button className="filter-chip on" onClick={saveEditingMeta}>{t('apply')}</button>
-        <button className="filter-chip" onClick={() => setEditingMeta(null)}>{t('cancel')}</button>
+        <Btn size="sm" variant="ghost" onClick={() => setEditingMeta(null)}>{t('cancel')}</Btn>
+        <Btn size="sm" variant="primary" onClick={saveEditingMeta}>{t('apply')}</Btn>
       </div>}
 
       <div className="lib-rail">
-        {status.error
-          ? <div className="lib-empty lib-error">PostgreSQL: {status.error}</div>
-          : status.loading
-            ? <div className="lib-empty">Loading saved items…</div>
-            : null}
+        {status.error && <div className="lib-empty lib-error" role="alert">{tr('No se pudo cargar la biblioteca', 'Could not load the library')}: {status.error}</div>}
+        {status.loading && <div className="lib-empty">{tr('Cargando la biblioteca…', 'Loading the library…')}</div>}
+        {!status.error && !status.loading && !shown && (filtering
+          ? <div className="lib-empty">{tr('Nada coincide con la búsqueda.', 'Nothing matches the search.')} <button type="button" className="text-btn" onClick={clearFilters}>{tr('Quitar filtros', 'Clear filters')}</button></div>
+          : <div className="lib-empty">{empty}</div>)}
         {tab === 'tilesets' ? (
           <>
-            {showBiomes && biomeList.map(b => (
-              <GroundCard key={b.id} template={b} active={b.id===activeBiomeId}
-                meta={libraryMeta[itemKey('biome',b.id)]}
-                onFavorite={()=>toggleFavorite(itemKey('biome',b.id))} onEdit={()=>beginEdit(itemKey('biome',b.id),b.label)}
-                onSelect={item=>{touch(itemKey('biome',item.id));onSelectBiome(item)}} />
-            ))}
-            {showGround && groundList.map(t => (
-              <GroundCard key={t.id} template={t} active={t.id === activeBiomeId}
-                meta={libraryMeta[itemKey('ground', t.id)]}
-                onFavorite={() => toggleFavorite(itemKey('ground', t.id))} onEdit={() => beginEdit(itemKey('ground', t.id), t.label)}
-                onSelect={item => { touch(itemKey('ground', item.id)); onSelectBiome(item) }} />
-            ))}
             {showSaved && savedList.map(t => (
               <SavedCard
                 key={t.id}
@@ -439,29 +435,31 @@ export function GalleryDock({templateRequest,
                 onLoad={item => { touch(itemKey('tileset', item.id)); onLoadTileset(item) }}
               />
             ))}
-            {showBiomes && showSaved && biomeList.length === 0 && savedList.length === 0 && <div className="lib-empty">No matches.</div>}
-            {scope === 'saved' && savedList.length === 0 && <div className="lib-empty">No saved tilesets.</div>}
-            {scope === 'biomes' && biomeList.length === 0 && <div className="lib-empty">No biome presets match.</div>}
+            {showTemplates && biomeList.map(b => (
+              <GroundCard key={b.id} template={b} active={b.id===activeBiomeId}
+                meta={libraryMeta[itemKey('biome',b.id)]}
+                onFavorite={()=>toggleFavorite(itemKey('biome',b.id))} onEdit={()=>beginEdit(itemKey('biome',b.id),templateLabel(b, language))}
+                onSelect={item=>{touch(itemKey('biome',item.id));onSelectBiome(item)}} />
+            ))}
+            {showTemplates && groundList.map(t => (
+              <GroundCard key={t.id} template={t} active={t.id === activeBiomeId}
+                meta={libraryMeta[itemKey('ground', t.id)]}
+                onFavorite={() => toggleFavorite(itemKey('ground', t.id))} onEdit={() => beginEdit(itemKey('ground', t.id), templateLabel(t, language))}
+                onSelect={item => { touch(itemKey('ground', item.id)); onSelectBiome(item) }} />
+            ))}
           </>
-        ) : tab === 'props' ? (
-          propList.length === 0
-            ? <div className="lib-empty">No props yet. Create them in the Assets view.</div>
-            : propList.map(a => (
+        ) : tab === 'props' ? propList.map(a => (
               <PropCard key={a.id} asset={a} selected={selectedAssetId === a.id}
                 meta={libraryMeta[itemKey('prop', a.id)]}
                 onFavorite={() => toggleFavorite(itemKey('prop', a.id))} onEdit={() => beginEdit(itemKey('prop', a.id), a.name)}
                 onSelect={id => { touch(itemKey('prop', id)); onSelectAsset(id) }} />
             ))
-        ) : (
-          stampList.length === 0
-            ? <div className="lib-empty">No stamps yet. Select an area and save it as a stamp.</div>
-            : stampList.map(stamp => (
+          : stampList.map(stamp => (
               <StampCard key={stamp.id} stamp={stamp} onRemove={onRemoveStamp}
                 meta={libraryMeta[itemKey('stamp', stamp.id)]}
                 onFavorite={() => toggleFavorite(itemKey('stamp', stamp.id))} onEdit={() => beginEdit(itemKey('stamp', stamp.id), stamp.name)}
                 onSelect={item => { touch(itemKey('stamp', item.id)); onSelectStamp(item) }} />
-            ))
-        )}
+            ))}
       </div>
     </footer>
   )

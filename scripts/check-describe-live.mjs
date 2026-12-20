@@ -30,7 +30,7 @@ try{
     await page.request.post('/api/auth/signup',{data:{email:randomUUID()+'@example.invalid',password:randomUUID()}})
     const click=label=>page.getByText(label,{exact:true}).filter({visible:true}).first().click()
     await page.goto('/')
-    await click('OK')
+    await click('Crear proyecto')
     if(!await page.locator('.level-workspace:visible').count())await click('Niveles')
     await page.getByText('Crear con IA',{exact:true}).waitFor({timeout:90000})
     await page.waitForTimeout(1500)

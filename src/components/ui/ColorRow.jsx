@@ -37,39 +37,12 @@ export function ColorRow({ label, value, onChange }) {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '4px 0' }}>
-      <label
-        style={{
-          width: 30,
-          height: 22,
-          borderRadius: 3,
-          border: '2px solid var(--line)',
-          background: localValue,
-          cursor: 'pointer',
-          display: 'block',
-          position: 'relative',
-          flexShrink: 0,
-          boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.25)',
-        }}
-      >
-        <input
-          type="color"
-          value={localValue}
-          onChange={handleChange}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            opacity: 0,
-            cursor: 'pointer',
-            width: '100%',
-            height: '100%',
-          }}
-        />
-      </label>
-      <span style={{ fontSize: 12.5, color: 'var(--ink-dim)', flex: 1, fontFamily: 'var(--ui)' }}>{label}</span>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 11.5, color: 'var(--ink-faint)' }}>
-        {String(localValue).toUpperCase()}
+    <label className="color-row">
+      <span className="color-row-swatch" style={{ background: localValue }}>
+        <input type="color" value={localValue} onChange={handleChange} />
       </span>
-    </div>
+      <span className="color-row-label">{label}</span>
+      <span className="color-row-hex">{String(localValue).toUpperCase()}</span>
+    </label>
   )
 }

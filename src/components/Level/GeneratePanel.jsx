@@ -7,6 +7,9 @@ import {
 } from '../../core/levelGenerator.js'
 
 const VARIATION_COUNT = 6
+const ES = { caves: 'Cuevas', islands: 'Islas', platforms: 'Plataformas', rooms: 'Mazmorra', random: 'Aleatorio', Density: 'Densidad', Smoothing: 'Suavizado',
+  Coverage: 'Cobertura', Scale: 'Escala', Rows: 'Filas', 'Min width': 'Ancho mínimo', 'Max width': 'Ancho máximo', Thickness: 'Grosor', Rooms: 'Salas',
+  'Min size': 'Tamaño mínimo', 'Max size': 'Tamaño máximo' }
 
 export function GeneratePanel({ level, onSurprise }) {
   const [genType, setGenType] = useState('caves')
@@ -105,9 +108,8 @@ export function GeneratePanel({ level, onSurprise }) {
             key={key}
             className={`tool-btn ${genType === key ? 'on' : ''}`}
             onClick={() => selectGenerator(key)}
-            title={g.label || key}
           >
-            <span>{g.label || key}</span>
+            <span>{es ? ES[key] || g.label : g.label}</span>
           </button>
         ))}
       </div>
@@ -117,7 +119,7 @@ export function GeneratePanel({ level, onSurprise }) {
           {specs.map(s => (
             <label key={s.key} className="gen-param">
               <span className="gen-param-head">
-                <span className="brush-label">{s.label}</span>
+                <span className="brush-label">{es ? ES[s.label] || s.label : s.label}</span>
                 <span className="tool-meta">{s.step < 1 ? params[s.key].toFixed(2) : params[s.key]}</span>
               </span>
               <input
@@ -132,25 +134,25 @@ export function GeneratePanel({ level, onSurprise }) {
       )}
 
       <div className="gen-seed">
-        <span className="brush-label">Seed</span>
+        <span className="brush-label">{es?'Semilla':'Seed'}</span>
         <input
           className="text-input gen-seed-input"
           type="number"
           value={seed}
           onChange={e => setSeed(Number(e.target.value) >>> 0)}
         />
-        <button className="gen-mini-btn" title="New random seed" onClick={() => setSeed(randomSeed())}>New</button>
+        <button className="gen-mini-btn" title={es?'Otra semilla al azar':'New random seed'} onClick={() => setSeed(randomSeed())}>{es?'Otra':'New'}</button>
         <button
           className={`gen-mini-btn ${seedLocked ? 'on' : ''}`}
-          title={seedLocked ? 'Seed locked' : 'Lock seed'}
+          title={es?'Conserva la semilla al generar':'Keeps the seed when generating'}
           onClick={() => setSeedLocked(v => !v)}
         >
-          {seedLocked ? 'Locked' : 'Lock'}
+          {seedLocked ? (es?'Fija':'Locked') : (es?'Fijar':'Lock')}
         </button>
       </div>
 
       <div className="row-btns">
-        <Btn size="sm" variant="primary" icon="spark" full onClick={regenerate}>Generate</Btn>
+        <Btn size="sm" variant="solid" icon="spark" full onClick={regenerate}>{es?'Generar':'Generate'}</Btn>
         <Btn size="sm" variant="outline" icon="grid" full onClick={showVariations}>{es?'Variaciones':'Variations'}</Btn>
       </div>
 
@@ -161,7 +163,7 @@ export function GeneratePanel({ level, onSurprise }) {
       {variations && (
         <div className="gen-variations">
           {variations.map((v, i) => (
-            <button key={i} className="gen-variation" title={`Seed ${v.seed}`} onClick={() => applyVariation(v)}>
+            <button key={i} className="gen-variation" title={`${es?'Semilla':'Seed'} ${v.seed}`} onClick={() => applyVariation(v)}>
               <GridThumb grid={v.grid} width={v.w} height={v.h} />
             </button>
           ))}
@@ -169,11 +171,11 @@ export function GeneratePanel({ level, onSurprise }) {
       )}
 
       <div className="row-btns">
-        <Btn size="sm" variant="accentSoft" icon="dice" full onClick={onSurprise}>Surprise</Btn>
+        <Btn size="sm" variant="outline" icon="dice" full onClick={onSurprise}>{es?'Sorpréndeme':'Surprise me'}</Btn>
       </div>
       <div className="row-btns">
-        <Btn size="sm" variant="outline" icon="grid" full onClick={level.fillAll}>Fill</Btn>
-        <Btn size="sm" variant="danger" icon="trash" full onClick={level.clear}>Clear</Btn>
+        <Btn size="sm" variant="outline" icon="grid" full onClick={level.fillAll}>{es?'Rellenar':'Fill'}</Btn>
+        <Btn size="sm" variant="danger" icon="trash" full onClick={level.clear}>{es?'Vaciar':'Clear'}</Btn>
       </div>
     </div>
   )

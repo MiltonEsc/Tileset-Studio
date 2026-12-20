@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Icon } from './Icon.jsx'
 
-// Collapsible section with a pixel-font eyebrow header.
+// Collapsible panel section.
 export function Section({ title, icon, right, children, defaultOpen = true, dense }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div style={{ borderBottom: '1px solid var(--line-soft)' }}>
+    <div className={`section ${dense ? 'section-dense' : ''}`}>
       <div
+        className="section-head"
         role="button" tabIndex={0} aria-expanded={open}
         onKeyDown={event=>{
           if(event.target!==event.currentTarget) return
@@ -17,18 +18,13 @@ export function Section({ title, icon, right, children, defaultOpen = true, dens
           }
         }}
         onClick={() => setOpen(!open)}
-        style={{ display: 'flex', alignItems: 'center', gap: 8, padding: dense ? '11px 18px' : '14px 18px', cursor: 'pointer', userSelect: 'none' }}
       >
-        {icon && <Icon name={icon} size={17} />}
-        <span style={{ fontFamily: 'var(--pixel)', fontSize: 9.5, letterSpacing: '.06em', color: 'var(--ink-dim)', textTransform: 'uppercase', flex: 1 }}>
-          {title}
-        </span>
+        {icon && <Icon name={icon} size={16} />}
+        <span className="section-title">{title}</span>
         {right}
-        <span style={{ color: 'var(--ink-faint)', fontSize: 11, transform: open ? 'rotate(90deg)' : '', transition: 'transform .15s', fontFamily: 'var(--ui)' }}>
-          <Icon name="chevron" size={14} />
-        </span>
+        <Icon name="chevron" size={14} className="section-chevron" />
       </div>
-      {open && <div style={{ padding: dense ? '0 18px 14px' : '2px 18px 18px' }}>{children}</div>}
+      {open && <div className="section-body">{children}</div>}
     </div>
   )
 }

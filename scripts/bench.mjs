@@ -18,7 +18,7 @@ try {
     p.on('pageerror',e=>errors.push(e.message))
     await p.goto(origin)
     const click=text=>p.getByText(text,{exact:true}).first().click()
-    await click('OK')
+    await click('Crear proyecto')
     await click('Niveles')
     const wrapper=p.locator('.level-canvas-wrapper')
     await wrapper.waitFor()

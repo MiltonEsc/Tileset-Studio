@@ -54,7 +54,7 @@ if(process.argv[2]==='package'){
   await reviewMaterials({page,select,create,click,shot,save,download,openFile})
 } else if (process.argv[2] === 'before') {
   await shot('editor')
-  await click('OK')
+  await click('Crear proyecto')
   await click('Niveles')
   await openFile('docs/fixtures/autotile.json')
   await shot('level')
@@ -154,7 +154,7 @@ if(process.argv[2]==='package'){
   assert.deepEqual(await save(),base)
   const path=await download('Project JSON')
   await page.reload()
-  await click('OK')
+  await click('Crear proyecto')
   await click('Niveles')
   await openFile(path)
   assert.deepEqual(await save(),base)

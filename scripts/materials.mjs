@@ -88,7 +88,7 @@ export async function reviewMaterials({page, select, create, click, shot, save, 
   assert.deepEqual(await save(),beach)
   const file=await download('Project JSON')
   await page.reload()
-  await click('OK')
+  await click('Crear proyecto')
   await click('Niveles')
   await openFile(file)
   assert.deepEqual(await save(),beach)

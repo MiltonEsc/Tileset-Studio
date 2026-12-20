@@ -14,14 +14,14 @@ const AssetAIPanel = lazy(() => import('./AssetAIPanel.jsx').then(m => ({ defaul
 import { exportAsset, exportAllAssets } from '../../core/exportAsset.js'
 
 const ATOOLS = [
-  { id: 'move',       icon: 'move',   label: 'Move' },
-  { id: 'pencil',     icon: 'brush',  label: 'Pencil' },
-  { id: 'eraser',     icon: 'eraser', label: 'Eraser' },
-  { id: 'fill',       icon: 'bucket', label: 'Fill' },
-  { id: 'line',       icon: 'rect',   label: 'Line' },
-  { id: 'rect',       icon: 'rect',   label: 'Rect' },
-  { id: 'rectFill',   icon: 'rect',   label: 'RectF' },
-  { id: 'eyedropper', icon: 'picker', label: 'Pick' },
+  { id: 'move',       icon: 'move',     label: ['Mover', 'Move'] },
+  { id: 'pencil',     icon: 'pencil',   label: ['Lápiz', 'Pencil'] },
+  { id: 'eraser',     icon: 'eraser',   label: ['Borrador', 'Eraser'] },
+  { id: 'fill',       icon: 'bucket',   label: ['Rellenar', 'Fill'] },
+  { id: 'line',       icon: 'line',     label: ['Línea', 'Line'] },
+  { id: 'rect',       icon: 'rect',     label: ['Marco', 'Frame'] },
+  { id: 'rectFill',   icon: 'rectFill', label: ['Bloque', 'Block'] },
+  { id: 'eyedropper', icon: 'picker',   label: ['Color', 'Pick'] },
 ]
 const QUICK_SWATCHES = [
   '#ef6f6f','#e84d4d','#e8902f','#f2c94c','#5fc96a','#3fd6a0',
@@ -36,11 +36,11 @@ function fitZoom(pxW, pxH) {
 }
 
 export function AssetsView({ tileSize, gallery, active = true }) {
-  const { t } = useI18n()
+  const { t, tr } = useI18n()
   const [cols, setCols] = useState(2)
   const [rows, setRows] = useState(2)
   const [workTileSize, setWorkTileSize] = useState(tileSize)
-  const [name, setName] = useState('prop')
+  const [name, setName] = useState(() => tr('objeto', 'prop'))
   const [solidThreshold, setSolidThreshold] = useState(128)
   const [zoom, setZoom] = useState(() => fitZoom(2 * tileSize, 2 * tileSize))
 
@@ -104,23 +104,32 @@ export function AssetsView({ tileSize, gallery, active = true }) {
       {/* LEFT */}
       <aside className="panel">
         <div className="panel-scroll">
+          <Section title={t('assetSize')} icon="grid">
+            <SizeSelector cols={cols} rows={rows} tileSize={workTileSize} onChange={handleSizeChange} />
+          </Section>
+
+          <Section title={t('generateAI')} icon="spark">
+            <Suspense fallback={<p className="hint">{tr('Cargando…', 'Loading…')}</p>}>
+              <AssetAIPanel pxW={pxW} pxH={pxH} onGenerated={handleGenerated} />
+            </Suspense>
+          </Section>
+
           <Section title={t('tools')} icon="brush">
             <div className="tool-grid">
-              {ATOOLS.map(t => (
-                <button key={t.id} className={`tool-btn ${editor.tool === t.id ? 'on' : ''}`} onClick={() => editor.setTool(t.id)} title={t.label}>
-                  <Icon name={t.icon} size={19} />
-                  <span>{t.label}</span>
+              {ATOOLS.map(({ id, icon, label }) => (
+                <button key={id} className={`tool-btn ${editor.tool === id ? 'on' : ''}`} aria-pressed={editor.tool === id} onClick={() => editor.setTool(id)}>
+                  <Icon name={icon} size={18} /><span>{tr(...label)}</span>
                 </button>
               ))}
             </div>
             <div className="asset-brush-row">
               <label className="field-label" style={{ margin: 0 }}>{t('brushSize')}</label>
-              <span className="asset-pp-value">{editor.brush}px</span>
+              <span className="asset-pp-value">{editor.brush} px</span>
             </div>
             <input
               type="range" min="1" max={Math.max(8, Math.floor(Math.max(pxW, pxH) / 4))}
               value={editor.brush} onChange={e => editor.setBrush(+e.target.value)}
-              style={{ width: '100%', accentColor: 'var(--accent)' }}
+              aria-label={t('brushSize')}
             />
             <div className="row-btns">
               <Btn size="sm" variant="outline" icon="undo" full onClick={editor.undo} disabled={!editor.canUndo}>{t('undo')}</Btn>
@@ -129,41 +138,32 @@ export function AssetsView({ tileSize, gallery, active = true }) {
           </Section>
 
           <Section title={t('color')} icon="brush">
-            <ColorRow label="Active" value={editor.activeColor} onChange={editor.setActiveColor} />
+            <ColorRow label={tr('Color activo', 'Active colour')} value={editor.activeColor} onChange={editor.setActiveColor} />
             <div className="swatch-grid">
               {QUICK_SWATCHES.map(c => (
                 <button key={c} className={`swatch ${editor.activeColor === c ? 'active' : ''}`}
-                  style={{ background: c }} onClick={() => editor.setActiveColor(c)} />
+                  style={{ background: c }} title={c} aria-label={c} onClick={() => editor.setActiveColor(c)} />
               ))}
             </div>
           </Section>
 
-          <Section title={t('assetSize')} icon="grid">
-            <SizeSelector cols={cols} rows={rows} tileSize={workTileSize} onChange={handleSizeChange} />
-          </Section>
-
-          <Section title={t('generateAI')} icon="spark">
-            <Suspense fallback={<div className="ai-hint">Loading AI…</div>}>
-              <AssetAIPanel pxW={pxW} pxH={pxH} onGenerated={handleGenerated} />
-            </Suspense>
-          </Section>
         </div>
       </aside>
 
       {/* CENTER */}
       <main className="stage">
         <div className="stage-toolbar">
-          <span className="tool-active">
-            <Icon name="brush" size={16} /> {pxW}×{pxH}px · {cols}×{rows}
-          </span>
+          <input className="text-input asset-name-input" value={name} onChange={e => setName(e.target.value)} placeholder={tr('Nombre del objeto', 'Prop name')} aria-label={tr('Nombre del objeto', 'Prop name')} />
+          <span className="tool-meta">{pxW} × {pxH} px</span>
           <div className="spacer" />
           <div className="zoom-ctrl">
-            <button onClick={() => changeZoom(-1)} disabled={zoom <= MIN_ZOOM} title="Zoom out">−</button>
-            <span>{zoom}x</span>
-            <button onClick={() => changeZoom(1)} disabled={zoom >= MAX_ZOOM} title="Zoom in">+</button>
-            <button onClick={() => setZoom(fitZoom(pxW, pxH))} title="Fit to stage" style={{ fontSize: 10, padding: '0 6px' }}>Fit</button>
+            <button onClick={() => changeZoom(-1)} disabled={zoom <= MIN_ZOOM} title={tr('Alejar', 'Zoom out')} aria-label={tr('Alejar', 'Zoom out')}><Icon name="minus" size={14} /></button>
+            <span>{zoom}×</span>
+            <button onClick={() => changeZoom(1)} disabled={zoom >= MAX_ZOOM} title={tr('Acercar', 'Zoom in')} aria-label={tr('Acercar', 'Zoom in')}><Icon name="plus" size={14} /></button>
+            <button onClick={() => setZoom(fitZoom(pxW, pxH))} title={tr('Ajustar a la vista', 'Fit to view')} aria-label={tr('Ajustar a la vista', 'Fit to view')}><Icon name="fit" size={14} /></button>
           </div>
-          <input className="text-input asset-name-input" value={name} onChange={e => setName(e.target.value)} placeholder="Prop name" />
+          <Btn variant="outline" size="sm" icon="trash" onClick={editor.clear}>{t('clear')}</Btn>
+          <Btn variant="primary" size="sm" icon="save" onClick={handleSave}>{t('save')}</Btn>
         </div>
 
         <div className="stage-canvas" style={{ overflow: 'auto', alignItems: 'flex-start' }}>
@@ -178,23 +178,16 @@ export function AssetsView({ tileSize, gallery, active = true }) {
               onContinueErase={editor.continueErase}
               onZoomChange={changeZoom}
             />
-            <div className="asset-postprocess">
-              <div className="asset-pp-label">Edge solidity</div>
-              <div className="asset-pp-row">
-                <input type="range" min="1" max="255" value={solidThreshold}
-                  onChange={e => handleSolidPreview(+e.target.value)}
-                  onPointerUp={handleSolidCommit} onKeyUp={handleSolidCommit} />
-                <span className="asset-pp-value">{solidThreshold}</span>
-                <Btn size="sm" variant="outline" onClick={handleSolidCommit}>Solidify</Btn>
-              </div>
-              <div className="asset-pp-hint">Slide to adjust edge transparency. Right-click on canvas to erase.</div>
-            </div>
           </div>
         </div>
 
-        <div className="stage-actions">
-          <Btn variant="danger" icon="trash" onClick={editor.clear}>{t('clear')}</Btn>
-          <Btn variant="primary" size="lg" icon="save" onClick={handleSave}>{t('saveGallery')}</Btn>
+        <div className="stage-actions asset-postprocess">
+          <label htmlFor="asset-solid" title={tr('Vuelve nítidos los bordes semitransparentes', 'Makes half-transparent edges crisp')}>{tr('Nitidez del borde', 'Edge solidity')}</label>
+          <input id="asset-solid" type="range" min="1" max="255" value={solidThreshold}
+            onChange={e => handleSolidPreview(+e.target.value)}
+            onPointerUp={handleSolidCommit} onKeyUp={handleSolidCommit} />
+          <span className="asset-pp-value">{solidThreshold}</span>
+          <Btn size="sm" variant="outline" onClick={handleSolidCommit}>{tr('Aplicar', 'Apply')}</Btn>
         </div>
       </main>
 

@@ -6,12 +6,13 @@ import { useI18n } from '../../i18n.jsx'
 
 export function AuthGate({ children }) {
   const auth = useAuth()
+  const { tr } = useI18n()
 
   if (!auth.configured) return children(auth)
   if (auth.loading) {
     return (
       <div className="auth-screen">
-        <div className="auth-card"><p className="auth-note">Loading session…</p></div>
+        <div className="auth-card"><p className="auth-note">{tr('Abriendo tu sesión…', 'Opening your session…')}</p></div>
       </div>
     )
   }
@@ -21,7 +22,7 @@ export function AuthGate({ children }) {
 }
 
 function AuthScreen({ auth }) {
-  const { t, language, setLanguage } = useI18n()
+  const { t, tr, language, setLanguage } = useI18n()
   // 'signin' | 'signup' | 'reset'
   const [mode, setMode] = useState('signin')
   const [email, setEmail] = useState('')
@@ -58,13 +59,13 @@ function AuthScreen({ auth }) {
           <div className="brand-mark"><Icon name="grid" size={19} /></div>
           <span className="brand-name">Tileset Studio</span>
           <select className="language-select" value={language} onChange={e => setLanguage(e.target.value)} aria-label={t('language')}>
-            <option value="es">ES</option><option value="en">EN</option>
+            <option value="es">Español</option><option value="en">English</option>
           </select>
         </div>
         <h1 className="auth-title">{titles[mode]}</h1>
 
         {mode!=="reset"&&<>
-        <label className="field-label" htmlFor="auth-email">Email</label>
+        <label className="field-label" htmlFor="auth-email">{tr('Correo', 'Email')}</label>
         <input id="auth-email" className="text-input" type="email" required
           autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></>}
 
@@ -77,10 +78,10 @@ function AuthScreen({ auth }) {
           </>
         )}
 
-        {error && <p className="auth-error">{error}</p>}
+        {error && <p className="auth-error" role="alert">{error}</p>}
 
         {/* Btn renders a <button> without an explicit type → submits the form. */}
-        {mode==='reset'?<p>{language==='es'?'En la carpeta del proyecto ejecuta':'In the project folder run'} <code>docker compose exec app node server/main.js recover correo@ejemplo.com</code></p>:
+        {mode==='reset'?<p className="hint">{language==='es'?'En la carpeta del proyecto ejecuta':'In the project folder run'} <code>docker compose exec app node server/main.js recover correo@ejemplo.com</code></p>:
           <Btn variant="primary" full disabled={busy} style={{marginTop:14}}>{busy?t('working'):ctas[mode]}</Btn>}
 
         <div className="auth-links">
@@ -131,7 +132,7 @@ function RecoveryScreen({ auth }) {
         <input id="auth-new-password" className="text-input" type="password" required minLength={8}
           autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
 
-        {error && <p className="auth-error">{error}</p>}
+        {error && <p className="auth-error" role="alert">{error}</p>}
 
         <Btn variant="primary" full disabled={busy} style={{ marginTop: 14 }}>
           {busy ? t('working') : t('savePassword')}

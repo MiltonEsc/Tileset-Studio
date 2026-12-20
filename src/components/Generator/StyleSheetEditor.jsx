@@ -1,4 +1,5 @@
 import {useRef,useState} from 'react'
+import {Icon} from '../ui/Icon.jsx'
 import {STYLE_FIELDS,readStyle} from '../../core/styleSheet.js'
 
 const KEY='tileset_styles'
@@ -32,7 +33,7 @@ export function SavedStyles({es,onPick,version,disabled}){
     <span className="field-label">{es?'Mis estilos':'My styles'}</span>
     {styles.map(s=><span key={s.name} className="style-chip">
       <button type="button" className="filter-chip" disabled={disabled} onClick={()=>onPick(readStyle(s.sheet),s.name)}>{s.name}</button>
-      <button type="button" className="filter-chip" disabled={disabled} aria-label={(es?'Borrar ':'Delete ')+s.name} onClick={()=>remove(s.name)}>×</button>
+      <button type="button" className="icon-btn danger" disabled={disabled} aria-label={(es?'Borrar ':'Delete ')+s.name} title={es?'Borrar':'Delete'} onClick={()=>remove(s.name)}><Icon name="trash" size={14}/></button>
     </span>)}
   </div>
 }
@@ -62,7 +63,7 @@ export function TilesetStyle({definition,edited,onApply,es}){
     onApply(restyle(from,next))
   }
   return <div className="style-sheet">
-    <small>{es?'Cambia cómo se dibuja este tileset. Es al momento y no gasta unidades.':'Change how this tileset is drawn. Instant, no units used.'}</small>
+    <small className="hint">{es?'Cambia cómo se dibuja este tileset. Es al momento y no gasta unidades.':'Change how this tileset is drawn. Instant, no units used.'}</small>
     <SavedStyles es={es} onPick={apply}/>
     <StyleRows es={es} sheet={sheet} rows={ROWS.filter(([k])=>k!=='saturation')} onSet={(k,v)=>apply({...sheet,[k]:v})}/>
   </div>
@@ -78,7 +79,7 @@ export function StyleSheetEditor({sheet,name='',onChange,onSaved,onRemove,disabl
   return <div className="platform-sheet style-sheet">
     <div className="sheet-head"><span className="field-label">{es?'Ficha de estilo':'Style sheet'}{name&&' · '+name}</span>
       <button type="button" className="sheet-lock" disabled={disabled} onClick={onRemove}>{es?'Quitar':'Remove'}</button></div>
-    <small>{es?'Corrige lo que no te convenza antes de generar. Tu texto decide el material; la ficha, cómo se dibuja.':'Correct anything before generating. Your text sets the material; the sheet sets how it is drawn.'}</small>
+    <small className="hint">{es?'Corrige lo que no te convenza antes de generar. Tu texto decide el material; la ficha, cómo se dibuja.':'Correct anything before generating. Your text sets the material; the sheet sets how it is drawn.'}</small>
     <StyleRows es={es} sheet={sheet} disabled={disabled} onSet={set}/>
     <label className="field-label" htmlFor="style-notes">{es?'Notas para GPT':'Notes for GPT'}</label>
     <textarea id="style-notes" className="ai-prompt" rows={3} maxLength={400} value={sheet.notes} disabled={disabled} onChange={e=>set('notes',e.target.value)}/>

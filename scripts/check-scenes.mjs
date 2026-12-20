@@ -44,7 +44,7 @@ try{
     await page.screenshot({path:'docs/art-engine/'+prefix+'-'+name+'.png',maskColor:'#101827',mask:[page.locator('.account-email')]})
   }
   await page.goto('/')
-  await click('OK')
+  await click('Crear proyecto')
   await click('Niveles')
   await click('Crear con IA')
   if(example)await click('Crear bosque de plataformas (gratis)')
@@ -136,7 +136,7 @@ try{
     await page.keyboard.press('Escape')
   }
   await page.reload()
-  await click('OK')
+  await click('Crear proyecto')
   if(!await page.locator('.level-workspace:visible').count())await click('Niveles')
   await click('Crear con IA')
   await page.locator('.scene-recent button').filter({hasText:level.name}).first().click()

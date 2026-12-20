@@ -4,12 +4,15 @@
 // preview is a lightweight `rawToPreview` descriptor ({ url, width, height,
 // provider }). The url is a PNG data-URL used for both the thumbnail and the
 // download, so no multi-MB pixel buffer is held in React state/props.
-export function RawAIPreview({ items, hint = 'Raw AI image (before the app pixelizes it):' }) {
+import { useI18n } from '../../i18n.jsx'
+
+export function RawAIPreview({ items }) {
+  const { tr } = useI18n()
   const shots = (items || []).filter(it => it?.preview?.url)
   if (!shots.length) return null
   return (
     <div className="ai-raw-preview">
-      <div className="ai-hint">{hint}</div>
+      <span className="field-label">{tr('Imagen original, antes de convertirla', 'Original image, before conversion')}</span>
       <div className="ai-raw-row">
         {shots.map(({ label, preview }) => (
           <figure className="ai-raw-shot" key={label}>
@@ -17,11 +20,11 @@ export function RawAIPreview({ items, hint = 'Raw AI image (before the app pixel
             <div className="ai-raw-meta">
               <figcaption className="ai-raw-cap">{label} · {preview.width}×{preview.height}</figcaption>
               <a
-                className="ai-preset-chip ai-raw-dl"
+                className="filter-chip ai-raw-dl"
                 href={preview.url}
                 download={`ai-raw-${label.toLowerCase()}-${preview.provider}-${preview.width}x${preview.height}.png`}
               >
-                Download PNG
+                {tr('Descargar PNG', 'Download PNG')}
               </a>
             </div>
           </figure>

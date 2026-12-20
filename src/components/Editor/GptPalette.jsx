@@ -8,6 +8,7 @@ import {tilesFromDefinition} from '../../core/tilesetDefinition.js'
 import {computeIndexMap} from '../../core/autotile.js'
 import {variantAtlas,visualIndex} from '../../core/tileVariants.js'
 import {ColorRow} from '../ui/ColorRow.jsx'
+import {Btn} from '../ui/Btn.jsx'
 import {useI18n} from '../../i18n.jsx'
 
 function preview(tiles,size){
@@ -34,7 +35,7 @@ function Field({label,locked,onLock,es,children}){
   return <div className="sheet-field">
     <div className="sheet-head">
       <span className="field-label">{label}</span>
-      {onLock&&<button type="button" className={`sheet-lock${locked?' on':''}`} aria-pressed={!!locked} onClick={onLock}
+      {onLock&&<button type="button" className={`sheet-lock${locked?' on':''}`} aria-pressed={!!locked} onClick={onLock} aria-label={(es?'Fijar ':'Lock ')+label}
         title={es?'Un campo fijo no cambia al pedir otra propuesta':'A locked field keeps its value on new proposals'}>
         {locked?(es?'Fijo':'Locked'):(es?'Fijar':'Lock')}</button>}
     </div>
@@ -65,13 +66,14 @@ export function GptPalette({onApply,locked,size}){
     {COLOR_KEYS.map(c=><ColorRow key={c} label={es?COLOR_ES[c]:c} value={sheet[k][c]} onChange={v=>setColor(k,c,v)}/>)}
   </Field>
   return <div className="ai-panel">
-    <textarea className="ai-prompt" value={prompt} disabled={loading} maxLength={1200}
+    <textarea className="ai-prompt" rows={4} aria-label={es?'Descripción del tileset':'Tileset description'} value={prompt} disabled={loading} maxLength={1200}
       placeholder={es?'Ej. Césped verde con flores amarillas sobre tierra con ladrillos':'Green grass with yellow flowers over brick earth'}
       onChange={e=>setPrompt(e.target.value)} />
-    <small>{es?'Solo se envía tu descripción · 1 unidad':'Only your description is sent · 1 unit'}</small>
-    <button className="filter-chip on" onClick={loading?cancel:propose} disabled={!prompt.trim()}>
-      {loading?(es?'Cancelar':'Cancel'):sheet?(es?'Proponer otra vez':'Propose again'):(es?'Proponer diseño':'Preview design')}
-    </button>
+    <Btn full variant={loading?'outline':sheet?'outline':'primary'} onClick={loading?cancel:propose} disabled={!prompt.trim()}>
+      {loading?(es?'Cancelar':'Cancel'):sheet?(es?'Proponer otra vez · 1 unidad':'Propose again · 1 unit'):(es?'Proponer diseño · 1 unidad':'Propose design · 1 unit')}
+    </Btn>
+    {loading&&<p className="hint" role="status">{es?'GPT está preparando la propuesta…':'GPT is working on the proposal…'}</p>}
+    {!sheet&&!loading&&<p className="hint">{es?'Verás la propuesta y podrás cambiarla antes de aplicarla.':'You will see the proposal and can change it before applying.'}</p>}
     {error&&<small role="alert">{error==='Invalid GPT palette'?(es?'La propuesta no es válida. Vuelve a intentarlo.':'Invalid proposal. Please try again.'):error}</small>}
     {sheet&&<div className="platform-sheet">
       {url&&<img style={{width:'100%',imageRendering:'pixelated'}} src={url} alt={sheet.name}/>}
@@ -111,9 +113,9 @@ export function GptPalette({onApply,locked,size}){
         </div>
       </Field>
       {locked&&<small>{es?'Hay ediciones manuales protegidas.':'Manual edits protected.'}</small>}
-      <button className="filter-chip on" disabled={locked||issues.length>0} onClick={()=>{
+      <Btn full variant="primary" disabled={locked||issues.length>0} onClick={()=>{
         if(window.confirm(es?'¿Reemplazar el diseño actual por esta ficha?':'Replace the current design with this sheet?'))onApply(specFromSheet(sheet))
-      }}>{es?'Aplicar ficha':'Apply sheet'}</button>
+      }}>{es?'Usar este diseño':'Use this design'}</Btn>
     </div>}
   </div>
 }

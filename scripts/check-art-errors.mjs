@@ -20,7 +20,7 @@ try{
     return route.fulfill({status:502,json:{code:'output_limit',restored:true}})
   })
   await page.goto('/')
-  await click('OK')
+  await click('Crear proyecto')
   await click('Niveles')
   await click('Crear con IA')
   await page.locator('#scene-description').fill('Bosque mágico fluorescente con árboles y cristales. '.repeat(40))

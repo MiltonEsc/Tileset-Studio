@@ -12,14 +12,14 @@ try{
     'export async function requestArt({prompt}){return {text:JSON.stringify({biomeId:"forest",seed:4242,colors:{border:"#132133",primary:"#338955",secondary:"#247442",highlight:"#b4d662",shadow:"#163939"}})}}'}))
   await page.goto('http://127.0.0.1:3000/')
   const click=text=>page.getByText(text,{exact:true}).first().click()
-  await click('OK')
+  await click('Crear proyecto')
   await click('Explorar plantillas')
   await page.locator('.lib-search:focus').waitFor()
   await click('Importar imagen')
   await page.locator('.ai-import input[type=file]').waitFor({state:'attached'})
-  await click('Crear con GPT')
+  await click('Describir con GPT')
   await page.locator('textarea[placeholder*="Bosque"]').fill('Bosque de esmeralda')
-  await click('Proponer diseño')
+  await click('Proponer diseño · 1 unidad')
   if(!mock){
     await page.getByRole('alert').filter({hasText:/sesión/}).waitFor()
   }else{

@@ -1,4 +1,4 @@
-// Smoke test of the editable platform sheet ("Crear con GPT") with a mocked
+// Smoke test of the editable platform sheet ("Describir con GPT") with a mocked
 // model: the proposal shows as a sheet, a field edit redraws the preview, a
 // locked field survives a second proposal, and applying loads the tileset.
 //   node scripts/check-sheet.mjs   (needs the Docker app on :3080)
@@ -21,10 +21,10 @@ try{
   await page.request.post('/api/auth/signup',{data:{email:randomUUID()+'@example.invalid',password:randomUUID()}})
   const click=label=>page.getByText(label,{exact:true}).filter({visible:true}).first().click()
   await page.goto('/')
-  await click('OK')
-  await click('Crear con GPT')
+  await click('Crear proyecto')
+  await click('Describir con GPT')
   await page.locator('.ai-prompt:visible').fill('césped sobre ladrillo')
-  await click('Proponer diseño')
+  await click('Proponer diseño · 1 unidad')
   const sheet=page.locator('.platform-sheet:visible')
   await sheet.waitFor()
   const body=sheet.locator('select').first()
@@ -33,13 +33,13 @@ try{
   await body.selectOption('brick')
   await page.waitForFunction(b=>document.querySelector('.platform-sheet img')?.src!==b,before)
   await sheet.locator('.sheet-lock').first().click()
-  await click('Proponer otra vez')
+  await click('Proponer otra vez · 1 unidad')
   await page.waitForFunction(()=>true)
   await page.waitForTimeout(800)
   assert.equal(calls,2)
   assert.equal(await body.inputValue(),'brick','locked body survives the new proposal')
   await sheet.screenshot({path:'node_modules/sheet.png'})
-  await click('Aplicar ficha')
+  await click('Usar este diseño')
   await page.waitForTimeout(1500)
   await page.locator('.stage').first().screenshot({path:'node_modules/sheet-applied.png'})
   console.log('sheet smoke OK')

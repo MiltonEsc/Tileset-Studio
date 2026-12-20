@@ -52,7 +52,7 @@ try{
     await page.locator('.lib-head:visible').getByText('Guardar',{exact:true}).click()
     return (await request).postDataJSON().definition
   }
-  await click('OK')
+  await click('Crear proyecto')
   await click('Forest')
   await step('edit')
   await page.locator('.main-canvas').click({position:{x:90,y:40}})

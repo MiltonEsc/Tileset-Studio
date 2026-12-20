@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useI18n } from '../../i18n.jsx'
 import { Btn } from '../ui/Btn.jsx'
 import { GridThumb } from './GridThumb.jsx'
 import { useAIModel } from '../../hooks/useAIModel.js'
@@ -11,6 +12,7 @@ import { GENERATORS } from '../../core/levelGenerator.js'
 // Each card carries a generator + params, so clicking it generates the level
 // deterministically (the model never emits the raw grid).
 export function LevelIdeaPanel({ level }) {
+  const { tr } = useI18n()
   const [theme, setTheme] = useState('')
   const [ideas, setIdeas] = useState(null)
   const { cancel, loading, error, run } = useAIModel()
@@ -40,27 +42,27 @@ export function LevelIdeaPanel({ level }) {
 
   return (
     <div className="gen-panel">
-      <div className="ai-hint">Describe a vibe and let the assistant propose level concepts. Click one to generate it.</div>
+      <p className="hint">{tr('Describe un ambiente y elige entre las propuestas.', 'Describe a mood and pick one of the proposals.')}</p>
       <textarea
         className="text-input"
         rows={2}
-        placeholder="e.g. flooded forest ruins, tight panic dungeon…"
+        aria-label={tr('Ambiente del nivel', 'Level mood')} placeholder={tr('p. ej. ruinas inundadas en un bosque', 'e.g. flooded forest ruins')}
         value={theme}
         onChange={e => setTheme(e.target.value)}
         disabled={loading}
       />
-      {loading && <button type="button" className="filter-chip" onClick={cancel}>Cancel</button>}
-      <Btn size="sm" variant="primary" icon="spark" full onClick={suggest} disabled={loading}>
-        {loading ? 'Thinking…' : 'Suggest ideas'}
+      {loading && <button type="button" className="filter-chip" onClick={cancel}>{tr('Cancelar', 'Cancel')}</button>}
+      <Btn size="sm" variant="solid" icon="spark" full onClick={suggest} disabled={loading}>
+        {loading ? tr('Pensando…', 'Thinking…') : tr('Proponer ideas · 1 unidad', 'Suggest ideas · 1 unit')}
       </Btn>
 
       {error && <div className="ai-error">{error}</div>}
-      {ideas && ideas.length === 0 && !error && <div className="ai-hint">No usable ideas came back — try again.</div>}
+      {ideas && ideas.length === 0 && !error && <div className="ai-hint">{tr('No llegó ninguna idea válida. Vuelve a intentarlo.', 'No usable ideas came back. Try again.')}</div>}
 
       {ideas && ideas.length > 0 && (
         <div className="idea-list">
           {ideas.map((idea, i) => (
-            <button key={i} className="idea-card" onClick={() => applyIdea(idea)} title={`Generate "${idea.name}"`}>
+            <button key={i} className="idea-card" onClick={() => applyIdea(idea)} title={tr(`Generar “${idea.name}”`, `Generate “${idea.name}”`)}>
               <div className="idea-thumb">
                 <GridThumb grid={idea.grid} width={idea.w} height={idea.h} />
               </div>

@@ -7,7 +7,7 @@ try{
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
  await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3000/')?r.continue():r.abort())
  await p.goto('http://127.0.0.1:3000/')
- await p.getByText('OK',{exact:true}).first().click()
+ await p.getByText('Crear proyecto',{exact:true}).first().click()
  await p.getByText('Niveles',{exact:true}).first().click()
  const lib=p.locator('.library:visible').last()
  await lib.waitFor({timeout:5000})

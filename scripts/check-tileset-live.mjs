@@ -21,7 +21,7 @@ try{
   await page.request.post('/api/auth/signup',{data:{email:randomUUID()+'@example.invalid',password:randomUUID()}})
   const click=label=>page.getByText(label,{exact:true}).filter({visible:true}).first().click()
   await page.goto('/')
-  await click('OK')
+  await click('Crear proyecto')
   await page.waitForTimeout(1500)
   for(const [n,prompt] of prompts.entries()){
     if(!await page.locator('.ai-prompt:visible').count())await click('Imagen con OpenAI')

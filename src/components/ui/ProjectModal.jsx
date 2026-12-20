@@ -1,5 +1,6 @@
 import { colorAtlas, recolor } from '../../core/palette.js'
 import { useState, useMemo, useRef, useEffect } from 'react'
+import { Btn } from './Btn.jsx'
 import { useI18n } from '../../i18n.jsx'
 import { sceneProject, profiles } from '../../core/scenes.js'
 import { decodeGrid } from '../../core/materialGrid.js'
@@ -36,7 +37,7 @@ function Preview({ project }) {
 export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm, onCancel }) {
   const { language } = useI18n()
   const es = language === 'es'
-  const [name, setName] = useState(initialName)
+  const [name, setName] = useState(es && initialName === 'Untitled' ? 'Sin título' : initialName)
   const [size, setSize] = useState(initialSize)
   const [id,setId] = useState('classic')
   const template=id!=='classic'
@@ -49,20 +50,20 @@ export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm,
     <div className="project-modal-overlay">
       <div className="project-modal" role="dialog" aria-modal="true" aria-labelledby="project-title"
         onKeyDown={e => { if (e.key === 'Escape') onCancel() }}>
-        <div id="project-title" className="project-modal-title">{es ? 'Nuevo proyecto' : 'New project'}</div>
+        <h2 id="project-title" className="project-modal-title">{es ? 'Nuevo proyecto' : 'New project'}</h2>
         <label className="project-field">
           <span className="project-field-label">{es ? 'Nombre' : 'Name'}</span>
           <input autoFocus className="text-input" value={name} onChange={e => setName(e.target.value)} />
         </label>
         <label className="project-field">
-          <span className="project-field-label">{es ? 'Perfil' : 'Profile'}</span>
+          <span className="project-field-label">{es ? 'Punto de partida' : 'Starting point'}</span>
           <select className="text-input" value={id} onChange={e => {setId(e.target.value);if(e.target.value==='retro') setSize(16)}}>
-            <option value="classic">{es ? 'Clásico' : 'Classic'}</option>
+            <option value="classic">{es ? 'En blanco' : 'Blank'}</option>
             {Object.entries(profiles).map(([key,labels])=><option key={key} value={key}>{labels[es?0:1]}</option>)}
           </select>
         </label>
         <div className="project-field">
-          <span className="project-field-label">{es ? 'Tamaño de celda' : 'Tile size'}</span>
+          <span className="project-field-label">{es ? 'Tamaño de tile' : 'Tile size'}</span>
           <div className="project-size-grid">
             {[8,16,32,64].map(s => (
               <button key={s} aria-pressed={size === s} className={'project-size-btn' + (size === s ? ' on' : '')}
@@ -77,15 +78,15 @@ export function ProjectModal({ initialName, initialSize, initialSeed, onConfirm,
               onChange={e => setSeed(e.target.value)} />
           </label>
           {project ? <Preview project={project} /> : <span role="alert">0 – 4294967295</span>}
-          <div className="project-field-label">{es ? 'Al crear se reemplazarán el nivel y el tileset actuales. Guarda antes los cambios.' :
+          <div className="project-hint">{es ? 'Al crear se reemplazarán el nivel y el tileset actuales. Guarda antes los cambios.' :
             'Creating replaces the current level and tileset. Save your changes first.'}</div>
         </>}
         <div className="project-modal-actions">
-          <button className="project-size-btn" onClick={onCancel}>{es ? 'Cancelar' : 'Cancel'}</button>
-          <button className="ai-generate-btn" disabled={template && !valid}
-            onClick={() => onConfirm({ name:name.trim() || 'Untitled', size, project })}>
-            {id==='meadow' ? (es ? 'Crear pradera' : 'Create meadow') : template ? (es ? 'Crear escena' : 'Create scene') : 'OK'}
-          </button>
+          <Btn variant="outline" onClick={onCancel}>{es ? 'Cancelar' : 'Cancel'}</Btn>
+          <Btn variant="primary" disabled={template && !valid}
+            onClick={() => onConfirm({ name:name.trim() || (es ? 'Sin título' : 'Untitled'), size, project })}>
+            {es ? 'Crear proyecto' : 'Create project'}
+          </Btn>
         </div>
       </div>
     </div>

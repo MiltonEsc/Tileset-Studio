@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Btn } from '../ui/Btn.jsx'
 import { Section } from '../ui/Section.jsx'
 import { Segmented } from '../ui/Segmented.jsx'
-import { Icon } from '../ui/Icon.jsx'
+import { useI18n } from '../../i18n.jsx'
 import { generateText } from '../../core/aiText.js'
 import {
   validateTileJson,
@@ -16,6 +16,8 @@ import {
 } from '../../core/jsonTileCodec.js'
 
 export function JsonImportExport({ drawing, tileSize, setTileSize }) {
+  const { tr } = useI18n()
+  const [copied, setCopied] = useState(false)
   const [dragHover, setDragHover] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [pasteText, setPasteText] = useState('')
@@ -98,7 +100,8 @@ export function JsonImportExport({ drawing, tileSize, setTileSize }) {
   const handleCopy = async () => {
     const jsonStr = exportTileJson("custom-tile", drawing.committedPixels, tileSize)
     await copyTileJson(jsonStr)
-    alert("JSON copied to clipboard!")
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
   
   const handleAIGenerate = async () => {
@@ -128,7 +131,7 @@ Do not output anything else but the raw JSON.`
       
       const res = validateTileJson(cleanText)
       if (!res.valid) {
-        setAiError('Generated JSON was invalid: ' + res.errors.join(', '))
+        setAiError(tr('GPT devolvió un dibujo no válido: ', 'GPT returned an invalid drawing: ') + res.errors.join(', '))
         return
       }
       
@@ -141,7 +144,7 @@ Do not output anything else but the raw JSON.`
       setAiModalOpen(false)
       setAiPrompt('')
     } catch (err) {
-      setAiError(err.message || 'Generation failed.')
+      setAiError(err.message || tr('No se pudo generar.', 'Generation failed.'))
     } finally {
       setAiLoading(false)
     }
@@ -172,165 +175,67 @@ Do not output anything else but the raw JSON.`
   const currentSeamless = validateSeamlessEdges(currentData).valid
 
   return (
-    <Section title="JSON Import/Export" icon="code">
-      <div 
-        className={`drop-zone ${dragHover ? 'hover' : ''}`}
-        onDragOver={(e) => { e.preventDefault(); setDragHover(true) }}
-        onDragLeave={() => setDragHover(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDragHover(false)
-          handleFile(e.dataTransfer.files[0])
-        }}
-        style={{
-          border: '2px dashed var(--border)',
-          borderRadius: 6,
-          padding: 16,
-          textAlign: 'center',
-          marginBottom: 12,
-          color: 'var(--ink-dim)'
-        }}
-      >
-        Drop JSON file here
-      </div>
-      
-      <div className="row-btns">
-        <Btn size="sm" variant="outline" icon="upload" full onClick={() => setModalOpen(true)}>Paste JSON</Btn>
-        <Btn size="sm" variant="outline" icon="upload" full onClick={() => fileInputRef.current?.click()}>File JSON</Btn>
-        <input type="file" ref={fileInputRef} accept=".json" style={{display: 'none'}} onChange={(e) => handleFile(e.target.files[0])} />
-      </div>
-      <div className="row-btns" style={{ marginTop: 8 }}>
-        <Btn size="sm" variant="outline" icon="download" full onClick={handleExport}>Export JSON</Btn>
-        <Btn size="sm" variant="outline" icon="copy" full onClick={handleCopy}>Copy JSON</Btn>
-      </div>
-      <div className="row-btns" style={{ marginTop: 8 }}>
-        <Btn size="sm" variant="outline" icon="spark" full onClick={() => setAiModalOpen(true)}>Generate with AI</Btn>
+    <Section title={tr('Datos del dibujo', 'Drawing data')} icon="code" defaultOpen={false}>
+      <div className="json-tools">
+        <div className="field-row">
+          <span className="field-label">{tr('Tamaño', 'Size')}</span>
+          <Segmented full size="sm" value={tileSize} label={tr('Tamaño del dibujo', 'Drawing size')}
+            onChange={(sz) => {
+              const s = parseInt(sz, 10)
+              drawing.resizeCanvas(s)
+              setTileSize(s)
+            }}
+            options={[8, 16, 32, 64].map(n => ({ value: n, label: String(n) }))} />
+        </div>
+        <div className="export-info">
+          <span>{tr('Bordes repetibles', 'Repeating edges')}</span>
+          <b className={currentSeamless ? '' : 'is-warn'}>{currentSeamless ? tr('Sí', 'Yes') : tr('No', 'No')}</b>
+        </div>
+        {!currentSeamless && <Btn size="sm" variant="outline" full onClick={handleFixEdgesCanvas}>{tr('Igualar bordes', 'Match edges')}</Btn>}
+        <div className={`drop-zone ${dragHover ? 'hover' : ''}`}
+          onDragOver={(e) => { e.preventDefault(); setDragHover(true) }}
+          onDragLeave={() => setDragHover(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragHover(false)
+            handleFile(e.dataTransfer.files[0])
+          }}>
+          {tr('Suelta aquí un archivo JSON', 'Drop a JSON file here')}
+        </div>
+        <div className="btn-grid">
+          <Btn size="sm" variant="outline" icon="upload" onClick={() => fileInputRef.current?.click()}>{tr('Abrir', 'Open')}</Btn>
+          <Btn size="sm" variant="outline" icon="text" onClick={() => setModalOpen(true)}>{tr('Pegar', 'Paste')}</Btn>
+          <Btn size="sm" variant="outline" icon="download" onClick={handleExport}>{tr('Descargar', 'Download')}</Btn>
+          <Btn size="sm" variant="outline" icon="copy" onClick={handleCopy}>{copied ? tr('Copiado', 'Copied') : tr('Copiar', 'Copy')}</Btn>
+        </div>
+        <input type="file" ref={fileInputRef} accept=".json" hidden onChange={(e) => handleFile(e.target.files[0])} />
+        <button type="button" className="text-btn" onClick={() => setAiModalOpen(true)}>{tr('Generar el dibujo con GPT · 1 unidad', 'Generate the drawing with GPT · 1 unit')}</button>
       </div>
 
-      <div style={{ marginTop: 12, padding: 8, background: 'var(--bg-inset)', borderRadius: 4, fontSize: 13 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <span>Size:</span>
-          <div style={{ width: '160px' }}>
-            <Segmented
-              full
-              size="sm"
-              value={tileSize}
-              onChange={(sz) => {
-                const s = parseInt(sz, 10)
-                drawing.resizeCanvas(s)
-                setTileSize(s)
-              }}
-              options={[
-                { value: 8, label: '8' },
-                { value: 16, label: '16' },
-                { value: 32, label: '32' },
-                { value: 64, label: '64' }
-              ]}
-            />
-          </div>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-          <span>Seamless:</span>
-          <b style={{ color: currentSeamless ? 'var(--accent-success)' : 'var(--accent-warning)' }}>
-            {currentSeamless ? 'Válido' : 'Inválido'}
-          </b>
-        </div>
-        {!currentSeamless && (
-          <Btn size="sm" variant="outline" full onClick={handleFixEdgesCanvas}>Fix seamless edges</Btn>
-        )}
-      </div>
-      
       {modalOpen && (
-        <div className="modal-backdrop" style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)', zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
-        }}>
-          <div className="modal-content" style={{
-            background: 'var(--bg)',
-            padding: 24,
-            borderRadius: 8,
-            width: 500,
-            maxWidth: '90vw',
-            maxHeight: '90vh',
-            overflowY: 'auto'
-          }}>
-            <h2 style={{ margin: '0 0 16px 0', fontSize: 18 }}>Import JSON Tile</h2>
-            
-            <textarea 
-              value={pasteText}
-              onChange={handlePasteChange}
-              placeholder="Paste JSON here..."
-              style={{
-                width: '100%',
-                height: 150,
-                fontFamily: 'monospace',
-                padding: 8,
-                borderRadius: 4,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-inset)',
-                color: 'var(--ink)',
-                marginBottom: 16
-              }}
-            />
-            
-            {validationResult && (
-              <div style={{
-                padding: 12,
-                borderRadius: 4,
-                marginBottom: 16,
-                background: validationResult.success 
-                  ? (validationResult.seamless ? 'var(--bg-success)' : 'var(--bg-warning)') 
-                  : 'var(--bg-danger)',
-                border: '1px solid',
-                borderColor: validationResult.success 
-                  ? (validationResult.seamless ? 'var(--accent-success)' : 'var(--accent-warning)') 
-                  : 'var(--accent-danger)',
-              }}>
-                {validationResult.success ? (
-                  <>
-                    <h4 style={{ margin: '0 0 8px 0', color: validationResult.seamless ? 'var(--accent-success)' : 'var(--accent-warning)' }}>
-                      JSON Válido
-                    </h4>
-                    <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13 }}>
-                      <li>Nombre: {validationResult.tile.name}</li>
-                      <li>Tamaño: {validationResult.tile.size}x{validationResult.tile.size}</li>
-                      <li>Colores: {validationResult.tile.palette.length}</li>
-                      <li>
-                        Seamless: {validationResult.seamless ? 'Válido' : 'No es completamente repetible'}
-                      </li>
-                    </ul>
-                    {!validationResult.seamless && (
-                      <div style={{ marginTop: 12 }}>
-                        <p style={{ margin: '0 0 8px 0', fontSize: 13 }}>Se encontraron:</p>
-                        <ul style={{ margin: '0 0 12px 0', paddingLeft: 20, fontSize: 13 }}>
-                          {validationResult.seamlessErrors.map((err, i) => <li key={i}>{err.message}</li>)}
-                        </ul>
-                        <Btn size="sm" variant="outline" onClick={handleFixEdges}>Fix seamless edges</Btn>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <h4 style={{ margin: '0 0 8px 0', color: 'var(--accent-danger)' }}>No se pudo importar el JSON</h4>
-                    <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: 'var(--accent-danger)' }}>
-                      {validationResult.errors.map((err, i) => (
-                        <li key={i}>{err}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
+        <div className="project-modal-overlay">
+          <div className="project-modal" role="dialog" aria-modal="true" aria-labelledby="json-title">
+            <h2 id="json-title" className="project-modal-title">{tr('Importar un tile en JSON', 'Import a JSON tile')}</h2>
+            <textarea className="text-input json-text" rows={7} autoFocus value={pasteText} onChange={handlePasteChange}
+              placeholder={tr('Pega aquí el JSON', 'Paste the JSON here')} aria-label="JSON" />
+            {validationResult && (validationResult.success ? (
+              <div className={validationResult.seamless ? 'auth-notice' : 'warn-box'}>
+                <b>{validationResult.tile.name}</b> · {validationResult.tile.size}×{validationResult.tile.size} · {validationResult.tile.palette.length} {tr('colores', 'colours')}
+                {!validationResult.seamless && <>
+                  <ul>{validationResult.seamlessErrors.map((err, i) => <li key={i}>{err.message}</li>)}</ul>
+                  <Btn size="sm" variant="outline" onClick={handleFixEdges}>{tr('Igualar bordes', 'Match edges')}</Btn>
+                </>}
               </div>
-            )}
-            
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <Btn variant="outline" onClick={() => { setModalOpen(false); setPasteText(''); setValidationResult(null) }}>Cancel</Btn>
-              <Btn 
-                variant="primary" 
-                disabled={!validationResult?.success}
-                onClick={() => validationResult?.success && doImport(validationResult.tile)}
-              >
-                {validationResult?.success && !validationResult.seamless ? 'Import anyway' : 'Import'}
+            ) : (
+              <div className="ai-error" role="alert">
+                {tr('No se pudo leer el JSON:', 'Could not read the JSON:')}
+                <ul>{validationResult.errors.map((err, i) => <li key={i}>{err}</li>)}</ul>
+              </div>
+            ))}
+            <div className="project-modal-actions">
+              <Btn variant="outline" onClick={() => { setModalOpen(false); setPasteText(''); setValidationResult(null) }}>{tr('Cancelar', 'Cancel')}</Btn>
+              <Btn variant="primary" disabled={!validationResult?.success} onClick={() => validationResult?.success && doImport(validationResult.tile)}>
+                {validationResult?.success && !validationResult.seamless ? tr('Importar así', 'Import as is') : tr('Importar', 'Import')}
               </Btn>
             </div>
           </div>
@@ -338,53 +243,16 @@ Do not output anything else but the raw JSON.`
       )}
 
       {aiModalOpen && (
-        <div className="modal-backdrop" style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)', zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
-        }}>
-          <div className="modal-content" style={{
-            background: 'var(--bg)',
-            padding: 24,
-            borderRadius: 8,
-            width: 400,
-            maxWidth: '90vw',
-          }}>
-            <h2 style={{ margin: '0 0 8px 0', fontSize: 18, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Icon name="spark" size={16} /> AI JSON Tile
-            </h2>
-            <p style={{ margin: '0 0 16px 0', fontSize: 13, color: 'var(--ink-dim)' }}>
-              Describe a seamless tile (e.g. "lava rocks", "water"). GPT will generate the JSON directly.
-            </p>
-            
-            <textarea 
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="A magical forest floor with glowing mushrooms..."
-              disabled={aiLoading}
-              style={{
-                width: '100%',
-                height: 100,
-                fontFamily: 'inherit',
-                padding: 12,
-                borderRadius: 4,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-inset)',
-                color: 'var(--ink)',
-                marginBottom: 16
-              }}
-            />
-            
-            {aiError && (
-              <div style={{ padding: 12, borderRadius: 4, background: 'var(--bg-danger)', color: 'var(--accent-danger)', fontSize: 13, marginBottom: 16 }}>
-                {aiError}
-              </div>
-            )}
-            
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
-              <Btn variant="outline" onClick={() => { setAiModalOpen(false); setAiPrompt(''); setAiError('') }} disabled={aiLoading}>Cancel</Btn>
+        <div className="project-modal-overlay">
+          <div className="project-modal" role="dialog" aria-modal="true" aria-labelledby="json-ai-title">
+            <h2 id="json-ai-title" className="project-modal-title">{tr('Generar un dibujo con GPT', 'Generate a drawing with GPT')}</h2>
+            <textarea className="ai-prompt" rows={4} autoFocus value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} disabled={aiLoading}
+              aria-label={tr('Descripción', 'Description')} placeholder={tr('p. ej. suelo de bosque con setas', 'e.g. forest floor with mushrooms')} />
+            {aiError && <div className="ai-error" role="alert">{aiError}</div>}
+            <div className="project-modal-actions">
+              <Btn variant="outline" onClick={() => { setAiModalOpen(false); setAiPrompt(''); setAiError('') }} disabled={aiLoading}>{tr('Cancelar', 'Cancel')}</Btn>
               <Btn variant="primary" onClick={handleAIGenerate} disabled={aiLoading || !aiPrompt.trim()}>
-                {aiLoading ? 'Generating...' : 'Generate Tile'}
+                {aiLoading ? tr('Generando…', 'Generating…') : tr('Generar · 1 unidad', 'Generate · 1 unit')}
               </Btn>
             </div>
           </div>

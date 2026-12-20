@@ -12,7 +12,7 @@ try{
       await p.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort())
       await p.goto(origin)
       const click=text=>p.getByText(text,{exact:true}).first().click({timeout:5000})
-      await click('OK')
+      await click('Crear proyecto')
       await click('Niveles')
       const wrapper=p.locator('.level-canvas-wrapper')
       await wrapper.waitFor()

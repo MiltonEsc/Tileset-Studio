@@ -21,7 +21,7 @@ try{
  await page.fill('#auth-email',email)
  await page.fill('#auth-password',password)
  await page.locator('#auth-password').press('Enter')
- await page.getByText('OK',{exact:true}).first().click()
+ await page.getByText('Crear proyecto',{exact:true}).first().click()
  await page.locator('.lib-name:visible').fill('Test Docker')
  const saving=page.waitForResponse(r=>r.url().endsWith('/api/items/tilesets')&&r.request().method()==='POST')
  await page.locator('.lib-head:visible').getByText('Guardar',{exact:true}).click()

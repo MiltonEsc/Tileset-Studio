@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../ui/Icon.jsx'
+import { useMenuDismiss } from '../ui/AccountMenu.jsx'
 import { useI18n } from '../../i18n.jsx'
 import { packageIssues, createPackage } from '../../core/levelPackage.js'
 import { exportLevelTiled, exportLevelGodot, exportLevelUnity } from '../../core/exportLevel.js'
@@ -8,6 +9,8 @@ export function ExportMenu({exportCtx,onExportLevel,onImportLevel,exportLevelPNG
   const {t,language}=useI18n()
   const es=language==='es'
   const [open,setOpen]=useState(false)
+  const menu=useRef(null)
+  useMenuDismiss(menu)
   const [pending,setPending]=useState(null)
   const busy=!!pending
   const [error,setError]=useState(false)
@@ -27,24 +30,24 @@ export function ExportMenu({exportCtx,onExportLevel,onImportLevel,exportLevelPNG
     return ()=>{current=false}
   },[pending])
 
-  return <details onToggle={e=>setOpen(e.currentTarget.open)} onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary").focus()}}} className="level-toolbar-menu export-menu">
+  return <details ref={menu} onToggle={e=>setOpen(e.currentTarget.open)} className="level-toolbar-menu export-menu">
           <summary><Icon name="download" size={14} /> {t('export')}</summary>
           <div className="level-toolbar-popover export-popover">
-            <button disabled={busy||!!missing.length} onClick={()=>setPending(exportCtx)}>{busy?'...':es?'Paquete ZIP':'ZIP package'}</button>
+            <button disabled={busy||!!missing.length} onClick={()=>setPending(exportCtx)}>{busy?(es?'Preparando…':'Preparing…'):es?'Paquete ZIP':'ZIP package'}</button>
             {!!missing.length && <small role="alert">{es?'Faltan recursos':'Missing resources'} {missing.join(', ')}</small>}
             {error && <small role="alert">{es?'Error al crear el ZIP':'Could not create ZIP'}</small>}
-            <button onClick={onExportLevel}>Project JSON</button>
-            <button onClick={exportLevelPNG}>PNG image</button>
+            <button onClick={onExportLevel}>{es?'Proyecto (JSON)':'Project (JSON)'}</button>
+            <button onClick={exportLevelPNG}>{es?'Imagen PNG':'PNG image'}</button>
             <button onClick={() => exportLevelTiled(exportCtx)}>Tiled (.tmj)</button>
             <button onClick={() => exportLevelGodot(exportCtx)}>Godot</button>
             <button onClick={() => exportLevelUnity(exportCtx)}>Unity</button>
             <label className="level-import-action">
-              Import JSON
+              {es?'Importar proyecto (JSON)':'Import project (JSON)'}
               <input type="file" accept=".json" onChange={e => {
                 const file = e.target.files?.[0]
                 e.target.value = ''
                 if (!file) return
-                askSafety({ title: `Import “${file.name}”`, message: 'Importing will replace the current canvas with the selected project file.', confirmLabel: 'Import level' },
+                askSafety({ title: es?`Importar “${file.name}”`:`Import “${file.name}”`, message: es?'Sustituye al nivel que tienes abierto.':'It replaces the level you have open.', confirmLabel: es?'Importar nivel':'Import level' },
                   () => onImportLevel({ target: { files: [file], value: '' } }))
               }} />
             </label>

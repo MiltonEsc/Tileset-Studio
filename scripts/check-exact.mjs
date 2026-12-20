@@ -45,7 +45,7 @@ try{
   const click=label=>page.getByText(label,{exact:true}).filter({visible:true}).first().click()
   const open=async()=>{
     await page.goto('/')
-    await click('OK')
+    await click('Crear proyecto')
     if(!await page.locator('.level-workspace:visible').count())await click('Niveles')
     await click('Crear con IA')
   }
@@ -122,7 +122,7 @@ try{
     await click('Animar part\u00edculas')
   }
   await page.reload()
-  await click('OK')
+  await click('Crear proyecto')
   if(!await page.locator('.level-workspace:visible').count())await click('Niveles')
   await click('Crear con IA')
   await page.locator('.scene-recent button').filter({hasText:title}).click()

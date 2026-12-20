@@ -16,7 +16,7 @@ export async function reviewPackage({page,click,menu,openFile,download,shot}) {
   Object.assign(project.placed_props[0],{flipX:true})
   const path='docs/fixtures/pattern.json'
   if(!stone)fs.writeFileSync(path,JSON.stringify(project))
-  await click('OK')
+  await click('Crear proyecto')
   await click('Niveles')
   await openFile('docs/fixtures/objects.json')
   await menu()

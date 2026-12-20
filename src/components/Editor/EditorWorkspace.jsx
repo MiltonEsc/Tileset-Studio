@@ -36,15 +36,14 @@ const QUICK_SWATCHES = ['#ef6f6f', '#e84d4d', '#e8902f', '#f2c94c', '#5fc96a', '
 
 // Hand-draw tools for the Draw mode sidebar (same set the drawing hook supports).
 const DRAW_TOOLS = [
-  { id: 'pencil',     icon: 'brush',  label: 'Pencil' },
-  { id: 'eraser',     icon: 'eraser', label: 'Eraser' },
-  { id: 'fill',       icon: 'bucket', label: 'Fill' },
-  { id: 'line',       icon: 'rect',   label: 'Line' },
-  { id: 'rect',       icon: 'rect',   label: 'Rect' },
-  { id: 'rectFill',   icon: 'rect',   label: 'RectF' },
-  { id: 'eyedropper', icon: 'picker', label: 'Pick' },
+  { id: 'pencil',     icon: 'pencil',   label: ['Lápiz', 'Pencil'] },
+  { id: 'eraser',     icon: 'eraser',   label: ['Borrador', 'Eraser'] },
+  { id: 'fill',       icon: 'bucket',   label: ['Rellenar', 'Fill'] },
+  { id: 'line',       icon: 'line',     label: ['Línea', 'Line'] },
+  { id: 'rect',       icon: 'rect',     label: ['Marco', 'Frame'] },
+  { id: 'rectFill',   icon: 'rectFill', label: ['Bloque', 'Block'] },
+  { id: 'eyedropper', icon: 'picker',   label: ['Color', 'Pick'] },
 ]
-
 
 // Zoom bounds — shared by the Manual draw canvas and the Procedural sheet
 // (wheel + −/+/Fit), matching the Assets view.
@@ -55,7 +54,7 @@ const fitTileZoom  = (size) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.floor(
 const fitSheetZoom = (size) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM,
   Math.floor(Math.min(540 / (8 * size), 430 / (6 * size)))))
 
-function SheetCanvas({ tiles, tileSize, scale, className, onZoomChange, onSelectTile, markedTiles, frames, active = true, smooth = false }) {
+function SheetCanvas({ tiles, tileSize, scale, className, onZoomChange, onSelectTile, markedTiles, frames, active = true, smooth = false, hint }) {
   const ref = useRef(null)
   const nativesRef = useRef([])
   const [frameIdx, setFrameIdx] = useState(0)
@@ -129,26 +128,138 @@ function SheetCanvas({ tiles, tileSize, scale, className, onZoomChange, onSelect
       className={className}
       onClick={handleClick}
       style={{ imageRendering: smooth ? 'auto' : 'pixelated', ...(onSelectTile ? { cursor: 'pointer' } : {}) }}
-      title={onSelectTile ? 'Click a tile to edit it' : undefined}
+      title={onSelectTile ? hint : undefined}
     />
   )
 }
 
-const OVERRIDE_TOOLS = [
-  ['pencil', 'Pencil'],
-  ['eraser', 'Eraser'],
-  ['fill', 'Fill'],
-  ['eyedropper', 'Pick'],
+const OVERRIDE_TOOLS = DRAW_TOOLS.filter(tool => ['pencil', 'eraser', 'fill', 'eyedropper'].includes(tool.id))
+
+function ToolGrid({ tools, value, onChange, es }) {
+  return (
+    <div className="tool-grid">
+      {tools.map(({ id, icon, label }) => (
+        <button key={id} type="button" className={`tool-btn ${value === id ? 'on' : ''}`} aria-pressed={value === id} onClick={() => onChange(id)}>
+          <Icon name={icon} size={18} /><span>{label[es ? 0 : 1]}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ZoomControl({ value, onStep, onFit, min, max, es }) {
+  return (
+    <div className="zoom-ctrl">
+      <button type="button" onClick={() => onStep(-1)} disabled={min} aria-label={es ? 'Alejar' : 'Zoom out'} title={es ? 'Alejar' : 'Zoom out'}><Icon name="minus" size={14} /></button>
+      <span>{value}</span>
+      <button type="button" onClick={() => onStep(1)} disabled={max} aria-label={es ? 'Acercar' : 'Zoom in'} title={es ? 'Acercar' : 'Zoom in'}><Icon name="plus" size={14} /></button>
+      <button type="button" onClick={onFit} aria-label={es ? 'Ajustar a la vista' : 'Fit to view'} title={es ? 'Ajustar a la vista' : 'Fit to view'}><Icon name="fit" size={14} /></button>
+    </div>
+  )
+}
+
+// Every way to start a tileset, with what it does and what it costs.
+const METHODS = [
+  ['gpt', 'text', ['Describir con GPT', 'Describe with GPT'], ['GPT elige materiales y colores; se dibuja por código', 'GPT picks materials and colours; drawn by code'], ['1 unidad', '1 unit']],
+  ['image', 'spark', ['Imagen con OpenAI', 'OpenAI image'], ['Material ilustrado, con tu estilo si quieres', 'Illustrated material, in your own style'], ['5 unidades', '5 units']],
+  ['blocks', 'grid', ['Bloques geométricos', 'Geometric blocks'], ['Marcos, figuras y relieve a tu medida', 'Frames, figures and relief to your taste'], null],
+  ['templates', 'folder', ['Plantillas', 'Templates'], ['Biomas y terrenos listos para editar', 'Ready-made biomes and grounds'], null],
+  ['import', 'upload', ['Importar imagen', 'Import image'], ['Convierte un PNG o JPG en tileset', 'Turn a PNG or JPG into a tileset'], null],
+  ['draw', 'pencil', ['Dibujar a mano', 'Draw by hand'], ['Pinta un tile y se generan los demás', 'Paint one tile and get the rest'], null],
 ]
+
+function CreateMethods({ es, onPick }) {
+  const lang = es ? 0 : 1
+  return (
+    <div className="create-methods">
+      <h2 className="panel-title">{es ? 'Crear un tileset' : 'Create a tileset'}</h2>
+      {METHODS.map(([id, icon, title, copy, cost]) => (
+        <button key={id} type="button" className="method" data-method={id} onClick={() => onPick(id)}>
+          <Icon name={icon} size={18} />
+          <span className="method-text"><b>{title[lang]}</b><small>{copy[lang]}</small></span>
+          {cost && <span className="method-cost">{cost[lang]}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Name and save, next to the steps so they are reachable from all of them.
+function SaveTileset({ defaultName, onSave, disabled, primary, es }) {
+  const [name, setName] = useState(defaultName)
+  const [state, setState] = useState('')
+  useEffect(() => { setName(defaultName) }, [defaultName])
+  useEffect(() => {
+    if (state !== 'done') return
+    const timer = setTimeout(() => setState(''), 2000)
+    return () => clearTimeout(timer)
+  }, [state])
+  const submit = async e => {
+    e.preventDefault()
+    if (state === 'busy') return
+    setState('busy')
+    setState(await onSave(name.trim() || defaultName) ? 'done' : 'error')
+  }
+  return (
+    <form className="save-tileset" onSubmit={submit}>
+      <input className="text-input" value={name} maxLength={60} onChange={e => setName(e.target.value)}
+        placeholder={defaultName} aria-label={es ? 'Nombre del tileset' : 'Tileset name'} />
+      <Btn size="sm" variant={primary ? 'primary' : 'solid'} icon="save" disabled={disabled || state === 'busy'}>
+        {state === 'busy' ? (es ? 'Guardando…' : 'Saving…') : state === 'done' ? (es ? 'Guardado' : 'Saved') : (es ? 'Guardar' : 'Save')}
+      </Btn>
+      <span className={state === 'error' ? 'save-error' : 'sr-only'} role="status">
+        {state === 'error' ? (es ? 'No se guardó' : 'Not saved') : state === 'done' ? (es ? 'Tileset guardado' : 'Tileset saved') : ''}</span>
+    </form>
+  )
+}
+
+// Saved palettes and generator settings; shared as text.
+function PresetList({ presets, onLoad, onSave, onRemove, onImport, es }) {
+  const [name, setName] = useState('')
+  const [note, setNote] = useState('')
+  const copy = async preset => {
+    const data = JSON.stringify(preset)
+    try { await navigator.clipboard.writeText(data); setNote(es ? 'Copiado. Pégalo donde quieras compartirlo.' : 'Copied. Paste it wherever you want to share it.') }
+    catch { window.prompt(es ? 'Copia este texto para compartirlo:' : 'Copy this text to share it:', data) }
+  }
+  const load = () => {
+    const data = window.prompt(es ? 'Pega el texto de los ajustes:' : 'Paste the settings text:')
+    if (!data) return
+    try {
+      const preset = JSON.parse(data)
+      if (!preset.colors) throw new Error('colors')
+      onImport(preset); setNote('')
+    } catch { setNote(es ? 'Ese texto no contiene ajustes válidos.' : 'That text has no valid settings.') }
+  }
+  return (
+    <div className="preset-list">
+      <form className="field-inline" onSubmit={e => { e.preventDefault(); if (name.trim()) { onSave(name.trim()); setName('') } }}>
+        <input className="text-input" value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder={es ? 'Nombre de estos ajustes' : 'Name for these settings'} aria-label={es ? 'Nombre de los ajustes' : 'Settings name'} />
+        <Btn size="sm" variant="outline" disabled={!name.trim()}>{es ? 'Guardar' : 'Save'}</Btn>
+      </form>
+      {presets.map(p => (
+        <div key={p.id} className="preset-row">
+          <button type="button" className="preset-name" onClick={() => onLoad?.(p)}>{p.name || (es ? 'Sin nombre' : 'Untitled')}</button>
+          <button type="button" className="icon-btn" onClick={() => copy(p)} title={es ? 'Copiar para compartir' : 'Copy to share'} aria-label={es ? 'Copiar para compartir' : 'Copy to share'}><Icon name="copy" size={15} /></button>
+          <button type="button" className="icon-btn danger" title={es ? 'Eliminar' : 'Delete'} aria-label={es ? 'Eliminar' : 'Delete'}
+            onClick={() => { if (window.confirm(es ? `¿Eliminar “${p.name}”?` : `Delete “${p.name}”?`)) onRemove(p.id) }}><Icon name="trash" size={15} /></button>
+        </div>
+      ))}
+      {!presets.length && <p className="hint">{es ? 'Guarda la paleta y los ajustes actuales para reutilizarlos en otro tileset.' : 'Save the current palette and settings to reuse them in another tileset.'}</p>}
+      <button type="button" className="text-btn" onClick={load}>{es ? 'Importar desde texto' : 'Import from text'}</button>
+      {note && <p className="hint" role="status">{note}</p>}
+    </div>
+  )
+}
 
 export function EditorWorkspace({
   mode, setMode, tileSize, setTileSize, biome, onColorChange, onProceduralParamChange, onResetColors, onShuffleColors,
   onLoadPreset,onBrowseTemplates,
-  drawing, tiles, source, canRevise, onRevise, onGenerate, onAITile, onAIProcedural, onAIPlatform, platform, onRestyle, onAIRecolor, biomeId, savedCount,
+  drawing, tiles, source, canRevise, onRevise, onGenerate, onAITile, onAIProcedural, onAIPlatform, platform, onRestyle, onAIRecolor, biomeId,
   editingTile = null, overrideDraw, overriddenTiles = [],
   onEditTile, onApplyTileEdit, onCancelTileEdit, onResetTileOverride,
   animFrameCount = 1, setAnimFrameCount, canAnimate = false, animFrames = null,
-  onUseInLevel = null,
+  onUseInLevel = null, defaultName, onSave,
   active = true,
 }) {
   const { t,language } = useI18n()
@@ -161,18 +272,29 @@ export function EditorWorkspace({
   const revision=useRevisions(biome,onRevise,es)
   const canEditGPT=editing&&mode==='procedural'&&canRevise&&editingTile==null
   const revising=canEditGPT&&revision.open
-  const inScene=testing||(creating&&mode==='procedural')
+  const inScene=testing||creating
   const steps=[
     ['create','spark',es?'Crear':'Create'],['edit','brush',es?'Editar':'Edit'],
     ['test','play',es?'Probar':'Test'],['export','download',es?'Exportar':'Export'],
   ]
   const navigate=next=>{
     if(next===step||editingTile!=null)return
-    if(mode==='draw'&&(creating||editing)&&(next==='test'||next==='export'))onGenerate()
+    if(mode==='draw'&&editing&&next!=='create')onGenerate()
     setStep(next)
   }
   useEffect(()=>{panel.current.scrollTop=0},[step])
-  const [create,setCreate]=useState("")
+  // Chosen creation method ('' = the list). AI panels stay mounted once opened,
+  // so going back to the list never cancels a request already paid for.
+  const [create,setCreate]=useState('')
+  const [opened,setOpened]=useState({})
+  const pickMethod=id=>{
+    if(id==='draw'){setMode('draw');setCreate('');setStep('edit');return}
+    if(mode==='draw')setMode('procedural')
+    if(id==='templates'){onBrowseTemplates();return}
+    setOpened(o=>({...o,[id]:true}))
+    setCreate(id)
+  }
+  const method=METHODS.find(([id])=>id===create)
   const blocks=biome.proceduralParams?.blocks
   const applyBlocks=preset=>{
     if(overriddenTiles.length&&!window.confirm(es?'Se perderán los retoques hechos a mano en este tileset. ¿Continuar?':'Hand edits in this tileset will be lost. Continue?'))return
@@ -200,7 +322,7 @@ export function EditorWorkspace({
 
   // Shortcuts belong to the visible canvas. A hidden drawing must never
   // consume a scene undo, or a native text field's undo.
-  const history=revising?{undo:()=>revision.travel(false),redo:()=>revision.travel(true)}:testing?scene:exporting?null:isEditingTile?overrideDraw:mode==='draw'?drawing:null
+  const history=revising?{undo:()=>revision.travel(false),redo:()=>revision.travel(true)}:testing?scene:exporting?null:isEditingTile?overrideDraw:mode==='draw'&&editing?drawing:null
   useEffect(()=>{
     if(!active||!history)return
     const keydown=e=>{
@@ -234,7 +356,7 @@ export function EditorWorkspace({
           <Icon name={icon} size={17}/>{label}
         </button>)}
         <span className="spacer"/>
-        <span className="flow-meta">{tileSize}px &middot; {cols*rows} tiles &middot; {savedCount} {es?'guardados':'saved'}</span>
+        <SaveTileset defaultName={defaultName} onSave={onSave} disabled={!tiles||isEditingTile||revising} primary={editing||testing} es={es}/>
       </nav>
       <aside className="panel">
         <div className="panel-scroll" ref={panel}>
@@ -249,10 +371,10 @@ export function EditorWorkspace({
               onChange={setExportFormat}
               options={[...(continuous ? [{ value: '192', label: `${span * span} × 48` }] : []), { value: '48', label: '48 tiles' }, { value: '16', label: '16 tiles' }]}
             />
-            {exportFormat === '192' && <small>{es
+            {exportFormat === '192' && <small className="hint">{es
               ? `${span * span} bloques de 48 para que el dibujo continúe entre tiles. Bloque para la celda x, y: (y % ${span}) × ${span} + x % ${span}. El ZIP de escena ya lo aplica.`
               : `${span * span} blocks of 48 so the drawing continues across tiles. Block for cell x, y: (y % ${span}) × ${span} + x % ${span}. The scene ZIP already applies it.`}</small>}
-            <label className="field-label" style={{ marginTop: 12 }}>{es?'Escala':'Scale'}</label>
+            <label className="field-label">{es?'Escala':'Scale'}</label>
             <Segmented
               full
               size="sm"
@@ -264,7 +386,7 @@ export function EditorWorkspace({
               <span>{es?'Salida':'Output'}</span>
               <b>{(exportFormat === '16' ? 4 : cols) * tileSize * exportScale} × {(exportFormat === '16' ? 4 : rows) * tileSize * exportScale * exportBlocks}px</b>
             </div>
-            <Btn variant="primary" icon="download" full style={{ marginTop: 10 }} disabled={!tiles} onClick={handleExport}>{t('export')} PNG</Btn>
+            <Btn variant="primary" icon="download" full style={{ marginTop: 10 }} disabled={!tiles} onClick={handleExport}>{es?'Descargar PNG':'Download PNG'}</Btn>
           </Section>
             <SceneDownload source={source} scene={scene} es={es}/>
           </div>
@@ -275,41 +397,34 @@ export function EditorWorkspace({
             {revising&&<RevisionPanel edit={revision} es={es} base={biome}/>}
           </div>}
           <div hidden={testing||exporting||!!isEditingTile||revising}>
-          <Section title={t('mode')} icon="layers">
-            <Segmented
-              full
-              size="sm"
-              value={mode}
-              onChange={value=>{setMode(value);if(value==='draw')navigate('edit')}}
-              options={[{ value: 'procedural', label: t('procedural') }, { value: 'draw', label: t('draw') }]}
-            />
-          </Section>
+          <div hidden={!creating}>
+            {!create&&<CreateMethods es={es} onPick={pickMethod}/>}
+            {method&&<button type="button" className="method-back" onClick={()=>setCreate('')}>
+              <Icon name="back" size={16}/><span>{es?'Otras formas de crear':'Other ways to create'}</span></button>}
+            {method&&<h2 className="panel-title method-title">{method[2][es?0:1]}</h2>}
+            <div className="method-body">
+              {opened.gpt&&<div hidden={create!=='gpt'}><GptPalette key={tileSize} size={tileSize} onApply={spec=>{onLoadPreset(spec);setCreate('');navigate('edit')}} locked={!!overriddenTiles.length||editingTile!=null}/></div>}
+              {opened.image&&<div hidden={create!=='image'}><Suspense fallback={<p className="hint">{es?'Cargando…':'Loading…'}</p>}>
+                <AIProceduralPanel tileSize={tileSize} paletteHint={biome.colors}
+                  onGenerated={onAIProcedural} onPlatform={onAIPlatform} onRecolor={onAIRecolor} canRecolor={!!biomeId} />
+              </Suspense></div>}
+              {create==='blocks'&&<>
+                <p className="hint">{es?'Elige un punto de partida y ajústalo. Los colores se cambian en Editar.':'Pick a starting point and adjust it. Change the colours in Edit.'}</p>
+                <BlockPresets es={es} active={blocks?(biome.label||biome.name):null} onApply={applyBlocks}/>
+                {blocks&&<BlockControls params={biome.proceduralParams} onChange={onProceduralParamChange} es={es}/>}
+              </>}
+              {create==='import'&&<Suspense fallback={<p className="hint">{es?'Cargando…':'Loading…'}</p>}><AIProceduralPanel importOnly tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAIProcedural} onRecolor={onAIRecolor} canRecolor={!!biomeId}/></Suspense>}
+            </div>
+          </div>
 
           {mode === 'procedural' && (
             <>
-              <div hidden={!creating}>
-              <Section title={es?'Crear':'Create'} icon="spark">
-                <div className="art-create">
-                  <button aria-expanded={create==='gpt'} onClick={()=>setCreate(create==='gpt'?'':'gpt')}>{es?'Crear con GPT':'Create with GPT'}</button>
-                  <button aria-expanded={create==='blocks'} onClick={()=>setCreate(create==='blocks'?'':'blocks')}>{es?'Bloques geométricos':'Geometric blocks'}</button>
-                  <button onClick={()=>{setCreate('');onBrowseTemplates()}}>{es?'Explorar plantillas':'Browse templates'}</button>
-                  <button aria-expanded={create==='import'} onClick={()=>setCreate(create==='import'?'':'import')}>{es?'Importar imagen':'Import image'}</button>
-                </div>
-                {create==='gpt'&&<GptPalette key={tileSize} size={tileSize} onApply={spec=>{onLoadPreset(spec);navigate('edit')}} locked={!!overriddenTiles.length||editingTile!=null}/>}
-                {create==='blocks'&&<>
-                  <small>{es?'Elige un punto de partida y ajústalo. Se dibuja al momento, sin gastar unidades. Los colores se cambian en Editar.':'Pick a starting point and adjust it. Drawn instantly, no units used. Change the colours in Edit.'}</small>
-                  <BlockPresets es={es} active={blocks?(biome.label||biome.name):null} onApply={applyBlocks}/>
-                  {blocks&&<BlockControls params={biome.proceduralParams} onChange={onProceduralParamChange} es={es}/>}
-                </>}
-                {create==='import'&&<Suspense fallback="..."><AIProceduralPanel importOnly tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAIProcedural} onRecolor={onAIRecolor} canRecolor={!!biomeId}/></Suspense>}
-              </Section>
-              </div>
               <div hidden={!editing}>
               {platform&&<Section title={es?'Estilo de dibujo':'Drawing style'} icon="brush">
                 <TilesetStyle definition={platform} edited={!!overriddenTiles.length} onApply={onRestyle} es={es}/>
               </Section>}
               <Section
-                title={`${es?"Paleta":"Palette"} · ${biome.label || biome.name || 'Custom'}`}
+                title={es?"Paleta":"Palette"}
                 icon="brush"
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -318,7 +433,7 @@ export function EditorWorkspace({
                   ))}
                 </div>
                 <div className="row-btns">
-                  <Btn size="sm" variant="accentSoft" icon="dice" full onClick={onShuffleColors}>{t('shuffle')}</Btn>
+                  <Btn size="sm" variant="outline" icon="dice" full onClick={onShuffleColors}>{t('shuffle')}</Btn>
                   <Btn size="sm" variant="outline" icon="reset" full onClick={onResetColors}>{t('reset')}</Btn>
                 </div>
               </Section>
@@ -336,79 +451,21 @@ export function EditorWorkspace({
                   options={[1,2,3,4].map(n=>({value:n,label:String(n)}))}/>
               </Section>}
             <Section title={t('presetLibrary')} defaultOpen={false} icon="folder">
-              <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-                <Btn size="sm" variant="outline" full onClick={() => {
-                  const name = prompt('Preset name:')
-                  if (name) {
-                    savePreset({ name, biomeId: biome.biomeId || biomeId || biome.id, colors: biome.colors, proceduralParams: biome.proceduralParams })
-                  }
-                }}>Save Current</Btn>
-                <Btn size="sm" variant="outline" full onClick={() => {
-                  const data = prompt('Paste preset JSON:')
-                  if (data) {
-                    try {
-                      const p = JSON.parse(data)
-                      if (p.colors) importPreset(p)
-                    } catch (e) {
-                      alert('Invalid preset data')
-                    }
-                  }
-                }}>Import</Btn>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 150, overflowY: 'auto' }}>
-                {presets.map(p => (
-                  <div key={p.id} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                    <Btn size="sm" variant="outline" style={{ flex: 1, justifyContent: 'flex-start', textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis' }} onClick={() => onLoadPreset && onLoadPreset(p)}>
-                      {p.name || 'Untitled'}
-                    </Btn>
-                    <Btn size="sm" variant="outline" onClick={() => {
-                      const data = JSON.stringify(p)
-                      if (navigator.clipboard) {
-                        navigator.clipboard.writeText(data).then(() => alert('Copied to clipboard!'))
-                      } else {
-                        prompt('Copy this JSON to share:', data)
-                      }
-                    }} title="Copy JSON">Share</Btn>
-                    <Btn size="sm" variant="outline" onClick={() => {
-                      if (confirm('Delete preset?')) removePreset(p.id)
-                    }} title="Delete" aria-label="Delete"><Icon name="trash" size={14} /></Btn>
-                  </div>
-                ))}
-                {presets.length === 0 && <div className="hint" style={{ textAlign: 'center' }}>No presets saved.</div>}
-              </div>
+              <PresetList presets={presets} es={es} onLoad={onLoadPreset} onRemove={removePreset} onImport={importPreset}
+                onSave={name=>savePreset({ name, biomeId: biome.biomeId || biomeId || biome.id, colors: biome.colors, proceduralParams: biome.proceduralParams })}/>
             </Section>
               </div>
             </>
           )}
 
           {mode === 'draw' && (
-            <>
+            <div hidden={!editing}>
               <Section title={t('drawTools')} icon="brush">
-                <div className="tool-grid">
-                  {DRAW_TOOLS.map((t) => (
-                    <button
-                      key={t.id}
-                      className={`tool-btn ${drawing.tool === t.id ? 'on' : ''}`}
-                      onClick={() => drawing.setTool(t.id)}
-                      title={t.label}
-                    >
-                      <Icon name={t.icon} size={19} />
-                      <span>{t.label}</span>
-                    </button>
-                  ))}
-                </div>
-                
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
-                  <label className="field-label" style={{ margin: 0 }}>Size</label>
-                  <div style={{ flex: 1 }}>
-                    <Segmented
-                      full
-                      size="sm"
-                      value={drawing.brush}
-                      onChange={drawing.setBrush}
-                      options={[{ value: 1, label: '1px' }, { value: 2, label: '2px' }, { value: 3, label: '3px' }]}
-                    />
-                  </div>
+                <ToolGrid tools={DRAW_TOOLS} value={drawing.tool} onChange={drawing.setTool} es={es} />
+                <div className="field-row">
+                  <span className="field-label">{es?'Grosor':'Size'}</span>
+                  <Segmented full size="sm" value={drawing.brush} onChange={drawing.setBrush} label={es?'Grosor del pincel':'Brush size'}
+                    options={[{ value: 1, label: '1 px' }, { value: 2, label: '2 px' }, { value: 3, label: '3 px' }]} />
                 </div>
 
                 <div className="row-btns">
@@ -419,7 +476,7 @@ export function EditorWorkspace({
               </Section>
 
               <Section title={t('color')} icon="picker">
-                <ColorRow label="Active" value={drawing.activeColor} onChange={drawing.setActiveColor} />
+                <ColorRow label={es?"Color activo":"Active colour"} value={drawing.activeColor} onChange={drawing.setActiveColor} />
                 <div className="swatch-grid" style={{ marginTop: 8 }}>
                   {QUICK_SWATCHES.map((c) => (
                     <button
@@ -435,27 +492,22 @@ export function EditorWorkspace({
 
               <Section title={t('tilingGuide')} icon="grid" defaultOpen={false}>
                 <ul className="tiling-tips" style={{ marginTop: 0 }}>
-                  <li>Make opposite edges match.</li>
-                  <li>Keep features away from borders.</li>
-                  <li>Avoid big centered shapes.</li>
-                  <li>Check the <b>Tiled preview 3×3</b>.</li>
+                  <li>{es?'Haz que los bordes opuestos coincidan.':'Make opposite edges match.'}</li>
+                  <li>{es?'Aleja los detalles de los bordes.':'Keep features away from the edges.'}</li>
+                  <li>{es?'Evita formas grandes en el centro.':'Avoid big centred shapes.'}</li>
+                  <li>{es?'Comprueba la vista repetida 3×3.':'Check the 3×3 repeated preview.'}</li>
                 </ul>
               </Section>
               
+              <Section title={es?'Generar pieza con OpenAI':'Generate tile with OpenAI'} icon="spark" defaultOpen={false}>
+                <Suspense fallback={<p className="hint">{es?'Cargando…':'Loading…'}</p>}>
+                  <AITilePanel tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAITile} />
+                </Suspense>
+              </Section>
               <JsonImportExport drawing={drawing} tileSize={tileSize} setTileSize={setTileSize} />
-            </>
+            </div>
           )}
 
-          <div hidden={!creating}>
-          <Section title={es?'Imagen con OpenAI':'OpenAI image'} icon="spark" defaultOpen={false}>
-            <Suspense fallback={<div className="ai-hint">Loading AI…</div>}>
-              {mode === 'draw'
-                ? <AITilePanel tileSize={tileSize} paletteHint={biome.colors} onGenerated={onAITile} />
-                : <AIProceduralPanel tileSize={tileSize} paletteHint={biome.colors}
-                    onGenerated={onAIProcedural} onPlatform={onAIPlatform} onRecolor={onAIRecolor} canRecolor={!!biomeId} />}
-            </Suspense>
-          </Section>
-          </div>
           </div>
           {isEditingTile&&<div className="flow-options">
             <strong>{es?'Pieza':'Tile'} #{editingTile}</strong>
@@ -466,39 +518,18 @@ export function EditorWorkspace({
 
       <main className="stage">
         <div className="stage-toolbar">
-          <div className="biome-pill"><span className="dot" style={{ background: biome.colors.primary }} /> {biome.label||biome.name}</div>
+          <div className="biome-pill"><span className="dot" style={{ background: biome.colors.primary }} /> {defaultName}</div>
           <div className="spacer" />
           {revising?<span className="tool-meta">{es?'Semilla':'Seed'} {biome.proceduralParams?.seed??4242} &middot; {overriddenTiles.length} {es?(overriddenTiles.length===1?'retoque protegido':'retoques protegidos'):(overriddenTiles.length===1?'protected tile':'protected tiles')}</span>:
           inScene||exporting?<span className="tool-meta">
-            {exporting?'PNG '+exportFormat+' tiles':testing?(es?'Arrastra para pintar':'Drag to paint'):(es?'Vista de terreno':'Terrain preview')}
+            {exporting?'PNG · '+exportFormat+' tiles':testing?(es?'Arrastra para pintar, clic derecho para borrar':'Drag to paint, right-click to erase'):(es?'Vista previa en terreno':'Terrain preview')}
           </span>:<>
           <span className="tool-meta">
-            {isEditingTile ? `${es?'Pieza':'Editing tile'} #${editingTile}` : `${cols} × ${rows} · ${tileSize}px`}
+            {isEditingTile ? `${es?'Pieza':'Tile'} ${editingTile}` : mode==='draw' ? `${tileSize} × ${tileSize} px` : (es?'Elige una pieza para retocarla':'Pick a tile to touch it up')}
           </span>
-          <div className="zoom-ctrl">
-            {isEditingTile ? (
-              <>
-                <button onClick={() => changeOverrideZoom(-1)} disabled={overrideDraw.zoom <= MIN_ZOOM} title="Zoom out">−</button>
-                <span>{overrideDraw.zoom}×</span>
-                <button onClick={() => changeOverrideZoom(1)} disabled={overrideDraw.zoom >= MAX_ZOOM} title="Zoom in">+</button>
-                <button onClick={() => overrideDraw.setZoom(fitTileZoom(tileSize))} title="Fit to stage" style={{ fontSize: 10, padding: '0 6px' }}>{t('fit')}</button>
-              </>
-            ) : mode === 'draw' ? (
-              <>
-                <button onClick={() => changeZoom(-1)} disabled={drawing.zoom <= MIN_ZOOM} title="Zoom out">−</button>
-                <span>{drawing.zoom}×</span>
-                <button onClick={() => changeZoom(1)} disabled={drawing.zoom >= MAX_ZOOM} title="Zoom in">+</button>
-                <button onClick={() => drawing.setZoom(fitTileZoom(tileSize))} title="Fit to stage" style={{ fontSize: 10, padding: '0 6px' }}>{t('fit')}</button>
-              </>
-            ) : (
-              <>
-                <button onClick={() => changeSheetZoom(-1)} disabled={zoom <= MIN_ZOOM} title="Zoom out">−</button>
-                <span>{autoFit?'Auto':zoom+'\u00d7'}</span>
-                <button onClick={() => changeSheetZoom(1)} disabled={zoom >= MAX_ZOOM} title="Zoom in">+</button>
-                <button onClick={() => {setAutoFit(true);setZoom(fitSheetZoom(tileSize))}} title="Fit to stage" style={{ fontSize: 10, padding: '0 6px' }}>{t('fit')}</button>
-              </>
-            )}
-          </div>
+          {isEditingTile?<ZoomControl es={es} value={overrideDraw.zoom+'×'} onStep={changeOverrideZoom} onFit={()=>overrideDraw.setZoom(fitTileZoom(tileSize))} min={overrideDraw.zoom<=MIN_ZOOM} max={overrideDraw.zoom>=MAX_ZOOM}/>:
+          mode==='draw'?<ZoomControl es={es} value={drawing.zoom+'×'} onStep={changeZoom} onFit={()=>drawing.setZoom(fitTileZoom(tileSize))} min={drawing.zoom<=MIN_ZOOM} max={drawing.zoom>=MAX_ZOOM}/>:
+          <ZoomControl es={es} value={autoFit?(es?'Ajustado':'Fit'):zoom+'×'} onStep={changeSheetZoom} onFit={()=>{setAutoFit(true);setZoom(fitSheetZoom(tileSize))}} min={zoom<=MIN_ZOOM} max={zoom>=MAX_ZOOM}/>}
           </>}
         </div>
 
@@ -507,7 +538,7 @@ export function EditorWorkspace({
           inScene?<ScenePreview source={source} scene={scene} interactive={testing} active={active} es={es}/>:
           exporting?<OutputPreview source={source} format={exportFormat}/>:
           isEditingTile ? (
-            <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <div className="draw-stage">
               <div className="canvas-frame">
                 <PixelCanvas
                   pixels={overrideDraw.pixels}
@@ -519,13 +550,8 @@ export function EditorWorkspace({
                   onZoomChange={changeOverrideZoom}
                 />
               </div>
-              <div style={{ width: 170, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div className="gen-mini-row">
-                  {OVERRIDE_TOOLS.map(([id, label]) => (
-                    <button key={id} className={`gen-mini-btn ${overrideDraw.tool === id ? 'on' : ''}`}
-                      onClick={() => overrideDraw.setTool(id)} title={label}>{label}</button>
-                  ))}
-                </div>
+              <div className="tile-tools">
+                <ToolGrid tools={OVERRIDE_TOOLS} value={overrideDraw.tool} onChange={overrideDraw.setTool} es={es} />
                 <ColorRow label="Color" value={overrideDraw.activeColor} onChange={overrideDraw.setActiveColor} />
                 <div className="swatch-grid">
                   {QUICK_SWATCHES.map((c) => (
@@ -541,7 +567,7 @@ export function EditorWorkspace({
               </div>
             </div>
           ) : mode === 'draw' ? (
-            <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <div className="draw-stage">
               <div className="canvas-frame">
                 <PixelCanvas
                   pixels={drawing.pixels}
@@ -555,55 +581,33 @@ export function EditorWorkspace({
               </div>
               <div className="draw-previews">
                 <TilePreviewMosaic pixels={drawing.committedPixels} tileSize={tileSize} />
-                <small className="hint">{es?'Atlas generado':'Generated sheet'}</small>
+                <span className="tool-meta">{es?'Tileset generado':'Generated sheet'}</span>
                 <SheetCanvas tiles={tiles} tileSize={tileSize} scale={1} className="preview-canvas"
-                  onSelectTile={onEditTile} markedTiles={overriddenTiles} active={active}/>
+                  onSelectTile={onEditTile} hint={es?'Clic en una pieza para retocarla':'Click a tile to touch it up'} markedTiles={overriddenTiles} active={active}/>
               </div>
             </div>
           ) : (
             <div className={autoFit?'canvas-frame sheet-fit':'canvas-frame'}>
               <SheetCanvas tiles={tiles} tileSize={tileSize} scale={zoom} className="main-canvas"
-                onZoomChange={changeSheetZoom} onSelectTile={onEditTile} markedTiles={overriddenTiles}
+                onZoomChange={changeSheetZoom} onSelectTile={onEditTile} hint={es?'Clic en una pieza para retocarla':'Click a tile to touch it up'} markedTiles={overriddenTiles}
                 frames={animFrames} active={active} smooth={biome.smooth || false} />
             </div>
           )}
         </div>
 
-        <div className="stage-actions">
+        {(revising||isEditingTile||testing||(editing&&mode==='draw'))&&<div className="stage-actions">
           {revising?(revision.draft?<>
             <Btn variant="outline" onClick={revision.discard}>{es?'Descartar':'Discard'}</Btn>
-            <Btn variant="primary" icon="brush" disabled={revision.loading} onClick={revision.commit}>{es?'Aplicar cambios':'Apply changes'}</Btn>
+            <Btn variant="primary" disabled={revision.loading} onClick={revision.commit}>{es?'Aplicar cambios':'Apply changes'}</Btn>
           </>:<span className="hint">{es?'Pide cambios y revisa la propuesta antes de aplicarla.':'Request changes and review before applying.'}</span>):
-          isEditingTile ? (
-            <>
-              <Btn variant="outline" icon="reset" onClick={onCancelTileEdit}>{es?'Cancelar':'Cancel'}</Btn>
-              <Btn variant="danger" icon="trash" onClick={onResetTileOverride}
-                disabled={!overriddenTiles.includes(editingTile)}>
-                {es?'Quitar retoque':'Remove override'}
-              </Btn>
-              <Btn variant="primary" size="lg" icon="save" onClick={onApplyTileEdit}>{es?'Aplicar pieza':'Apply tile'}</Btn>
-            </>
-          ) : exporting ? <span className="hint">{es?'La escala y el formato solo se aplican al PNG.':'Scale and format apply only to PNG.'}</span> :
-          testing ? <>
-            <Btn icon="layers" variant="outline" onClick={onUseInLevel}>{es?'Agregar tileset al nivel':'Add tileset to level'}</Btn>
-            <Btn icon="download" variant="primary" onClick={()=>navigate('export')}>{es?'Exportar':'Export'}</Btn>
-          </> : creating&&mode==='procedural'?<>
-            <Btn icon="brush" variant="primary" onClick={()=>navigate('edit')}>{es?'Editar tileset':'Edit tileset'}</Btn>
-            <Btn icon="play" variant="outline" onClick={()=>navigate('test')}>{es?'Probar escena':'Test scene'}</Btn>
-          </> : (
-            <>
-              {mode==='procedural'&&<small className="flow-tip">{es?'Elige una pieza para editarla.':'Select a tile to edit it.'}</small>}
-              <Btn variant="primary" size="lg" icon="grid" onClick={onGenerate}>
-                {es?(mode==='draw'?'Generar desde dibujo':'Generar tileset'):(mode==='draw'?'Generate from drawing':'Generate tileset')}
-              </Btn>
-              {onUseInLevel && (
-                <Btn variant="outline" size="lg" icon="play" onClick={()=>navigate('test')}>
-                  {es?'Probar escena':'Test scene'}
-                </Btn>
-              )}
-            </>
-          )}
-        </div>
+          isEditingTile?<>
+            {overriddenTiles.includes(editingTile)&&<Btn variant="danger" icon="reset" onClick={onResetTileOverride}>{es?'Quitar retoque':'Remove touch-up'}</Btn>}
+            <Btn variant="outline" onClick={onCancelTileEdit}>{es?'Cancelar':'Cancel'}</Btn>
+            <Btn variant="primary" onClick={onApplyTileEdit}>{es?'Aplicar pieza':'Apply tile'}</Btn>
+          </>:
+          testing?<Btn icon="layers" variant="outline" onClick={onUseInLevel}>{es?'Agregar tileset al nivel':'Add tileset to level'}</Btn>:
+          <Btn variant="outline" icon="grid" onClick={onGenerate}>{es?'Generar desde dibujo':'Generate from drawing'}</Btn>}
+        </div>}
       </main>
     </div>
   )

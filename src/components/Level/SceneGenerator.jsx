@@ -214,7 +214,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
   const recent=levels.filter(row=>row.layers?.some(l=>l.tileset?.profile?.profileId==='ai')).slice().reverse()
   const bundle=draft?.bundle
   return <>
-    <Btn size="sm" icon="spark" variant="accentSoft" disabled={disabled}
+    <Btn size="sm" icon="spark" variant="outline" disabled={disabled}
       onClick={()=>{if(!draft)setSize(tileSize);dialog.current.showModal()}}>
       {es?'Crear con IA':'Create with AI'}
     </Btn>
@@ -228,7 +228,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         <SceneReference es={es} value={reference} mode={mode} setMode={setMode} read={read} busy={reading}
           disabled={loading} error={badFile}/>
         {auto?<>
-          <p>{es?'Se crear\u00e1 un nivel nuevo con fondo, tilesets, props y posibles part\u00edculas. Los elementos peque\u00f1os o superpuestos pueden quedar unidos.':'Creates a new level with background, tilesets, props and applicable particles. Small or overlapping objects may remain grouped.'}</p>
+          <p>{es?'Se crear\u00e1 un nivel nuevo con fondo, tilesets, objetos y posibles part\u00edculas. Los elementos peque\u00f1os o superpuestos pueden quedar unidos.':'Creates a new level with background, tilesets, props and applicable particles. Small or overlapping objects may remain grouped.'}</p>
           <StepList ids={RECONSTRUCT_STEPS} labels={STEP_LABELS} steps={steps} es={es}/>
           {error&&<p role="alert">{error}</p>}
           {review&&<ReviewBox review={review} es={es} saving={saving} onApprove={approve}/>}
@@ -250,12 +250,12 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
             {[8,16,32,64].map(n=><option key={n} value={n}>{n} px</option>)}
           </select>
         </div>
-        <p>{es?'GPT diseña el mapa y el motor dibuja las piezas. Se guardarán un nivel nuevo, sus tilesets y los objetos en Assets. El nivel actual seguirá abierto.':'GPT designs the map and the engine draws the tiles. A new level, its tilesets and props will be saved to your library. The current level stays open.'}</p>
+        <p>{es?'GPT diseña el mapa y el motor dibuja las piezas. Se guardarán un nivel nuevo, sus tilesets y sus objetos. El nivel actual seguirá abierto.':'GPT designs the map and the engine draws the tiles. A new level, its tilesets and props will be saved to your library. The current level stays open.'}</p>
         <label className="scene-originals">
           <input type="checkbox" checked={originals} disabled={loading} onChange={e=>setOriginals(e.target.checked)}/>
-          {es?'Arte con IA: terreno, hasta 8 props y fondo':'AI art: terrain, up to 8 props and backdrop'}
+          {es?'Arte con IA: terreno, hasta 8 objetos y fondo':'AI art: terrain, up to 8 props and backdrop'}
         </label>
-        {originals?<small>{es?'Hasta 4 imágenes (20 unidades): terreno, dos de props y el fondo'+(reference?', con el estilo de tu imagen de referencia':'')+'. Si alguna falla, esa parte queda con el arte del motor.':'Up to 4 images (20 units): terrain, two prop sheets and the backdrop'+(reference?', styled after your reference image':'')+'. If one fails, that part keeps the engine art.'}</small>:
+        {originals?<small>{es?'Hasta 4 imágenes (20 unidades): terreno, dos de objetos y el fondo'+(reference?', con el estilo de tu imagen de referencia':'')+'. Si alguna falla, esa parte queda con el arte del motor.':'Up to 4 images (20 units): terrain, two prop sheets and the backdrop'+(reference?', styled after your reference image':'')+'. If one fails, that part keeps the engine art.'}</small>:
         reference?<small>{es?'Plano con referencia - 1 unidad':'Reference plan - 1 unit'}</small>:
         <small>{es?'Solo se envía la descripción · 1 unidad':'Only the description is sent · 1 unit'}</small>}
         <small>{es?'Una segunda llamada comprueba que el nivel cumpla la descripción (+1 unidad). Si no se puede recorrer, faltan objetos o falta algo pedido, se pide un plano corregido (hasta 2 veces más). Máximo 6 unidades.':'A second call checks the level against the description (+1 unit). If it cannot be crossed, props are missing or something requested is absent, a corrected plan is requested (up to 2 more times). At most 6 units.'}</small>
@@ -283,7 +283,7 @@ export function SceneGenerator({levels,es,tileSize,onSaved,onOpen,disabled}){
         </div>}
       </div>:<>
         <SceneImage bundle={bundle}/>
-        {draft.requested>0&&<p className="scene-result">{draft.warning} {es?'Props de la hoja de IA':'AI sheet props'} {draft.request.artwork.length}/{draft.requested}
+        {draft.requested>0&&<p className="scene-result">{draft.warning} {es?'Objetos de la hoja de IA':'AI sheet props'} {draft.request.artwork.length}/{draft.requested}
           {draft.request.artwork.length<draft.requested&&(es?' - Se conservaron los diseños locales restantes.':' - Remaining local designs retained.')}
         </p>}
         {draft.request.source?.inventory&&<p className="scene-result">

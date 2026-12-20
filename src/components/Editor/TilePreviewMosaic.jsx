@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
+import { useI18n } from '../../i18n.jsx'
 
 // Shows the base tile repeated in a 3×3 mosaic so the user can check seamlessness.
 export function TilePreviewMosaic({ pixels, tileSize }) {
+  const { tr } = useI18n()
   const canvasRef = useRef(null)
   const REPEAT = 3
   // Scale each repeated tile to ~48px so the mosaic stays a sane size at any tile size
@@ -28,7 +30,7 @@ export function TilePreviewMosaic({ pixels, tileSize }) {
 
   return (
     <div className="tile-mosaic">
-      <div className="tile-mosaic-label">Tiled preview 3×3</div>
+      <span className="tool-meta">{tr('Repetido 3×3', 'Repeated 3×3')}</span>
       <canvas
         ref={canvasRef}
         width={REPEAT * cell}
